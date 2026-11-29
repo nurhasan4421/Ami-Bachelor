@@ -1,4 +1,4 @@
-import { parseMealMessage, parseBazarExpenseMessage, type ParsedMealEntry, type ParsedExpenseEntry } from './lib/telegramMealParser';
+import { parseMealMessage, parseBazarExpenseMessage, formatDisplayDate, type ParsedMealEntry, type ParsedExpenseEntry } from './lib/telegramMealParser';
 
 interface Env {
   TELEGRAM_BOT_TOKEN?: string;
@@ -10,6 +10,17 @@ interface Env {
 let activeBotToken = '9015872115:AAGEvGkOXljmZipHED4slkoYzORxbXrC9lI';
 let activeSupabaseUrl = 'https://krxvrfiflyryvjjlyore.supabase.co';
 let activeSupabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyeHZyZmlmbHlyeXZqamx5b3JlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwODI4NDUsImV4cCI6MjEwNzY1ODg0NX0.Z0OcRPcp9Gzw6_iSHBJpcHtNq6Z3kZbrHS1AHhvfC5s';
+
+const CURRENT_BOT_VERSION = '2.4.1';
+
+const WHATS_NEW_MESSAGE = `🤖 <b>Bot Updated</b>
+Version ${CURRENT_BOT_VERSION}
+
+<b>What's New:</b>
+• Clean 1-tap copy meal format
+• Automatic stale message rejection
+• Instant "baki" (others) meal distribution
+• Multi-flatmate group input (e.g. nur ajmain 2)`;
 
 // Always-visible Reply Keyboard at the bottom of the chat
 const MAIN_REPLY_KEYBOARD = {
@@ -25,6 +36,12 @@ const MAIN_REPLY_KEYBOARD = {
   resize_keyboard: true,
   is_persistent: true
 };
+
+function buildMealBlankFormat(roommateNames: string[], referenceDate: Date = new Date()): string {
+  const displayDate = formatDisplayDate(referenceDate);
+  const roommateLines = roommateNames.map((name) => `• ${name}: `).join('\n');
+  return `<code>🍽️ Meal format\n\n📅 ${displayDate}\n\nNew Input:\n${roommateLines}</code>`;
+}
 
 async function sendTelegramMessage(chatId: string | number, text: string, replyMarkup?: any) {
   const url = `https://api.telegram.org/bot${activeBotToken}/sendMessage`;
@@ -88,6 +105,48 @@ async function supabaseFetch(endpoint: string, options: RequestInit = {}) {
   });
 }
 
+async function checkAndBroadcastUpdate(): Promise<boolean> {
+  try {
+    const sysRes = await supabaseFetch('telegram_user_sessions?chat_id=eq.__system_bot_version__');
+    const sysRows: any[] = await sysRes.json();
+    const recordedVersion = sysRows?.[0]?.state;
+
+    if (recordedVersion === CURRENT_BOT_VERSION) {
+      return false;
+    }
+
+    // Save current version immediately to prevent duplicate broadcasts
+    await supabaseFetch('telegram_user_sessions', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        chat_id: '__system_bot_version__',
+        state: CURRENT_BOT_VERSION,
+        category: null,
+        updated_at: new Date().toISOString()
+      })
+    });
+
+    // Notify all unique connected chats
+    const connRes = await supabaseFetch('telegram_connections?select=chat_id');
+    const conns: any[] = await connRes.json();
+    if (conns && conns.length > 0) {
+      const uniqueChatIds = [...new Set(conns.map((c: any) => c.chat_id))];
+      for (const chatId of uniqueChatIds) {
+        try {
+          await sendTelegramMessage(chatId, WHATS_NEW_MESSAGE);
+        } catch (err) {
+          console.error(`Broadcast failed for chat ${chatId}:`, err);
+        }
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error('Error during update broadcast check:', err);
+    return false;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (env.TELEGRAM_BOT_TOKEN) activeBotToken = env.TELEGRAM_BOT_TOKEN;
@@ -123,7 +182,15 @@ export default {
 
     // Health check endpoint
     if (url.pathname === '/api/telegram-status') {
-      return new Response(JSON.stringify({ status: 'active', bot: '@Amibachelorbot' }), {
+      return new Response(JSON.stringify({ status: 'active', bot: '@Amibachelorbot', version: CURRENT_BOT_VERSION }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Trigger update broadcast or query version
+    if (url.pathname === '/api/telegram-broadcast-update') {
+      await checkAndBroadcastUpdate();
+      return new Response(JSON.stringify({ ok: true, version: CURRENT_BOT_VERSION }), {
         headers: { 'Content-Type': 'application/json' }
       });
     }
@@ -154,6 +221,25 @@ export default {
 };
 
 async function handleTelegramUpdate(update: any) {
+  // Proactively check and broadcast update message if new bot version deployed
+  const wasUpdated = await checkAndBroadcastUpdate();
+  if (wasUpdated) {
+    // A new version was just broadcasted! Drop this incoming update so old/queued messages are not executed.
+    console.log('Bot version just updated; dropping triggering update to avoid reprocessing old messages.');
+    return;
+  }
+
+  // Early rejection of stale updates (older than 20 seconds or negative delta)
+  const msgDate = update.message?.date || update.callback_query?.message?.date;
+  if (msgDate) {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const ageSeconds = nowSeconds - msgDate;
+    if (ageSeconds > 20 || ageSeconds < -10) {
+      console.log(`Skipping stale update (${ageSeconds}s old)`);
+      return;
+    }
+  }
+
   if (update.callback_query) {
     await handleCallbackQuery(update.callback_query);
     return;
@@ -176,6 +262,15 @@ async function handleCallbackQuery(cb: any) {
     return;
   }
 
+  // Ignore stale callback query queued from before update or restart (older than 30s)
+  if (cb.message?.date) {
+    const ageSeconds = Math.floor(Date.now() / 1000) - cb.message.date;
+    if (ageSeconds > 30) {
+      await answerCallbackQuery(callbackId, 'This button action has expired.');
+      return;
+    }
+  }
+
   // Cancel action
   if (data === 'cancel') {
     // Clear user session if any
@@ -187,7 +282,7 @@ async function handleCallbackQuery(cb: any) {
 
   // Ready Button: Mode Selection (Meal or Deposit)
   if (data === 'mode:meal') {
-    await answerCallbackQuery(callbackId, 'Meal update mode selected');
+    await answerCallbackQuery(callbackId, 'Meal update format ready');
     // Set session state explicitly to awaiting_meal_text
     await supabaseFetch('telegram_user_sessions', {
       method: 'POST',
@@ -199,8 +294,29 @@ async function handleCallbackQuery(cb: any) {
         updated_at: new Date().toISOString()
       })
     });
-    const text = `🍽️ <b>Meal Update Mode Active</b>\n\nPlease send your meal update text, for example:\n• <code>meal 5- nur 1, ajmain 1, tanvir 2</code>\n• <code>5 traikh nur 1 meal,ajmain 2 ,tanvir 1 meal,baki sobai 0</code>\n• <code>ajker meal nur 2, tanvir 1</code>`;
-    await editTelegramMessage(chatId, messageId, text);
+
+    // Fetch roommates for connected hostel
+    let templateText = '';
+    const connRes = await supabaseFetch(`telegram_connections?chat_id=eq.${chatId}`);
+    const conns: any[] = await connRes.json();
+    if (conns && conns.length > 0) {
+      const monthRes = await supabaseFetch(`months?hostel_id=eq.${conns[0].hostel_id}&order=created_at.desc&limit=1`);
+      const months: any[] = await monthRes.json();
+      if (months && months.length > 0) {
+        const roomRes = await supabaseFetch(`roommates?month_id=eq.${months[0].id}`);
+        const roommates: any[] = await roomRes.json();
+        const rNames = (roommates || []).map((r: any) => r.name);
+        if (rNames.length > 0) {
+          templateText = buildMealBlankFormat(rNames);
+        }
+      }
+    }
+
+    if (!templateText) {
+      templateText = `<code>🍽️ Meal format\n\n📅 ${formatDisplayDate(new Date())}\n\nNew Input:\n• Flatmate 1: \n• Flatmate 2: </code>`;
+    }
+
+    await editTelegramMessage(chatId, messageId, templateText);
     return;
   }
 
@@ -378,6 +494,15 @@ async function handleMessage(msg: any) {
 
   if (!chatId || !text) return;
 
+  // Ignore stale queued messages from before restart/update (older than 20 seconds)
+  if (msg.date) {
+    const ageSeconds = Math.floor(Date.now() / 1000) - msg.date;
+    if (ageSeconds > 20 || ageSeconds < -10) {
+      console.log(`Skipping stale queued message (${ageSeconds}s old):`, text);
+      return;
+    }
+  }
+
   // 0. Restart / Refresh Command or Bottom Button
   if (
     text.startsWith('/restart') ||
@@ -543,7 +668,7 @@ async function handleMessage(msg: any) {
         updated_at: new Date().toISOString()
       })
     });
-    const promptMeal = `🍽️ <b>Meal Update Mode Active</b>\n\nPlease send your meal update text, for example:\n• <code>meal 5- nur 1, ajmain 1, tanvir 2</code>\n• <code>5 traikh nur 1 meal,ajmain 2 ,tanvir 1 meal,baki sobai 0</code>\n• <code>ajker meal nur 2, tanvir 1</code>`;
+    const promptMeal = buildMealBlankFormat(roommateNames);
     await sendTelegramMessage(chatId, promptMeal);
     return;
   }

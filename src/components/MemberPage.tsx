@@ -61,10 +61,13 @@ export default function MemberPage({
   // Prevent background scrolling when modal overlays are active
   useEffect(() => {
     if (showNoticeModal || showAvailabilityModal) {
-      const originalOverflow = document.body.style.overflow;
+      const originalBodyOverflow = document.body.style.overflow;
+      const originalHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
       return () => {
-        document.body.style.overflow = originalOverflow;
+        document.body.style.overflow = originalBodyOverflow;
+        document.documentElement.style.overflow = originalHtmlOverflow;
       };
     }
   }, [showNoticeModal, showAvailabilityModal]);
@@ -455,21 +458,34 @@ export default function MemberPage({
 
       {/* MODAL: Member Availability Overview */}
       {showAvailabilityModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col">
-            <div className="flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overscroll-contain select-none"
+          onClick={() => setShowAvailabilityModal(false)}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) {
+              e.preventDefault();
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col overscroll-contain select-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Users size={18} className="text-red-600" />
                 <h3 className="font-sf-bold text-base text-[#141414]">Flatmate Availability</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowAvailabilityModal(false)}
-                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100"
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
+                title="Close"
               >
                 <X size={18} />
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 pr-1 flex flex-col">
+            <div className="overflow-y-auto flex-1 pr-1 flex flex-col overscroll-contain touch-pan-y mini-card-scroll">
               {roommates.map((name, idx) => {
                 const rec = availability.find((a) => a.name.toLowerCase() === name.toLowerCase());
                 const status = rec?.status || 'in';
@@ -499,8 +515,12 @@ export default function MemberPage({
               })}
             </div>
             <button
-              onClick={() => onNavigate('availability')}
-              className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20"
+              type="button"
+              onClick={() => {
+                setShowAvailabilityModal(false);
+                onNavigate('availability');
+              }}
+              className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20 shrink-0 cursor-pointer hover:bg-red-700 transition-colors"
             >
               Open Full Availability Page
             </button>

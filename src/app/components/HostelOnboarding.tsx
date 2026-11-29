@@ -82,16 +82,24 @@ export function HostelOnboarding({
     const cleanPhone = paymentPhone.trim().replace(/[-\s]/g, '');
     const bdPhoneRegex = /^(?:\+?8801|01)[3-9]\d{8}$/;
     if (!cleanPhone || !bdPhoneRegex.test(cleanPhone)) {
-      setError("Please enter a valid Bangladeshi phone number (e.g. 01712345678).");
+      setError("Phone number must follow Bangladeshi format (e.g. 01712345678 or +8801712345678).");
       return;
     }
 
     if (!paymentMethod) {
-      setError("Please select a payment method (bKash, Nagad, or Rocket).");
+      setError("Please select a payment method (bKash, Nagad, Rocket, or Bank).");
       return;
     }
 
-    if (!transactionId.trim()) { setError("Please enter your payment Transaction ID (TrxID)."); return; }
+    const cleanTrx = transactionId.trim().toUpperCase();
+    if (!cleanTrx) { 
+      setError("Please enter your payment Transaction ID (TrxID)."); 
+      return; 
+    }
+    if (cleanTrx.length > 16) {
+      setError("Transaction ID must not be larger than 16 digits/characters.");
+      return;
+    }
     setLoading(true);
     const generatedCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     try {
@@ -100,7 +108,7 @@ export function HostelOnboarding({
         security_code: generatedCode, 
         owner_id: session.user.id,
         status: 'pending',
-        transaction_id: transactionId.trim().toUpperCase(),
+        transaction_id: cleanTrx,
         payment_method: paymentMethod,
         payment_phone: cleanPhone
       }]).select().single();
@@ -351,9 +359,10 @@ export function HostelOnboarding({
                       <div className="relative">
                         <input 
                           type="tel" 
-                          placeholder="Number" 
+                          placeholder="Number (e.g. 01712345678)" 
                           value={paymentPhone} 
-                          onChange={(e) => setPaymentPhone(e.target.value)} 
+                          maxLength={15}
+                          onChange={(e) => setPaymentPhone(e.target.value.replace(/[^0-9+\s-]/g, ''))} 
                           className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-medium text-xs text-slate-800 outline-none" 
                         />
                       </div>
@@ -365,7 +374,8 @@ export function HostelOnboarding({
                             type="text" 
                             placeholder="Transaction ID (TrxID) *" 
                             value={transactionId} 
-                            onChange={(e) => setTransactionId(e.target.value.toUpperCase())} 
+                            maxLength={16}
+                            onChange={(e) => setTransactionId(e.target.value.toUpperCase().slice(0, 16))} 
                             className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-mono font-bold text-slate-800 outline-none uppercase tracking-wider text-xs" 
                           />
                         </div>
@@ -379,6 +389,7 @@ export function HostelOnboarding({
                             <option value="bKash">bKash</option>
                             <option value="Nagad">Nagad</option>
                             <option value="Rocket">Rocket</option>
+                            <option value="Bank">Bank</option>
                           </select>
                         </div>
                       </div>

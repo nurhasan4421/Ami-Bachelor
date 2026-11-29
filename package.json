@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "set-webhook": "curl -s -X POST https://api.telegram.org/bot9015872115:AAGEvGkOXljmZipHED4slkoYzORxbXrC9lI/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://amibachelor.nurhasan.dev/api/telegram-webhook\",\"secret_token\":\"ami_tg_sec_89df2b4c10a9\",\"drop_pending_updates\":true}'",
+    "webhook-info": "curl -s https://api.telegram.org/bot9015872115:AAGEvGkOXljmZipHED4slkoYzORxbXrC9lI/getWebhookInfo"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

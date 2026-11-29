@@ -119,6 +119,21 @@ export default function AdminPage({
   const [editingMealType, setEditingMealType] = useState<'breakfast' | 'lunch' | 'dinner' | null>(null);
   const [mealMenuInput, setMealMenuInput] = useState('');
 
+  // Prevent background scrolling when any modal overlay is active
+  useEffect(() => {
+    const isAnyModalOpen = showAvailabilityModal || isDeleteModalOpen || !!editingMealType || !!selectedExpenseDetail;
+    if (isAnyModalOpen) {
+      const originalBodyOverflow = document.body.style.overflow;
+      const originalHtmlOverflow = document.documentElement.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = originalBodyOverflow;
+        document.documentElement.style.overflow = originalHtmlOverflow;
+      };
+    }
+  }, [showAvailabilityModal, isDeleteModalOpen, editingMealType, selectedExpenseDetail]);
+
   // Handle Save Meal
   const handleSaveMeal = () => {
     if (!selectedMember) {
@@ -899,15 +914,25 @@ export default function AdminPage({
 
       {/* MODAL: Edit Meal Menu Slot */}
       {editingMealType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overscroll-contain select-none"
+          onClick={() => setEditingMealType(null)}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 overscroll-contain select-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <h3 className="font-sf-bold text-base text-[#141414] uppercase">
                 Update {editingMealType} Menu
               </h3>
               <button
+                type="button"
                 onClick={() => setEditingMealType(null)}
-                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100"
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -922,12 +947,14 @@ export default function AdminPage({
             />
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => setEditingMealType(null)}
-                className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#626262]"
+                className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#626262] cursor-pointer hover:bg-slate-200"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => {
                   if (onUpdateMealMenu && editingMealType) {
                     onUpdateMealMenu(editingMealType, mealMenuInput.trim() || 'Standard');
@@ -935,7 +962,7 @@ export default function AdminPage({
                   }
                   setEditingMealType(null);
                 }}
-                className="flex-1 py-2.5 rounded-[12px] bg-red-600 font-sf-semibold text-xs text-white shadow-md shadow-red-600/20"
+                className="flex-1 py-2.5 rounded-[12px] bg-red-600 font-sf-semibold text-xs text-white shadow-md shadow-red-600/20 cursor-pointer hover:bg-red-700"
               >
                 Save
               </button>
@@ -946,15 +973,25 @@ export default function AdminPage({
 
       {/* MODAL: View/Delete Expense Detail */}
       {selectedExpenseDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overscroll-contain select-none"
+          onClick={() => setSelectedExpenseDetail(null)}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 overscroll-contain select-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-sf-bold uppercase tracking-wider text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
                 {selectedExpenseDetail.category}
               </span>
               <button
+                type="button"
                 onClick={() => setSelectedExpenseDetail(null)}
-                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100"
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -971,6 +1008,7 @@ export default function AdminPage({
             <div className="flex gap-2 pt-2">
               {((!selectedExpenseDetail.isDeposit && onDeleteExpense) || (selectedExpenseDetail.isDeposit && onDeleteDeposit)) && (
                 <button
+                  type="button"
                   onClick={async () => {
                     if (selectedExpenseDetail.isDeposit) {
                       if (onDeleteDeposit) await onDeleteDeposit(selectedExpenseDetail.id);
@@ -979,14 +1017,15 @@ export default function AdminPage({
                     }
                     setSelectedExpenseDetail(null);
                   }}
-                  className="flex-1 py-2.5 rounded-[12px] bg-red-50 text-red-600 border border-red-200 font-sf-semibold text-xs hover:bg-red-100 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-[12px] bg-red-50 text-red-600 border border-red-200 font-sf-semibold text-xs hover:bg-red-100 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 size={14} /> Delete Entry
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setSelectedExpenseDetail(null)}
-                className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414]"
+                className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414] cursor-pointer hover:bg-slate-200"
               >
                 Close
               </button>
@@ -997,22 +1036,32 @@ export default function AdminPage({
 
       {/* MODAL: Delete Logged Entries (Opened by Pencil Icon) */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-[24px] bg-white p-5 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col">
-            <div className="flex items-center justify-between pb-2 border-b border-[#d6d6d6]/60">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overscroll-contain select-none"
+          onClick={() => setIsDeleteModalOpen(false)}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-[24px] bg-white p-5 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col overscroll-contain select-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#d6d6d6]/60 shrink-0">
               <div className="flex items-center gap-2">
                 <Trash2 size={16} className="text-red-600" />
                 <h3 className="font-sf-bold text-sm text-[#141414]">Delete Logged Entries</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100"
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 divide-y divide-[#d6d6d6]/50">
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 divide-y divide-[#d6d6d6]/50 overscroll-contain touch-pan-y mini-card-scroll">
               {allTransactionItems.map((item) => (
                 <div
                   key={item.id + item.title}
@@ -1034,7 +1083,7 @@ export default function AdminPage({
                         if (onDeleteExpense) await onDeleteExpense(item.id);
                       }
                     }}
-                    className="p-2 text-[#8e8e8e] hover:text-red-600 hover:bg-red-50 rounded-[8px] transition-colors shrink-0"
+                    className="p-2 text-[#8e8e8e] hover:text-red-600 hover:bg-red-50 rounded-[8px] transition-colors shrink-0 cursor-pointer"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -1046,8 +1095,9 @@ export default function AdminPage({
             </div>
 
             <button
+              type="button"
               onClick={() => setIsDeleteModalOpen(false)}
-              className="w-full py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414] hover:bg-slate-200 transition-colors"
+              className="w-full py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414] hover:bg-slate-200 transition-colors shrink-0 cursor-pointer"
             >
               Done
             </button>
@@ -1057,24 +1107,36 @@ export default function AdminPage({
 
       {/* MODAL: Member Availability Overview */}
       {showAvailabilityModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col">
-            <div className="flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overscroll-contain select-none"
+          onClick={() => setShowAvailabilityModal(false)}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-[#d6d6d6] space-y-4 max-h-[80dvh] flex flex-col overscroll-contain select-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Users size={18} className="text-red-600" />
                 <h3 className="font-sf-bold text-base text-[#141414]">Member Availability</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowAvailabilityModal(false)}
-                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100"
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
+                title="Close"
               >
                 <X size={18} />
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 pr-1 flex flex-col">
+            <div className="overflow-y-auto flex-1 pr-1 flex flex-col overscroll-contain touch-pan-y mini-card-scroll">
               {roommates.map((name, idx) => {
                 const rec = availability.find((a) => a.name.toLowerCase() === name.toLowerCase());
                 const status = rec?.status || 'in';
+                const isMe = registeredName && name.toLowerCase() === registeredName.toLowerCase();
                 const isLast = idx === roommates.length - 1;
                 return (
                   <div
@@ -1083,7 +1145,9 @@ export default function AdminPage({
                       !isLast ? 'border-b border-[#d6d6d6]' : ''
                     }`}
                   >
-                    <span className="font-sf-semibold text-xs text-[#141414]">{name}</span>
+                    <span className="font-sf-semibold text-xs text-[#141414]">
+                      {name} {isMe && <b className="text-red-600 font-bold">(You)</b>}
+                    </span>
                     <span
                       className={`px-3 py-1 rounded-full font-sf-bold text-[10px] uppercase ${
                         status === 'in'
@@ -1098,8 +1162,12 @@ export default function AdminPage({
               })}
             </div>
             <button
-              onClick={() => onNavigate('availability')}
-              className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20"
+              type="button"
+              onClick={() => {
+                setShowAvailabilityModal(false);
+                onNavigate('availability');
+              }}
+              className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20 shrink-0 cursor-pointer hover:bg-red-700 transition-colors"
             >
               Open Full Availability Page
             </button>
