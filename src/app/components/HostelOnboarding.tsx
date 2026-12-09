@@ -25,6 +25,8 @@ interface HostelOnboardingProps {
 }
 
 const MAX_HOSTELS = 3;
+// Temporarily hide payment/transaction/phone fields during hostel creation
+const SHOW_PAYMENT_FIELDS = false;
 
 export function HostelOnboarding({ 
   session, 
@@ -77,29 +79,35 @@ export function HostelOnboarding({
     e.preventDefault();
     if (!canCreate) { setError(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`); return; }
     if (!hostelName.trim() || !managerName.trim()) { setError("Please fill in both the hostel name and your name."); return; }
-    
-    // Validate Bangladeshi phone number format
-    const cleanPhone = paymentPhone.trim().replace(/[-\s]/g, '');
-    const bdPhoneRegex = /^(?:\+?8801|01)[3-9]\d{8}$/;
-    if (!cleanPhone || !bdPhoneRegex.test(cleanPhone)) {
-      setError("Phone number must follow Bangladeshi format (e.g. 01712345678 or +8801712345678).");
-      return;
+
+    let cleanPhone: string | null = null;
+    let cleanTrx: string | null = null;
+
+    if (SHOW_PAYMENT_FIELDS) {
+      // Validate Bangladeshi phone number format
+      cleanPhone = paymentPhone.trim().replace(/[-\s]/g, '');
+      const bdPhoneRegex = /^(?:\+?8801|01)[3-9]\d{8}$/;
+      if (!cleanPhone || !bdPhoneRegex.test(cleanPhone)) {
+        setError("Phone number must follow Bangladeshi format (e.g. 01712345678 or +8801712345678).");
+        return;
+      }
+
+      if (!paymentMethod) {
+        setError("Please select a payment method (bKash, Nagad, Rocket, or Bank).");
+        return;
+      }
+
+      cleanTrx = transactionId.trim().toUpperCase();
+      if (!cleanTrx) { 
+        setError("Please enter your payment Transaction ID (TrxID)."); 
+        return; 
+      }
+      if (cleanTrx.length > 16) {
+        setError("Transaction ID must not be larger than 16 digits/characters.");
+        return;
+      }
     }
 
-    if (!paymentMethod) {
-      setError("Please select a payment method (bKash, Nagad, Rocket, or Bank).");
-      return;
-    }
-
-    const cleanTrx = transactionId.trim().toUpperCase();
-    if (!cleanTrx) { 
-      setError("Please enter your payment Transaction ID (TrxID)."); 
-      return; 
-    }
-    if (cleanTrx.length > 16) {
-      setError("Transaction ID must not be larger than 16 digits/characters.");
-      return;
-    }
     setLoading(true);
     const generatedCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     try {
@@ -109,7 +117,7 @@ export function HostelOnboarding({
         owner_id: session.user.id,
         status: 'pending',
         transaction_id: cleanTrx,
-        payment_method: paymentMethod,
+        payment_method: SHOW_PAYMENT_FIELDS ? paymentMethod : null,
         payment_phone: cleanPhone
       }]).select().single();
       if (hError) throw hError;
@@ -352,53 +360,57 @@ export function HostelOnboarding({
                         />
                       </div>
 
-                      {/* Divider */}
-                      <div className="w-full h-px bg-slate-200 my-1" />
+                      {SHOW_PAYMENT_FIELDS && (
+                        <>
+                          {/* Divider */}
+                          <div className="w-full h-px bg-slate-200 my-1" />
 
-                      {/* Field 3: Number */}
-                      <div className="relative">
-                        <input 
-                          type="tel" 
-                          placeholder="Number (e.g. 01712345678)" 
-                          value={paymentPhone} 
-                          maxLength={15}
-                          onChange={(e) => setPaymentPhone(e.target.value.replace(/[^0-9+\s-]/g, ''))} 
-                          className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-medium text-xs text-slate-800 outline-none" 
-                        />
-                      </div>
+                          {/* Field 3: Number */}
+                          <div className="relative">
+                            <input 
+                              type="tel" 
+                              placeholder="Number (e.g. 01712345678)" 
+                              value={paymentPhone} 
+                              maxLength={15}
+                              onChange={(e) => setPaymentPhone(e.target.value.replace(/[^0-9+\s-]/g, ''))} 
+                              className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-medium text-xs text-slate-800 outline-none" 
+                            />
+                          </div>
 
-                      {/* Field 4: Transaction ID + select method in line */}
-                      <div className="flex gap-2">
-                        <div className="relative flex-1">
-                          <input 
-                            type="text" 
-                            placeholder="Transaction ID (TrxID) *" 
-                            value={transactionId} 
-                            maxLength={16}
-                            onChange={(e) => setTransactionId(e.target.value.toUpperCase().slice(0, 16))} 
-                            className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-mono font-bold text-slate-800 outline-none uppercase tracking-wider text-xs" 
-                          />
-                        </div>
-                        <div className="relative shrink-0">
-                          <select
-                            value={paymentMethod}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="h-full px-2 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs text-slate-800 outline-none cursor-pointer focus:border-blue-400"
-                          >
-                            <option value="" disabled>Select</option>
-                            <option value="bKash">bKash</option>
-                            <option value="Nagad">Nagad</option>
-                            <option value="Rocket">Rocket</option>
-                            <option value="Bank">Bank</option>
-                          </select>
-                        </div>
-                      </div>
+                          {/* Field 4: Transaction ID + select method in line */}
+                          <div className="flex gap-2">
+                            <div className="relative flex-1">
+                              <input 
+                                type="text" 
+                                placeholder="Transaction ID (TrxID) *" 
+                                value={transactionId} 
+                                maxLength={16}
+                                onChange={(e) => setTransactionId(e.target.value.toUpperCase().slice(0, 16))} 
+                                className="w-full px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-mono font-bold text-slate-800 outline-none uppercase tracking-wider text-xs" 
+                              />
+                            </div>
+                            <div className="relative shrink-0">
+                              <select
+                                value={paymentMethod}
+                                onChange={(e) => setPaymentMethod(e.target.value)}
+                                className="h-full px-2 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs text-slate-800 outline-none cursor-pointer focus:border-blue-400"
+                              >
+                                <option value="" disabled>Select</option>
+                                <option value="bKash">bKash</option>
+                                <option value="Nagad">Nagad</option>
+                                <option value="Rocket">Rocket</option>
+                                <option value="Bank">Bank</option>
+                              </select>
+                            </div>
+                          </div>
+                        </>
+                      )}
 
                       {error && <p className="text-red-500 text-xs font-bold text-center bg-red-50 p-2.5 rounded-xl flex items-center justify-center gap-1"><AlertCircle size={14} /> {error}</p>}
 
                       <button 
                         type="submit" 
-                        disabled={!hostelName.trim() || !managerName.trim() || !paymentPhone.trim() || !transactionId.trim() || !paymentMethod || loading} 
+                        disabled={!hostelName.trim() || !managerName.trim() || (SHOW_PAYMENT_FIELDS && (!paymentPhone.trim() || !transactionId.trim() || !paymentMethod)) || loading} 
                         className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/20 active:scale-98"
                       >
                         {loading ? <Loader2 className="animate-spin" size={16} /> : 'Create Hostel'}
@@ -412,11 +424,15 @@ export function HostelOnboarding({
                     <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-3">Awaiting Super Admin Approval</p>
                     <div className="bg-white border border-slate-200 rounded-xl p-3.5 mb-4 text-xs text-slate-600 space-y-1.5 text-left">
                       <p><strong>Hostel:</strong> {hostelName}</p>
-                      <p><strong>Method:</strong> <span className="font-bold text-slate-800">{paymentMethod}</span></p>
-                      {paymentPhone && <p><strong>Number:</strong> {paymentPhone}</p>}
-                      <p><strong>Transaction ID:</strong> <span className="font-mono text-blue-600 font-bold">{transactionId}</span></p>
+                      {SHOW_PAYMENT_FIELDS && paymentMethod && <p><strong>Method:</strong> <span className="font-bold text-slate-800">{paymentMethod}</span></p>}
+                      {SHOW_PAYMENT_FIELDS && paymentPhone && <p><strong>Number:</strong> {paymentPhone}</p>}
+                      {SHOW_PAYMENT_FIELDS && transactionId && <p><strong>Transaction ID:</strong> <span className="font-mono text-blue-600 font-bold">{transactionId}</span></p>}
                       <p><strong>Security Code:</strong> <span className="font-mono font-bold">{createdData.code}</span></p>
-                      <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">The Super Admin will check the transaction statement and activate your hostel soon.</p>
+                      <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
+                        {SHOW_PAYMENT_FIELDS
+                          ? 'The Super Admin will check the transaction statement and activate your hostel soon.'
+                          : 'The Super Admin will review your request and activate your hostel soon.'}
+                      </p>
                     </div>
                     <button onClick={() => { setCreatedData(null); setMode('select'); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs shadow-md shadow-slate-900/10 transition-all active:scale-95 cursor-pointer">Back to Setup</button>
                   </div>
