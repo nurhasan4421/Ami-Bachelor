@@ -1266,8 +1266,8 @@ export default function App() {
     };
 
     return (
-      <div className="min-h-dvh h-dvh w-full overflow-y-auto overscroll-none bg-[#f3f3f1] flex items-center justify-center p-4">
-        <div className="w-full max-w-[280px] sm:max-w-[300px] text-center relative mx-auto">
+      <div className="min-h-dvh w-full bg-[#f3f3f1] flex items-center justify-center p-4">
+        <div className="w-full max-w-[280px] sm:max-w-[300px] text-center relative mx-auto my-auto">
           <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform mb-2" />
           <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mb-6">@NURHASAN4421</p>
           
@@ -1631,7 +1631,7 @@ export default function App() {
           />
         )
       ) : (
-        <div className="min-h-dvh overflow-x-hidden bg-[#f3f3f1] text-[#141414] pb-12">
+        <div className="min-h-dvh overflow-x-clip bg-[#f3f3f1] text-[#141414] pb-12">
           <DashboardHeader
             current={viewMode === 'manager' ? 'admin' : 'member'}
             activeView={activeView}

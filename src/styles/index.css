@@ -1,21 +1,15 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
-@import './fonts.css';
-@import './tailwind.css';
-@import './theme.css';
 
 @layer base {
   html {
     font-size: 18px; /* Everything will scale up globally */
-    overflow-x: hidden;
+    overflow-x: clip;
     width: 100%;
     -webkit-text-size-adjust: 100%;
-    overscroll-behavior-y: none;
-    overscroll-behavior: none;
   }
   body {
-    overflow-x: hidden;
     width: 100%;
     position: relative;
     touch-action: manipulation;
@@ -23,8 +17,6 @@
     user-select: none;
     padding: 0;
     margin: 0;
-    overscroll-behavior-y: none;
-    overscroll-behavior: none;
   }
   /* Allow selection on form inputs and tables */
   input, textarea, select, [contenteditable="true"] {
@@ -45,16 +37,29 @@
 .animate-marquee {
   animation: marquee 15s linear infinite;
 }
-/* Hide scrollbars globally across the app (native PWA app feel) */
-*::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
   background: transparent !important;
 }
-*,
 .no-scrollbar {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
+}
+/* Hide scrollbars & prevent bounce in installed PWA standalone mode */
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+  }
+  * {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
 }

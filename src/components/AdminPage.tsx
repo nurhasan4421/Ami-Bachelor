@@ -299,7 +299,7 @@ export default function AdminPage({
   const fixedToBeCollected = Math.max(0, totalFixedCosts - fixedCollected);
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#f3f3f1] text-[#141414]">
+    <div className="min-h-dvh overflow-x-clip bg-[#f3f3f1] text-[#141414]">
       <DashboardHeader
         current="admin"
         activeView={activeView}

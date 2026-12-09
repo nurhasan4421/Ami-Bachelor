@@ -232,8 +232,8 @@ export function HostelOnboarding({
         )}
       </div>
 
-      <div className="flex flex-col items-center justify-center flex-1 px-4 py-2 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
-        <div className="w-full max-w-[280px] sm:max-w-[300px] mx-auto">
+      <div className="flex flex-col items-center flex-1 px-4 py-2 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+        <div className="w-full max-w-[280px] sm:max-w-[300px] mx-auto my-auto">
           <div className="text-center mb-4">
             <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
             <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
