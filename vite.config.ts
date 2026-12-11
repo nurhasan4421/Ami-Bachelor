@@ -27,7 +27,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'logo.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'privacy.html', '.well-known/assetlinks.json'],
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/privacy\.html$/]
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/privacy(\.html)?$/]
       },
       manifest: {
         name: 'Ami Bachelor',

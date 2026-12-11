@@ -167,7 +167,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
             </p>
             <p>
               <a
-                href="/privacy.html"
+                href="/privacy"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-red-600 font-sf-bold hover:underline"
