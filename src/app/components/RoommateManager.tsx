@@ -6,6 +6,7 @@ interface Roommate {
   id: string;
   name: string;
   username?: string;
+  user_code?: string;
   user_id: string | null;
   month_id: string;
   role?: string;
@@ -21,6 +22,7 @@ interface JoinRequest {
   user_id: string;
   name: string;
   username?: string;
+  user_code?: string;
   email: string;
   claim_roommate_id?: string | null;
   created_at: string;
@@ -261,6 +263,11 @@ export function RoommateManager({
                           <>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="font-sf-bold text-xs text-[#141414] capitalize">{req.name}</p>
+                              {req.user_code && (
+                                <span className="font-mono text-[9px] font-bold text-[#626262] bg-[#f3f3f1] border border-[#d6d6d6] px-1.5 py-0.5 rounded-md uppercase">
+                                  {req.user_code}
+                                </span>
+                              )}
                               {req.username && (
                                 <span className="font-mono text-[10px] font-bold text-[#626262] bg-[#f3f3f1] px-1.5 py-0.5 rounded-md">
                                   @{req.username}
@@ -371,8 +378,13 @@ export function RoommateManager({
                   {r.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="font-sf-bold text-xs text-[#141414] capitalize flex items-center gap-1.5">
-                    {r.name}
+                  <p className="font-sf-bold text-xs text-[#141414] capitalize flex items-center gap-1.5 flex-wrap">
+                    <span>{r.name}</span>
+                    {r.user_code && (
+                      <span className="font-mono text-[9px] font-bold bg-[#f3f3f1] text-[#626262] border border-[#d6d6d6] px-1.5 py-0.2 rounded-md uppercase tracking-wider">
+                        {r.user_code}
+                      </span>
+                    )}
                     {(r.role === 'supervisor' || r.role === 'manager') && (
                       <span className="text-[8px] bg-red-600 text-white px-1.5 py-0.2 rounded-full uppercase tracking-wider font-sf-bold">
                         {r.role}
@@ -540,6 +552,22 @@ export function RoommateManager({
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
+                    <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
+                      Username
+                    </p>
+                    <p className="font-mono font-bold text-xs text-[#141414] truncate">
+                      {r.username ? `@${r.username}` : 'Not Claimed'}
+                    </p>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
+                    <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
+                      User ID (8-Char)
+                    </p>
+                    <p className="font-mono font-bold text-xs text-[#141414] uppercase tracking-wider truncate">
+                      {r.user_code || 'Unlinked'}
+                    </p>
+                  </div>
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
                       Email

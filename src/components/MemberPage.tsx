@@ -16,6 +16,7 @@ interface MemberPageProps {
   activeView?: DashboardView;
   onToggleRole?: () => void;
   registeredName?: string;
+  registeredUsername?: string;
   hostelName?: string;
   roommates?: string[];
   calculations?: any;
@@ -38,6 +39,7 @@ export default function MemberPage({
   activeView = 'dashboard',
   onToggleRole,
   registeredName = '',
+  registeredUsername = '',
   hostelName = 'Workspace',
   roommates = [],
   calculations,
@@ -180,7 +182,12 @@ export default function MemberPage({
               alt={registeredName}
             />
             <div className="flex h-[42px] flex-col justify-center gap-[2px] font-sf-medium">
-              <p className="text-[12px] uppercase">{registeredName}</p>
+              <p className="text-[12px] uppercase flex items-center gap-1.5 flex-wrap">
+                <span>{registeredName}</span>
+                {registeredUsername && (
+                  <span className="text-[10px] font-mono lowercase text-[#8e8e8e]">@{registeredUsername}</span>
+                )}
+              </p>
               <p className="text-[20px] leading-normal">{hostelName}</p>
             </div>
           </div>

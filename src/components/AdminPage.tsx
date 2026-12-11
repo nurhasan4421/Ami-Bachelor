@@ -26,6 +26,7 @@ interface AdminPageProps {
   activeView?: DashboardView;
   onToggleRole?: () => void;
   registeredName?: string;
+  registeredUsername?: string;
   hostelName?: string;
   roommates?: string[];
   calculations?: any;
@@ -57,6 +58,7 @@ export default function AdminPage({
   activeView = 'dashboard',
   onToggleRole,
   registeredName = 'NUR H.',
+  registeredUsername = '',
   hostelName = 'AREA 51',
   roommates = [],
   calculations,
@@ -326,9 +328,12 @@ export default function AdminPage({
                 alt={registeredName}
               />
               <div className="flex h-[42px] flex-col justify-center gap-[2px] font-sf-medium">
-                <p className="text-[12px] uppercase">
-                  {registeredName}{' '}
-                  <span className="text-[9px] bg-red-600/80 px-1.5 py-0.5 rounded-full font-sf-bold text-white ml-1">
+                <p className="text-[12px] uppercase flex items-center gap-1.5 flex-wrap">
+                  <span>{registeredName}</span>
+                  {registeredUsername && (
+                    <span className="text-[10px] font-mono lowercase text-[#8e8e8e]">@{registeredUsername}</span>
+                  )}
+                  <span className="text-[9px] bg-red-600/80 px-1.5 py-0.5 rounded-full font-sf-bold text-white">
                     Manager
                   </span>
                 </p>

@@ -364,10 +364,26 @@ const mockSupabase = {
         return { data: null, error: { message: `Username "@${clean}" is already taken.` } };
       }
       const idx = db.user_profiles.findIndex((p: any) => p.user_id === uid);
-      if (idx >= 0) db.user_profiles[idx].username = clean;
-      else db.user_profiles.push({ user_id: uid, username: clean });
+      const genCode = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+      let userCode = idx >= 0 ? db.user_profiles[idx].user_code : '';
+      if (!userCode) userCode = genCode();
+      if (idx >= 0) {
+        db.user_profiles[idx].username = clean;
+        db.user_profiles[idx].user_code = userCode;
+      } else {
+        db.user_profiles.push({ user_id: uid, username: clean, user_code: userCode });
+      }
       (db.roommates || []).forEach((r: any) => {
-        if (r.user_id === uid) r.username = clean;
+        if (r.user_id === uid) {
+          r.username = clean;
+          r.user_code = userCode;
+        }
+      });
+      (db.join_requests || []).forEach((jr: any) => {
+        if (jr.user_id === uid) {
+          jr.username = clean;
+          jr.user_code = userCode;
+        }
       });
       saveLocalDB(db);
       return { data: clean, error: null };

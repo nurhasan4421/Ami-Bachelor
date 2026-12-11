@@ -19,7 +19,7 @@ import { AboutPage } from '@/components/AboutPage';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
 
-import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, Circle, Settings, Banknote, Trash2, UserCheck, UserX, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info } from 'lucide-react';
+import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
 
 interface HostelData { 
   id: number; 
@@ -34,7 +34,7 @@ interface HostelData {
   transaction_id?: string;
 }
 interface MonthSheet { id: string; name: string; owner_id?: string; security_code?: string; hostel_id?: number; show_actions_to_members?: boolean; hostels?: { id: number; name: string; security_code: string; telegram_link_code?: string; bot_enabled?: boolean; status?: string; }; }
-interface Roommate { id: string; name: string; username?: string; user_id: string | null; month_id: string; role?: string; plan?: 'both' | 'meal' | 'flat'; email?: string; phone?: string; address?: string; joined_date?: string; }
+interface Roommate { id: string; name: string; username?: string; user_code?: string; user_id: string | null; month_id: string; role?: string; plan?: 'both' | 'meal' | 'flat'; email?: string; phone?: string; address?: string; joined_date?: string; }
 interface Expense { id: string; description: string; amount: number; category: string; paidBy: string; date: string; }
 interface DailyMeal { id?: string; date: string; meals: { [person: string]: number }; }
 interface FoodDeposit { id: string; person: string; amount: number; date: string; }
@@ -110,6 +110,14 @@ export default function App() {
   const activeMonthRedirectTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeMonthGraceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Global user @username + 8-char user_code profile (mandatory popup for existing users without one)
+  const [userProfile, setUserProfile] = useState<{ username: string; user_code: string } | null>(null);
+  const [loadingUserProfile, setLoadingUserProfile] = useState<boolean>(true);
+  const [claimInput, setClaimInput] = useState('');
+  const [claimStatus, setClaimStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
+  const [claimError, setClaimError] = useState('');
+  const [claimingUsername, setClaimingUsername] = useState(false);
+
   // 🌟 NEW: Apple-Style Notification Banner & Dialog States
   const [staySignedIn, setStaySignedIn] = useState<boolean>(() => {
     try {
@@ -151,6 +159,100 @@ export default function App() {
     const myRecord = roommatesData.find(r => r.user_id === session?.user?.id);
     return myRecord ? myRecord.name : (isManager ? 'Manager' : '');
   }, [roommatesData, session, isManager]);
+
+  const registeredUsername = useMemo(() => {
+    const myRecord = roommatesData.find(r => r.user_id === session?.user?.id);
+    return userProfile?.username || myRecord?.username || '';
+  }, [userProfile, roommatesData, session]);
+
+  const fetchUserProfile = useCallback(async () => {
+    if (!session?.user?.id) {
+      setUserProfile(null);
+      setLoadingUserProfile(false);
+      return;
+    }
+    setLoadingUserProfile(true);
+    try {
+      const { data } = await supabase
+        .from('user_profiles')
+        .select('username, user_code')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      if (data?.username) {
+        setUserProfile({ username: data.username, user_code: data.user_code || '' });
+      } else {
+        setUserProfile(null);
+      }
+    } catch {
+      setUserProfile(null);
+    } finally {
+      setLoadingUserProfile(false);
+    }
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    fetchUserProfile();
+  }, [fetchUserProfile]);
+
+  const isExistingUserMissingUsername = Boolean(
+    session &&
+    !loadingUserProfile &&
+    !isInitialSyncing &&
+    !userProfile?.username &&
+    (Boolean(activeMonthId) || managedHostels.length > 0 || joinedHostels.length > 0)
+  );
+
+  // Live debounced availability check for the mandatory Claim Username popup
+  useEffect(() => {
+    if (!isExistingUserMissingUsername) return;
+    const clean = claimInput.trim().replace(/^@+/, '').toLowerCase();
+    if (!clean) {
+      setClaimStatus('idle');
+      return;
+    }
+    if (!/^[a-z0-9._]{3,24}$/.test(clean)) {
+      setClaimStatus('invalid');
+      return;
+    }
+    setClaimStatus('checking');
+    const timer = setTimeout(async () => {
+      try {
+        const { data: avail, error: err } = await supabase.rpc('check_username_available', { p_username: clean });
+        if (err) setClaimStatus('idle');
+        else setClaimStatus(avail ? 'available' : 'taken');
+      } catch {
+        setClaimStatus('idle');
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [claimInput, isExistingUserMissingUsername]);
+
+  const handleMandatoryClaimUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = claimInput.trim().replace(/^@+/, '').toLowerCase();
+    if (!/^[a-z0-9._]{3,24}$/.test(clean)) {
+      setClaimError('Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).');
+      return;
+    }
+    if (claimStatus === 'taken') {
+      setClaimError(`@${clean} is already taken. Please choose another.`);
+      return;
+    }
+    setClaimingUsername(true);
+    setClaimError('');
+    try {
+      const { error: claimErr } = await supabase.rpc('claim_or_set_username', { p_username: clean });
+      if (claimErr) throw new Error(claimErr.message || 'Could not claim username.');
+      await fetchUserProfile();
+      await fetchSheetData();
+      setClaimInput('');
+      showToast(`Username @${clean} claimed!`);
+    } catch (err: any) {
+      setClaimError(err?.message || 'Could not claim username.');
+    } finally {
+      setClaimingUsername(false);
+    }
+  };
 
   const SUPER_ADMIN_EMAIL = 'nurhasan4421@gmail.com';
 
@@ -723,6 +825,7 @@ export default function App() {
             oldRooms.map(r => ({
               name: r.name,
               username: r.username || null,
+              user_code: r.user_code || null,
               month_id: newMonth[0].id,
               user_id: r.user_id,
               role: r.role || 'member',
@@ -753,6 +856,7 @@ export default function App() {
         const roomsToInsert = oldRooms.map(r => ({
           name: r.name,
           username: r.username || null,
+          user_code: r.user_code || null,
           month_id: newMonth[0].id,
           user_id: r.user_id,
           role: r.role || 'member',
@@ -1533,6 +1637,107 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Mandatory Non-Dismissible Username Claim Popup for Existing Users */}
+      {isExistingUserMissingUsername && (
+        <div
+          className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') e.preventDefault();
+          }}
+        >
+          <div className="bg-white w-full max-w-sm rounded-[24px] shadow-2xl border border-[#d6d6d6] p-6 space-y-4">
+            <div className="text-center space-y-1.5">
+              <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-200">
+                <AtSign size={22} />
+              </div>
+              <h3 className="text-lg font-black text-[#141414] tracking-tight">
+                Claim Your @Username
+              </h3>
+              <p className="text-xs font-medium text-[#626262] leading-relaxed">
+                Choose a unique username for your Ami Bachelor account. This also creates your permanent 8-character User ID across all hostels.
+              </p>
+            </div>
+
+            <form onSubmit={handleMandatoryClaimUsername} className="space-y-3">
+              <div className="space-y-1">
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <AtSign className="text-slate-400" size={15} />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g. nur.hasan"
+                    value={claimInput}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '').slice(0, 24);
+                      setClaimInput(sanitized);
+                      setClaimError('');
+                    }}
+                    maxLength={24}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoFocus
+                    className={`w-full pl-9 pr-8 py-2.5 bg-[#f8f8f6] border rounded-xl font-mono font-bold text-[#141414] outline-none lowercase text-xs transition-all ${
+                      claimStatus === 'taken' || claimStatus === 'invalid'
+                        ? 'border-red-300 focus:border-red-500'
+                        : claimStatus === 'available'
+                        ? 'border-emerald-400 focus:border-emerald-500'
+                        : 'border-[#d6d6d6] focus:border-[#141414]'
+                    }`}
+                  />
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    {claimStatus === 'checking' && <Loader2 size={14} className="animate-spin text-slate-400" />}
+                    {claimStatus === 'available' && <CheckCircle2 size={14} className="text-emerald-600" />}
+                    {(claimStatus === 'taken' || claimStatus === 'invalid') && <XCircle size={14} className="text-red-500" />}
+                  </div>
+                </div>
+
+                {claimStatus === 'available' && (
+                  <p className="text-[10px] font-bold text-emerald-700 pl-1">
+                    @{claimInput} is available
+                  </p>
+                )}
+                {claimStatus === 'taken' && (
+                  <p className="text-[10px] font-bold text-red-600 pl-1">
+                    @{claimInput} is already taken. Try adding numbers or dots.
+                  </p>
+                )}
+                {claimStatus === 'invalid' && (
+                  <p className="text-[10px] font-bold text-amber-700 pl-1">
+                    3–24 chars: lowercase letters, numbers, (.) or (_)
+                  </p>
+                )}
+              </div>
+
+              {claimError && (
+                <p className="text-red-600 text-xs font-bold bg-red-50 border border-red-200 p-2.5 rounded-xl flex items-center gap-1.5">
+                  <AlertCircle size={14} className="shrink-0" /> {claimError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={claimingUsername || !/^[a-z0-9._]{3,24}$/.test(claimInput) || claimStatus === 'taken' || claimStatus === 'checking'}
+                className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all cursor-pointer shadow-md shadow-red-600/20 active:scale-95"
+              >
+                {claimingUsername ? 'Claiming...' : 'Claim & Continue'}
+              </button>
+            </form>
+
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="text-[11px] font-bold text-[#8e8e8e] hover:text-red-600 transition-colors cursor-pointer"
+              >
+                Switch account (Logout)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Toast Notification Banner: Mini Unobtrusive Bottom-Center Pill */}
       <AnimatePresence>
         {toast && (
@@ -1615,6 +1820,8 @@ export default function App() {
           managedHostels={managedHostels}
           joinedHostels={joinedHostels}
           isSuperAdmin={isSuperAdmin}
+          initialProfile={userProfile}
+          onProfileUpdated={fetchUserProfile}
           onOpenSuperAdmin={() => setActiveView('super-admin')}
           onLogout={handleLogout}
           onRefreshHostels={fetchMonthsAndHostels}
@@ -1700,6 +1907,7 @@ export default function App() {
             activeView={activeView}
             onToggleRole={() => setViewMode('member')}
             registeredName={registeredName}
+            registeredUsername={registeredUsername}
             hostelName={currentMonthObj?.hostels?.name}
             roommates={roommates}
             calculations={calculations}
@@ -1731,6 +1939,7 @@ export default function App() {
             activeView={activeView}
             onToggleRole={() => setViewMode('manager')}
             registeredName={registeredName}
+            registeredUsername={registeredUsername}
             hostelName={currentMonthObj?.hostels?.name}
             roommates={roommates}
             calculations={calculations}

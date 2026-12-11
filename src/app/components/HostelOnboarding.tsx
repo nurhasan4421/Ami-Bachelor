@@ -19,6 +19,8 @@ interface HostelOnboardingProps {
   joinedHostels?: HostelData[]; 
   onJoined: (id: string) => void; 
   isSuperAdmin?: boolean;
+  initialProfile?: { username: string; user_code: string } | null;
+  onProfileUpdated?: () => void;
   onOpenSuperAdmin?: () => void;
   onLogout?: () => void;
   onRefreshHostels?: () => void;
@@ -34,6 +36,8 @@ export function HostelOnboarding({
   joinedHostels = [], 
   onJoined,
   isSuperAdmin,
+  initialProfile,
+  onProfileUpdated,
   onOpenSuperAdmin,
   onLogout,
   onRefreshHostels
@@ -61,8 +65,15 @@ export function HostelOnboarding({
   const canCreate = managedHostels.length < MAX_HOSTELS;
   const canJoin = joinedHostels.length < MAX_HOSTELS;
 
-  // Load saved global @username if user already set one before
+  // Sync saved global @username from initialProfile or user_profiles table
   useEffect(() => {
+    if (initialProfile?.username) {
+      setSavedUsername(initialProfile.username);
+      setUsername(initialProfile.username);
+      setIsEditingUsername(false);
+      setUsernameStatus('available');
+      return;
+    }
     if (!session?.user?.id) return;
     supabase
       .from('user_profiles')
@@ -79,7 +90,7 @@ export function HostelOnboarding({
           setIsEditingUsername(true);
         }
       });
-  }, [session?.user?.id]);
+  }, [session?.user?.id, initialProfile?.username]);
 
   // Live debounced global username availability check
   useEffect(() => {
@@ -197,6 +208,7 @@ export function HostelOnboarding({
       });
       if (userErr) throw new Error(userErr.message || 'Could not claim username.');
       setSavedUsername(claimedUsername);
+      if (onProfileUpdated) onProfileUpdated();
 
       const { data: hostel, error: hError } = await supabase.from('hostels').insert([{ 
         name: cleanHostelName, 
@@ -312,12 +324,20 @@ export function HostelOnboarding({
       if (userErr) throw new Error(userErr.message || 'Could not claim username.');
       setSavedUsername(claimedUsername);
       setIsEditingUsername(false);
+      if (onProfileUpdated) onProfileUpdated();
+
+      const { data: profRow } = await supabase
+        .from('user_profiles')
+        .select('user_code')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
 
       const { error: insertErr } = await supabase.from('join_requests').insert([{
         hostel_id: hostel.id,
         user_id: session.user.id,
         name: cleanName,
         username: claimedUsername,
+        user_code: profRow?.user_code || null,
         email: session.user.email,
         claim_roommate_id: resolvedClaimId,
       }]);
