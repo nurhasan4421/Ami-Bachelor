@@ -20,8 +20,16 @@ import {
   Send,
   Eye,
   TrendingUp,
+  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { BazarDutyStrip } from '@/components/BazarDutySection';
+import {
+  getLocalDateStr,
+  type BazarRotationConfig,
+  type PendingTransaction,
+  type HostelNoticeItem,
+} from '@/lib/hostelFeatures';
 
 interface AdminPageProps {
   onNavigate: (view: DashboardView) => void;
@@ -56,6 +64,14 @@ interface AdminPageProps {
   pendingJoinRequests?: PendingJoinRequest[];
   onApproveJoinRequest?: (req: PendingJoinRequest, editedName?: string) => Promise<boolean>;
   onRejectJoinRequest?: (reqId: string) => Promise<void>;
+  pendingTransactions?: PendingTransaction[];
+  onReviewPendingTransaction?: (id: string, action: 'approve' | 'reject' | 'comment', comment?: string) => Promise<void>;
+  hostelNotices?: HostelNoticeItem[];
+  bazarRotation?: BazarRotationConfig | null;
+  onSaveBazarRotation?: (cfg: BazarRotationConfig) => Promise<void>;
+  onAddGuestMeal?: (date: string, person: string, count: number) => void;
+  onAutoFillTodayMeals?: () => void;
+  defaultDailyWeight?: number;
 }
 
 export default function AdminPage({
@@ -91,9 +107,17 @@ export default function AdminPage({
   pendingJoinRequests = [],
   onApproveJoinRequest,
   onRejectJoinRequest,
+  pendingTransactions = [],
+  onReviewPendingTransaction,
+  hostelNotices = [],
+  bazarRotation,
+  onSaveBazarRotation,
+  onAddGuestMeal,
+  onAutoFillTodayMeals,
+  defaultDailyWeight = 2.5,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
 
   // Notice Bar State
   const [notificationText, setNotificationText] = useState('');
@@ -106,12 +130,18 @@ export default function AdminPage({
   // Meal Log sub-state
   const [selectedMember, setSelectedMember] = useState(roommates[0] || 'Nur Hasan');
   const [mealCount, setMealCount] = useState(1);
+  const [isGuestMeal, setIsGuestMeal] = useState(false);
 
-  // Deposit / Expense sub-state: 3 categories (Account, Meal, Grocery)
-  const [expenseCategory, setExpenseCategory] = useState<'Account' | 'Meal' | 'Grocery'>('Grocery');
+  // Deposit / Expense sub-state: Account, Meal, Grocery, Special
+  const [expenseCategory, setExpenseCategory] = useState<'Account' | 'Meal' | 'Grocery' | 'Special'>('Grocery');
   const [expensePayer, setExpensePayer] = useState(roommates[0] || 'Nur Hasan');
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseDesc, setExpenseDesc] = useState('');
+  const [specialSplitMembers, setSpecialSplitMembers] = useState<string[]>(roommates);
+
+  useEffect(() => {
+    setSpecialSplitMembers(roommates);
+  }, [roommates]);
 
   // If category is not Grocery, 'Meal' is not allowed as paidBy
   useEffect(() => {
@@ -151,7 +181,10 @@ export default function AdminPage({
       showToast?.(tr('Please select a member', 'অনুগ্রহ করে একজন সদস্য নির্বাচন করুন'), 'error');
       return;
     }
-    if (onAddDailyMeal) {
+    if (isGuestMeal && onAddGuestMeal) {
+      onAddGuestMeal(selectedDate, selectedMember, mealCount);
+      setIsGuestMeal(false);
+    } else if (onAddDailyMeal) {
       onAddDailyMeal(selectedDate, selectedMember, mealCount);
       showToast?.(tr(`Logged ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${n(mealCount)}টি মিল যোগ হয়েছে`), 'success');
     } else {
@@ -207,6 +240,23 @@ export default function AdminPage({
         setExpenseDesc('');
       } else {
         showToast?.(tr(`Saved account deposit for ${expensePayer}`, `${expensePayer}-এর অ্যাকাউন্ট জমা সংরক্ষিত হয়েছে`));
+      }
+    } else if (expenseCategory === 'Special') {
+      if (specialSplitMembers.length === 0) {
+        showToast?.(tr('Select at least one member to split', 'ভাগ করার জন্য অন্তত একজন সদস্য নির্বাচন করুন'), 'error');
+        return;
+      }
+      if (onAddExpense) {
+        await onAddExpense({
+          description: expenseDesc.trim() || 'Special Feast Split',
+          amount: parseFloat(expenseAmount),
+          paidBy: expensePayer,
+          category: 'Special',
+          date: selectedDate,
+          split_among: specialSplitMembers,
+        });
+        setExpenseAmount('');
+        setExpenseDesc('');
       }
     } else {
       // Grocery category
@@ -327,6 +377,9 @@ export default function AdminPage({
         pendingJoinRequests={pendingJoinRequests}
         onApproveJoinRequest={onApproveJoinRequest}
         onRejectJoinRequest={onRejectJoinRequest}
+        pendingTransactions={pendingTransactions}
+        onReviewPendingTransaction={onReviewPendingTransaction}
+        hostelNotices={hostelNotices}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -467,6 +520,7 @@ export default function AdminPage({
                         <option value="Account" className="text-black font-sf-medium">{tr('Account (Fixed Cost)', 'অ্যাকাউন্ট (ফিক্সড খরচ)')}</option>
                         <option value="Meal" className="text-black font-sf-medium">{tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]')}</option>
                         <option value="Grocery" className="text-black font-sf-medium">{tr('Grocery', 'বাজার')}</option>
+                        <option value="Special" className="text-black font-sf-medium">{tr('Special / Feast Split', 'বিশেষ / ফিস্ট ভাগ')}</option>
                       </select>
                       <ChevronDown
                         size={14}
@@ -526,6 +580,48 @@ export default function AdminPage({
                   </div>
                 </div>
 
+                {expenseCategory === 'Special' && roommates.length > 0 && (
+                  <div className="rounded-[12px] bg-[#f5f5f5] border border-[#d6d6d6] p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-sf-bold text-[#626262] uppercase">
+                      <span>{tr('Split Among', 'যাদের মধ্যে ভাগ হবে')} ({n(specialSplitMembers.length)})</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSpecialSplitMembers(
+                            specialSplitMembers.length === roommates.length ? [] : [...roommates]
+                          )
+                        }
+                        className="text-red-600 hover:underline cursor-pointer"
+                      >
+                        {specialSplitMembers.length === roommates.length ? tr('Clear', 'মুছুন') : tr('All', 'সবাই')}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {roommates.map((rm) => {
+                        const selected = specialSplitMembers.includes(rm);
+                        return (
+                          <button
+                            key={rm}
+                            type="button"
+                            onClick={() =>
+                              setSpecialSplitMembers((prev) =>
+                                prev.includes(rm) ? prev.filter((x) => x !== rm) : [...prev, rm]
+                              )
+                            }
+                            className={`px-2 py-1 rounded-full text-[10px] font-sf-bold border transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-red-600 text-white border-red-600'
+                                : 'bg-white text-[#626262] border-[#d6d6d6]'
+                            }`}
+                          >
+                            {rm}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleSaveTransaction}
@@ -567,7 +663,7 @@ export default function AdminPage({
                     <div className="grid grid-cols-[38px_1fr_38px] gap-[8px]">
                       <button
                         type="button"
-                        onClick={() => setMealCount(Math.max(0, mealCount - 1))}
+                        onClick={() => setMealCount(Math.max(0, Math.round((mealCount - 0.5) * 10) / 10))}
                         className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all"
                       >
                         -
@@ -577,13 +673,39 @@ export default function AdminPage({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setMealCount(mealCount + 1)}
+                        onClick={() => setMealCount(Math.round((mealCount + 0.5) * 10) / 10)}
                         className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all"
                       >
                         +
                       </button>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setIsGuestMeal(!isGuestMeal)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-sf-bold border transition-colors cursor-pointer ${
+                      isGuestMeal
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-[#f5f5f5] text-[#626262] border-[#d6d6d6]'
+                    }`}
+                  >
+                    {isGuestMeal ? tr('✓ Guest Meal Mode', '✓ অতিথি মিল মোড') : tr('+ Guest Meal?', '+ অতিথি মিল?')}
+                  </button>
+
+                  {onAutoFillTodayMeals && (
+                    <button
+                      type="button"
+                      onClick={onAutoFillTodayMeals}
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#d6d6d6] hover:bg-slate-50 text-[11px] font-sf-bold text-[#141414] cursor-pointer"
+                      title={tr(`Fill ${defaultDailyWeight} meals for IN members`, `চালু সদস্যদের জন্য ${n(defaultDailyWeight)} মিল যোগ করুন`)}
+                    >
+                      <Sparkles size={12} className="text-red-600" />
+                      <span>{tr('Auto-Fill IN', 'অটো-মিল (IN)')}</span>
+                    </button>
+                  )}
                 </div>
 
                 <button
@@ -736,6 +858,14 @@ export default function AdminPage({
               </button>
             </div>
           </div>
+
+          <BazarDutyStrip
+            config={bazarRotation}
+            roommates={roommates}
+            targetDate={todayStr}
+            isManager={true}
+            onSaveConfig={onSaveBazarRotation}
+          />
 
           <div className="flex min-h-[186px] flex-col rounded-[24px] bg-[#e5e6e1] px-[12px] py-[12px]">
             <div className="max-h-[152px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#d6d6d6]/70 mini-card-scroll">

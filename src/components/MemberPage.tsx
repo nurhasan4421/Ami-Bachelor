@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import {
   DashboardHeader,
   Icon,
@@ -8,9 +7,18 @@ import {
   SheetCard,
   type DashboardView,
 } from '@/components/DashboardShared';
-import { Users, X, Bell, ChevronDown, Clock, Utensils, TrendingUp } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Users, X, TrendingUp, Clock, Send } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { ExpenseForm } from '@/app/components/ExpenseForm';
+import { BazarDutyStrip } from '@/components/BazarDutySection';
+import {
+  getLocalDateStr,
+  isPastCutoffTime,
+  formatCutoffTime,
+  type BazarRotationConfig,
+  type PendingTransaction,
+  type HostelNoticeItem,
+} from '@/lib/hostelFeatures';
 
 interface MemberPageProps {
   onNavigate: (view: DashboardView) => void;
@@ -33,6 +41,21 @@ interface MemberPageProps {
   onLogout?: () => void;
   isSuperAdmin?: boolean;
   onOpenSuperAdmin?: () => void;
+  allowMemberExpenseForm?: boolean;
+  onSubmitMemberTransaction?: (tx: {
+    description: string;
+    amount: number;
+    category: string;
+    paidBy: string;
+    date: string;
+    split_among?: string[] | null;
+  }) => Promise<void>;
+  myPendingTransactions?: PendingTransaction[];
+  memberRevisionTransactions?: PendingTransaction[];
+  onOpenRevisionModal?: (tx: PendingTransaction) => void;
+  hostelNotices?: HostelNoticeItem[];
+  bazarRotation?: BazarRotationConfig | null;
+  mealCutoffTime?: string | null;
 }
 
 export default function MemberPage({
@@ -56,15 +79,21 @@ export default function MemberPage({
   onLogout,
   isSuperAdmin = false,
   onOpenSuperAdmin,
+  allowMemberExpenseForm = false,
+  onSubmitMemberTransaction,
+  myPendingTransactions = [],
+  memberRevisionTransactions = [],
+  onOpenRevisionModal,
+  hostelNotices = [],
+  bazarRotation,
+  mealCutoffTime,
 }: MemberPageProps) {
   const { tr, n, lang } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
-  const [showNoticeModal, setShowNoticeModal] = useState(false);
-  const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
 
   // Prevent background scrolling when modal overlays are active
   useEffect(() => {
-    if (showNoticeModal || showAvailabilityModal) {
+    if (showAvailabilityModal) {
       const originalBodyOverflow = document.body.style.overflow;
       const originalHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -74,16 +103,7 @@ export default function MemberPage({
         document.documentElement.style.overflow = originalHtmlOverflow;
       };
     }
-  }, [showNoticeModal, showAvailabilityModal]);
-
-  // Mark notice as read in localStorage when member opens modal
-  useEffect(() => {
-    if (showNoticeModal && broadcastNotice && broadcastNotice.trim()) {
-      try {
-        localStorage.setItem('ami_last_read_notice', broadcastNotice.trim());
-      } catch {}
-    }
-  }, [showNoticeModal, broadcastNotice]);
+  }, [showAvailabilityModal]);
 
   // Live calculation values or design defaults
   const myAccount = calculations?.indAccounts?.find(
@@ -134,29 +154,8 @@ export default function MemberPage({
     .filter((e) => e.category === 'Grocery')
     .reduce((s, e) => s + Number(e.amount || 0), 0);
 
-  // Fixed Costs - personal share
+  // Fixed Costs fallback divisor
   const roommateCount = roommates.length || 1;
-  const rentCost = fixedCosts.find((f) => f.category.toLowerCase().includes('rent'))?.amount || 0;
-  const waterCost = fixedCosts.find((f) => f.category.toLowerCase().includes('water'))?.amount || 0;
-  const wifiCost = fixedCosts.find((f) => f.category.toLowerCase().includes('wifi'))?.amount || 0;
-
-  const myShareRent = Math.round(rentCost / roommateCount);
-  const myShareWater = Math.round(waterCost / roommateCount);
-  const myShareWifi = Math.round(wifiCost / roommateCount);
-
-  // Notifications list (real announcements)
-  const messNotifications = broadcastNotice && !broadcastNotice.toLowerCase().includes('sunday evening') ? [
-    {
-      id: 'notif-current',
-      title: 'Notice from Manager',
-      message: broadcastNotice,
-      dateStr: n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
-      timeStr: n(new Date().toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' })),
-      sender: 'Manager',
-      category: 'Announcement',
-      unread: true,
-    }
-  ] : [];
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-[#f3f3f1] text-[#141414]">
@@ -168,11 +167,13 @@ export default function MemberPage({
         registeredName={registeredName}
         hostelName={hostelName}
         broadcastNotice={broadcastNotice}
-        onOpenNoticeModal={() => setShowNoticeModal(true)}
         onOpenInstallPwa={onOpenInstallPwa}
         onLogout={onLogout}
         isSuperAdmin={isSuperAdmin}
         onOpenSuperAdmin={onOpenSuperAdmin}
+        memberRevisionTransactions={memberRevisionTransactions}
+        onOpenRevisionModal={onOpenRevisionModal}
+        hostelNotices={hostelNotices}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -208,6 +209,38 @@ export default function MemberPage({
             </span>
           </div>
         </section>
+
+        {/* Member Deposit / Expense Submission Form (Shown only when Manager toggles ON in Settings; STRICTLY no pencil icon & Paid By locked) */}
+        {allowMemberExpenseForm && onSubmitMemberTransaction && registeredName && (
+          <section className="flex flex-col gap-[10px]">
+            <div className="rounded-[24px] bg-[#e5e6e1] p-[18px]">
+              <ExpenseForm
+                roommates={roommates}
+                onAddExpense={onSubmitMemberTransaction}
+                hideEditButton={true}
+                lockPaidByTo={registeredName}
+                submitLabel={tr('Send for Approval', 'অনুমোদনের জন্য পাঠান')}
+              />
+            </div>
+
+            {myPendingTransactions.length > 0 && (
+              <div className="rounded-[16px] bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Send size={13} className="text-amber-700 shrink-0" />
+                  <p className="text-[11px] font-sf-bold text-amber-900 truncate">
+                    {tr(
+                      `${myPendingTransactions.length} entry waiting for manager approval`,
+                      `${n(myPendingTransactions.length)}টি হিসাব ম্যানেজারের অনুমোদনের অপেক্ষায়`
+                    )}
+                  </p>
+                </div>
+                <span className="text-[10px] font-sf-black text-amber-700 shrink-0">
+                  {tr('Pending', 'অপেক্ষমাণ')}
+                </span>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Meal Cards Rail (Figma Frame 141-3114) */}
         <section className="flex flex-col gap-[14px]">
@@ -305,6 +338,13 @@ export default function MemberPage({
               {tr('View All', 'সব দেখুন')}
             </button>
           </div>
+          <BazarDutyStrip
+            config={bazarRotation}
+            roommates={roommates}
+            targetDate={getLocalDateStr()}
+            isManager={false}
+          />
+
           <div className="flex min-h-[186px] flex-col rounded-[24px] bg-[#e5e6e1] px-[12px] py-[12px]">
             <div className="max-h-[152px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#d6d6d6]/70 mini-card-scroll">
               {recentExpenses.map(([title, person, date, amount], idx) => (
@@ -384,7 +424,16 @@ export default function MemberPage({
         {/* Member Availability */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>{tr('Member Availability', 'সদস্যদের মিল অবস্থা')}</SectionTitle>
+            <SectionTitle>
+              {tr('Member Availability', 'সদস্যদের মিল অবস্থা')}
+              {mealCutoffTime && (
+                <span className="ml-2 inline-flex items-center gap-1 text-[9px] font-sf-bold text-[#626262] bg-[#e5e6e1] px-2 py-0.5 rounded-full align-middle">
+                  <Clock size={9} />
+                  {n(formatCutoffTime(mealCutoffTime))}
+                  {isPastCutoffTime(mealCutoffTime) ? ` (${tr('Locked', 'লক')})` : ''}
+                </span>
+              )}
+            </SectionTitle>
             <div className="flex items-center gap-[6px]">
               <button
                 type="button"
@@ -542,166 +591,6 @@ export default function MemberPage({
           </div>
         </div>
       )}
-
-      {/* Notification Messages Popup Overlay UI */}
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <AnimatePresence>
-            {showNoticeModal && (
-              <div
-                className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs overscroll-contain select-none"
-                onClick={() => setShowNoticeModal(false)}
-                onTouchMove={(e) => {
-                  if (e.target === e.currentTarget) {
-                    e.preventDefault();
-                  }
-                }}
-              >
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 16 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="relative flex w-[calc(100%-16px)] sm:w-full max-w-[420px] max-h-[82dvh] flex-col rounded-[22px] sm:rounded-[24px] bg-[#f8f8f6] p-4 sm:p-5 shadow-2xl border border-[#e5e6e1] overflow-hidden select-auto"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-[#e5e6e1] shrink-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-red-600/10 text-red-600 shrink-0">
-                        <Bell className="h-5 w-5 fill-red-600 text-red-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-sf-bold text-[15px] sm:text-[16px] text-[#141414] leading-tight">
-                          {tr('Mess Notifications', 'মেস নোটিফিকেশন')}
-                        </h3>
-                        <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
-                          {tr('Recent updates & announcements', 'সাম্প্রতিক আপডেট ও ঘোষণা')}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowNoticeModal(false)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e5e6e1] text-[#626262] hover:bg-[#d8d9d4] hover:text-black transition-colors shrink-0 cursor-pointer"
-                      title={tr('Close', 'বন্ধ করুন')}
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  {typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted' && (
-                    <div className="mt-2.5 flex items-center justify-between rounded-[12px] bg-blue-50 border border-blue-200/80 p-2.5 shrink-0">
-                      <div className="flex items-center gap-2">
-                        <Bell size={13} className="text-blue-600 shrink-0" />
-                        <span className="text-[11px] font-sf-medium text-blue-900 leading-tight">
-                          {tr('Receive alerts on your phone status bar', 'ফোনের নোটিফিকেশন বারে অ্যালার্ট পান')}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const perm = await Notification.requestPermission();
-                            if (perm === 'granted' && 'serviceWorker' in navigator) {
-                              const reg = await navigator.serviceWorker.ready;
-                              if (reg && reg.showNotification) {
-                                reg.showNotification(tr('Ami Bachelor Alerts Active', 'আমি ব্যাচেলর অ্যালার্ট চালু হয়েছে'), {
-                                  body: tr('You will receive hostel updates on your notification bar.', 'এখন থেকে নোটিফিকেশন বারে হোস্টেলের সব আপডেট পাবেন।'),
-                                  icon: '/pwa-192x192.png'
-                                });
-                              }
-                            }
-                          } catch {}
-                        }}
-                        className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-sf-bold text-[10px] shrink-0 transition-colors shadow-xs cursor-pointer"
-                      >
-                        {tr('Enable', 'চালু করুন')}
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Notifications List: Directly inside overlay card */}
-                  <div className="mt-2.5 flex-1 overflow-y-auto divide-y divide-[#e5e6e1] overscroll-contain pr-1 -mr-1">
-                    {messNotifications.map((notif) => {
-                      const isExpanded = expandedNoticeId === notif.id;
-                      return (
-                        <div
-                          key={notif.id}
-                          onClick={() => setExpandedNoticeId(isExpanded ? null : notif.id)}
-                          className={`group cursor-pointer py-3.5 px-1.5 transition-colors ${
-                            isExpanded ? 'bg-black/[0.02]' : 'hover:bg-black/[0.015]'
-                          }`}
-                        >
-                          {/* Top Meta Row */}
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {notif.unread && (
-                                <span className="h-2 w-2 rounded-full bg-red-600 shrink-0 animate-pulse" />
-                              )}
-                              <span className="rounded-full bg-[#e5e6e1] px-2 py-0.5 text-[9px] font-sf-semibold uppercase tracking-wider text-[#626262]">
-                                {notif.category === 'Announcement' ? tr('Announcement', 'ঘোষণা') : notif.category}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1 text-[11px] font-sf-medium text-[#8e8e8e] shrink-0">
-                              <Clock size={11} className="text-[#8e8e8e]" />
-                              <span>{notif.dateStr}</span>
-                              <span className="text-[#c0c0c0]">•</span>
-                              <span>{notif.timeStr}</span>
-                              <ChevronDown
-                                size={14}
-                                className={`ml-1 text-[#8e8e8e] transition-transform duration-200 ${
-                                  isExpanded ? 'rotate-180 text-red-600' : ''
-                                }`}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Title & Preview */}
-                          <div className="mt-1.5">
-                            <h4 className="font-sf-semibold text-[13px] text-[#141414] leading-snug">
-                              {notif.title === 'Notice from Manager' ? tr('Notice from Manager', 'ম্যানেজারের নোটিশ') : notif.title}
-                            </h4>
-                            {!isExpanded && (
-                              <p className="mt-0.5 truncate font-sf-regular text-[11.5px] text-[#626262]">
-                                {notif.message}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Dropdown Motion Expanded Content */}
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.25, ease: 'easeOut' }}
-                                className="overflow-hidden"
-                              >
-                                <div className="mt-2.5 border-t border-[#e5e6e1]/60 pt-2 text-[12.5px] leading-relaxed text-[#2c2c2c]">
-                                  <p className="whitespace-pre-wrap font-sf-regular">{notif.message}</p>
-                                  <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#8e8e8e] border-t border-[#e5e6e1]/40 pt-1.5">
-                                    <span>
-                                      {tr('Sender:', 'প্রেরক:')} <strong className="text-black font-sf-medium">{notif.sender === 'Manager' ? tr('Manager', 'ম্যানেজার') : notif.sender}</strong>
-                                    </span>
-                                    <span className="font-sf-medium text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
-                                      {notif.dateStr}
-                                    </span>
-                                  </div>
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )}
     </div>
   );
 }

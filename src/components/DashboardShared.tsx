@@ -32,11 +32,13 @@ import {
   Check,
   UserPlus,
   Loader2,
+  MessageSquare,
   Smartphone,
   Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
+import type { PendingTransaction, HostelNoticeItem } from '../lib/hostelFeatures';
 
 export type DashboardView =
   | 'dashboard'
@@ -294,6 +296,11 @@ interface DashboardHeaderProps {
   pendingJoinRequests?: PendingJoinRequest[];
   onApproveJoinRequest?: (req: PendingJoinRequest, editedName?: string) => Promise<boolean>;
   onRejectJoinRequest?: (reqId: string) => Promise<void>;
+  pendingTransactions?: PendingTransaction[];
+  onReviewPendingTransaction?: (id: string, action: 'approve' | 'reject' | 'comment', comment?: string) => Promise<void>;
+  memberRevisionTransactions?: PendingTransaction[];
+  onOpenRevisionModal?: (tx: PendingTransaction) => void;
+  hostelNotices?: HostelNoticeItem[];
 }
 
 export function DashboardHeader({
@@ -313,6 +320,11 @@ export function DashboardHeader({
   pendingJoinRequests = [],
   onApproveJoinRequest,
   onRejectJoinRequest,
+  pendingTransactions = [],
+  onReviewPendingTransaction,
+  memberRevisionTransactions = [],
+  onOpenRevisionModal,
+  hostelNotices = [],
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -322,6 +334,9 @@ export function DashboardHeader({
   const [editingReqName, setEditingReqName] = useState('');
   const [editedReqNames, setEditedReqNames] = useState<Record<string, string>>({});
   const [processingReqId, setProcessingReqId] = useState<string | null>(null);
+  const [commentingTxId, setCommentingTxId] = useState<string | null>(null);
+  const [txCommentText, setTxCommentText] = useState('');
+  const [processingTxId, setProcessingTxId] = useState<string | null>(null);
 
   // Prevent background scrolling when manager notification modal is active
   useEffect(() => {
@@ -420,6 +435,9 @@ export function DashboardHeader({
       if (clean) {
         localStorage.setItem('ami_last_read_notice', clean);
       }
+      if (hostelNotices.length > 0) {
+        localStorage.setItem('ami_last_seen_notice_id', String(hostelNotices[0].id));
+      }
     } catch {}
 
     if (current === 'member' && onOpenNoticeModal) {
@@ -428,6 +446,19 @@ export function DashboardHeader({
       setShowAdminNoticeModal(true);
     }
   };
+
+  const hasUnreadSilentOrDbNotice = useMemo(() => {
+    if (hostelNotices.length === 0) return false;
+    try {
+      const seenId = localStorage.getItem('ami_last_seen_notice_id');
+      return seenId !== String(hostelNotices[0].id);
+    } catch {
+      return false;
+    }
+  }, [hostelNotices]);
+
+  const actionableCount =
+    (current === 'admin' ? pendingJoinRequests.length + pendingTransactions.length : memberRevisionTransactions.length);
 
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -487,11 +518,11 @@ export function DashboardHeader({
             aria-label={tr("Notifications", "নোটিফিকেশন")}
           >
             <Bell size={22} className="text-current" />
-            {pendingJoinRequests.length > 0 ? (
+            {actionableCount > 0 ? (
               <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-white text-[9px] font-sf-black flex items-center justify-center leading-none ring-2 ring-[#f3f3f1] shadow-xs">
-                {pendingJoinRequests.length > 9 ? `${n(9)}+` : n(pendingJoinRequests.length)}
+                {actionableCount > 9 ? `${n(9)}+` : n(actionableCount)}
               </span>
-            ) : hasUnreadNotice ? (
+            ) : (hasUnreadNotice || hasUnreadSilentOrDbNotice) ? (
               <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-[#f3f3f1] animate-pulse" />
             ) : null}
           </button>
@@ -645,9 +676,11 @@ export function DashboardHeader({
                           <h3 className="font-sf-bold text-[15px] sm:text-[16px] text-[#141414] leading-tight">
                             {tr('Mess Notifications', 'মেস নোটিফিকেশন')}
                           </h3>
-                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-sf-bold text-red-600 uppercase tracking-wider">
-                            {tr('Manager', 'ম্যানেজার')}
-                          </span>
+                          {current === 'admin' && (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-sf-bold text-red-600 uppercase tracking-wider">
+                              {tr('Manager', 'ম্যানেজার')}
+                            </span>
+                          )}
                         </div>
                         <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
                           {tr('Recent updates & announcements', 'সাম্প্রতিক আপডেট ও ঘোষণা')}
@@ -695,48 +728,50 @@ export function DashboardHeader({
                   )}
 
                   {/* Manager Broadcast Notice Input Form */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const input = form.elements.namedItem('broadcastInput') as HTMLInputElement;
-                      const val = input?.value?.trim();
-                      if (val) {
-                        if (onSendNotice) {
-                          onSendNotice(val);
+                  {current === 'admin' && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const input = form.elements.namedItem('broadcastInput') as HTMLInputElement;
+                        const val = input?.value?.trim();
+                        if (val) {
+                          if (onSendNotice) {
+                            onSendNotice(val);
+                          }
+                          const now = new Date();
+                          const newNotice = {
+                            id: 'notice-' + Date.now(),
+                            title: 'Notice from Manager',
+                            message: val,
+                            dateStr: now.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: '2-digit' }),
+                            timeStr: now.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+                            sender: registeredName ? `${tr('Manager', 'ম্যানেজার')} (${registeredName})` : tr('Manager', 'ম্যানেজার'),
+                            category: 'Announcement',
+                            unread: true,
+                            sentToCount: 0,
+                          };
+                          setAdminNotices((prev) => [newNotice, ...prev]);
+                          input.value = '';
                         }
-                        const now = new Date();
-                        const newNotice = {
-                          id: 'notice-' + Date.now(),
-                          title: 'Notice from Manager',
-                          message: val,
-                          dateStr: now.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: '2-digit' }),
-                          timeStr: now.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
-                          sender: registeredName ? `${tr('Manager', 'ম্যানেজার')} (${registeredName})` : tr('Manager', 'ম্যানেজার'),
-                          category: 'Announcement',
-                          unread: true,
-                          sentToCount: 0,
-                        };
-                        setAdminNotices((prev) => [newNotice, ...prev]);
-                        input.value = '';
-                      }
-                    }}
-                    className="mt-3 flex items-center gap-2 bg-white p-2 rounded-[14px] border border-[#d6d6d6] shadow-xs"
-                  >
-                    <input
-                      name="broadcastInput"
-                      type="text"
-                      placeholder={tr('Send notice to all flatmates...', 'সকল ফ্ল্যাটমেটকে নোটিশ পাঠান...')}
-                      className="flex-1 bg-transparent px-2 text-xs font-sf-medium text-[#141414] outline-none placeholder-[#8e8e8e]"
-                    />
-                    <button
-                      type="submit"
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-[10px] font-sf-bold text-[11px] transition-colors shadow-xs"
+                      }}
+                      className="mt-3 flex items-center gap-2 bg-white p-2 rounded-[14px] border border-[#d6d6d6] shadow-xs"
                     >
-                      <Send size={12} />
-                      <span>{tr('Send', 'পাঠান')}</span>
-                    </button>
-                  </form>
+                      <input
+                        name="broadcastInput"
+                        type="text"
+                        placeholder={tr('Send notice to all flatmates...', 'সকল ফ্ল্যাটমেটকে নোটিশ পাঠান...')}
+                        className="flex-1 bg-transparent px-2 text-xs font-sf-medium text-[#141414] outline-none placeholder-[#8e8e8e]"
+                      />
+                      <button
+                        type="submit"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-[10px] font-sf-bold text-[11px] transition-colors shadow-xs"
+                      >
+                        <Send size={12} />
+                        <span>{tr('Send', 'পাঠান')}</span>
+                      </button>
+                    </form>
+                  )}
 
                   {/* Notifications List (Join Requests + Announcements) */}
                   <div className="mt-2.5 flex-1 overflow-y-auto divide-y divide-[#e5e6e1] overscroll-contain pr-1 -mr-1">
@@ -877,6 +912,207 @@ export function DashboardHeader({
                       </div>
                     )}
 
+                    {/* Pending Member Transactions inside Manager Notification Bar */}
+                    {current === 'admin' && pendingTransactions.length > 0 && (
+                      <div className="py-2 space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-sf-bold uppercase tracking-wider text-blue-700">
+                            <Receipt size={12} />
+                            {tr('Pending Member Entries', 'সদস্যদের পাঠানো হিসাব')} ({n(pendingTransactions.length)})
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {pendingTransactions.map((tx) => {
+                            const isCommenting = commentingTxId === tx.id;
+                            const isBusy = processingTxId === tx.id;
+                            return (
+                              <div
+                                key={tx.id}
+                                className="rounded-[14px] border border-blue-200/80 bg-blue-50/60 p-2.5 shadow-2xs space-y-2"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="font-sf-bold text-xs text-[#141414]">{tx.submitted_by_name}</span>
+                                      <span className="text-[9px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-white border border-blue-200 text-blue-700">
+                                        {tx.category}
+                                      </span>
+                                      <span className="font-sf-black text-xs text-red-600">৳{n(tx.amount)}</span>
+                                    </div>
+                                    <p className="text-[11px] font-sf-medium text-[#2c2c2c] mt-0.5 break-words">
+                                      {tx.description}
+                                    </p>
+                                    <p className="text-[9px] text-[#626262] mt-0.5">
+                                      {n(tx.date)} • {tr('Paid by:', 'পরিশোধকারী:')} {tx.paid_by}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      setCommentingTxId(isCommenting ? null : tx.id);
+                                      setTxCommentText('');
+                                    }}
+                                    className={`p-1.5 rounded-[8px] border transition-colors cursor-pointer shrink-0 ${
+                                      isCommenting
+                                        ? 'bg-amber-100 text-amber-700 border-amber-300'
+                                        : 'bg-white text-[#626262] border-[#d6d6d6] hover:text-amber-700'
+                                    }`}
+                                    title={tr('Comment & send back to member', 'মন্তব্য লিখে সদস্যের কাছে ফেরত পাঠান')}
+                                  >
+                                    <MessageSquare size={13} />
+                                  </button>
+                                </div>
+
+                                {isCommenting && (
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={txCommentText}
+                                      onChange={(e) => setTxCommentText(e.target.value)}
+                                      placeholder={tr('Write what needs correction...', 'কী ভুল হয়েছে লিখুন...')}
+                                      className="flex-1 min-w-0 px-2.5 py-1.5 bg-white border border-amber-300 rounded-[9px] text-xs font-sf-medium text-[#141414] outline-none"
+                                      autoFocus
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={isBusy || !txCommentText.trim() || !onReviewPendingTransaction}
+                                      onClick={async () => {
+                                        if (!onReviewPendingTransaction || !txCommentText.trim()) return;
+                                        setProcessingTxId(tx.id);
+                                        try {
+                                          await onReviewPendingTransaction(tx.id, 'comment', txCommentText.trim());
+                                          setCommentingTxId(null);
+                                          setTxCommentText('');
+                                        } finally {
+                                          setProcessingTxId(null);
+                                        }
+                                      }}
+                                      className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-[9px] font-sf-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Send size={11} />
+                                      <span>{tr('Send', 'পাঠান')}</span>
+                                    </button>
+                                  </div>
+                                )}
+
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || !onReviewPendingTransaction}
+                                    onClick={async () => {
+                                      if (!onReviewPendingTransaction) return;
+                                      setProcessingTxId(tx.id);
+                                      try {
+                                        await onReviewPendingTransaction(tx.id, 'approve');
+                                      } finally {
+                                        setProcessingTxId(null);
+                                      }
+                                    }}
+                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[10px] font-sf-bold text-[11px] cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isBusy ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                                    <span>{tr('Accept', 'গ্রহণ করুন')}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || !onReviewPendingTransaction}
+                                    onClick={async () => {
+                                      if (!onReviewPendingTransaction) return;
+                                      setProcessingTxId(tx.id);
+                                      try {
+                                        await onReviewPendingTransaction(tx.id, 'reject');
+                                      } finally {
+                                        setProcessingTxId(null);
+                                      }
+                                    }}
+                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-[10px] font-sf-bold text-[11px] cursor-pointer disabled:opacity-50"
+                                  >
+                                    <XCircle size={13} />
+                                    <span>{tr('Deny', 'বাতিল করুন')}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Returned Submissions with Manager Comment (for Submitting Member) */}
+                    {memberRevisionTransactions.length > 0 && (
+                      <div className="py-2 space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-sf-bold uppercase tracking-wider text-amber-700">
+                            <MessageSquare size={12} />
+                            {tr('Returned for Correction', 'সংশোধনের জন্য ফেরত পাঠানো')} ({n(memberRevisionTransactions.length)})
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {memberRevisionTransactions.map((tx) => (
+                            <div
+                              key={tx.id}
+                              className="rounded-[14px] border border-amber-300 bg-amber-50/70 p-2.5 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-sf-bold text-xs text-[#141414]">
+                                  {tx.category} • ৳{n(tx.amount)}
+                                </span>
+                                <span className="text-[10px] text-[#626262]">{n(tx.date)}</span>
+                              </div>
+                              <p className="text-[11px] text-[#2c2c2c]">{tx.description}</p>
+                              {tx.manager_comment && (
+                                <p className="text-[11px] font-sf-bold text-red-600 bg-white/80 rounded-[8px] px-2 py-1 border border-red-200/60">
+                                  {tr('Manager note:', 'ম্যানেজারের মন্তব্য:')} {tx.manager_comment}
+                                </p>
+                              )}
+                              {onOpenRevisionModal && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowAdminNoticeModal(false);
+                                    onOpenRevisionModal(tx);
+                                  }}
+                                  className="w-full py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-[10px] font-sf-bold text-[11px] cursor-pointer"
+                                >
+                                  {tr('Edit & Resubmit', 'সম্পাদনা করে পুনরায় জমা দিন')}
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* DB Hostel Notices (Broadcasts & Silent Approved Transactions) */}
+                    {hostelNotices.length > 0 && (
+                      <div className="divide-y divide-[#e5e6e1]">
+                        {hostelNotices.map((dbNotif) => {
+                          const dt = new Date(dbNotif.created_at);
+                          const dStr = n(dt.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }));
+                          const tStr = n(dt.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
+                          const isTx = dbNotif.category === 'Transaction' || dbNotif.silent;
+                          return (
+                            <div key={dbNotif.id} className="py-3 px-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`rounded-full px-2 py-0.5 text-[9px] font-sf-semibold uppercase tracking-wider ${
+                                  isTx ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e5e6e1] text-[#626262]'
+                                }`}>
+                                  {isTx ? tr('Entry Approved', 'হিসাব অনুমোদিত') : tr('Announcement', 'ঘোষণা')}
+                                </span>
+                                <span className="text-[10px] text-[#8e8e8e]">
+                                  {dStr} • {tStr}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 font-sf-medium text-[12px] text-[#141414] leading-snug">
+                                {dbNotif.message}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     {adminNotices.length > 0 ? (
                       adminNotices.map((notif) => {
                         const isExpanded = expandedNoticeId === notif.id;
@@ -965,7 +1201,7 @@ export function DashboardHeader({
                           </div>
                         );
                       })
-                    ) : pendingJoinRequests.length === 0 ? (
+                    ) : pendingJoinRequests.length === 0 && pendingTransactions.length === 0 && memberRevisionTransactions.length === 0 && hostelNotices.length === 0 ? (
                       <div className="py-8 text-center text-xs text-[#8e8e8e]">
                         {tr('No notifications yet', 'এখনো কোনো নোটিফিকেশন নেই')}
                       </div>

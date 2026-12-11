@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Utensils, Edit3, Save } from 'lucide-react';
+import { Utensils, Edit3, Save, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../lib/i18n';
 
 interface DailyMeal {
   id?: string;
   date: string;
   meals: { [person: string]: number };
+  guest_meals?: { [person: string]: number };
 }
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   totalMeals: number;
   isManager: boolean;
   onSaveMeals?: (updatedMeals: DailyMeal[]) => void;
+  onAutoFillToday?: () => void;
+  defaultDailyWeight?: number;
 }
 
 export function MealSpreadsheet({
@@ -25,6 +28,8 @@ export function MealSpreadsheet({
   totalMeals,
   isManager,
   onSaveMeals,
+  onAutoFillToday,
+  defaultDailyWeight = 2.5,
 }: Props) {
   const { tr, n, lang } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
@@ -41,20 +46,38 @@ export function MealSpreadsheet({
   }, [draftMeals]);
 
   const totals = useMemo(() => {
-    const personTotals: Record<string, number> = {};
-    roommates.forEach((r) => (personTotals[r] = 0));
-    draftMeals.forEach((d) =>
-      Object.entries(d.meals).forEach(
-        ([name, val]) => (personTotals[name] = (personTotals[name] || 0) + Number(val))
-      )
-    );
+    const personTotals: Record<string, { regular: number; guest: number; total: number }> = {};
+    roommates.forEach((r) => (personTotals[r] = { regular: 0, guest: 0, total: 0 }));
+    draftMeals.forEach((d) => {
+      Object.entries(d.meals || {}).forEach(([name, val]) => {
+        if (!personTotals[name]) personTotals[name] = { regular: 0, guest: 0, total: 0 };
+        const v = Number(val) || 0;
+        personTotals[name].regular += v;
+        personTotals[name].total += v;
+      });
+      Object.entries(d.guest_meals || {}).forEach(([name, val]) => {
+        if (!personTotals[name]) personTotals[name] = { regular: 0, guest: 0, total: 0 };
+        const v = Number(val) || 0;
+        personTotals[name].guest += v;
+        personTotals[name].total += v;
+      });
+    });
     return personTotals;
   }, [draftMeals, roommates]);
 
   const updateDraftMeal = (date: string, name: string, val: string) => {
-    const num = Number(val) || 0;
+    const num = Math.max(0, Number(val) || 0);
     setDraftMeals((prev) =>
       prev.map((d) => (d.date === date ? { ...d, meals: { ...d.meals, [name]: num } } : d))
+    );
+  };
+
+  const updateDraftGuestMeal = (date: string, name: string, val: string) => {
+    const num = Math.max(0, Number(val) || 0);
+    setDraftMeals((prev) =>
+      prev.map((d) =>
+        d.date === date ? { ...d, guest_meals: { ...(d.guest_meals || {}), [name]: num } } : d
+      )
     );
   };
 
@@ -82,7 +105,18 @@ export function MealSpreadsheet({
         </div>
 
         {isManager && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {onAutoFillToday && !isEditing && (
+              <button
+                type="button"
+                onClick={onAutoFillToday}
+                className="flex items-center gap-1.5 bg-white text-[#141414] border border-[#d6d6d6] hover:bg-slate-50 px-3 py-2 rounded-[12px] font-sf-bold text-[11px] transition-all shadow-2xs cursor-pointer"
+                title={tr(`Fill today's meals (${defaultDailyWeight}) for all IN members`, `আজকে চালু থাকা সকল সদস্যের জন্য ${n(defaultDailyWeight)} মিল যোগ করুন`)}
+              >
+                <Sparkles size={13} className="text-red-600" />
+                <span>{tr('Auto-Fill Today', 'আজকের অটো-মিল')}</span>
+              </button>
+            )}
             <button
               onClick={() => setIsEditing(!isEditing)}
               className={`p-2 rounded-[12px] border border-[#d6d6d6] transition-all cursor-pointer ${
@@ -141,7 +175,7 @@ export function MealSpreadsheet({
               sortedDates.map((date) => {
                 const dayRecord = draftMeals.find((d) => d.date === date);
                 const dayTotal = roommates.reduce(
-                  (sum, r) => sum + (Number(dayRecord?.meals[r]) || 0),
+                  (sum, r) => sum + (Number(dayRecord?.meals?.[r]) || 0) + (Number(dayRecord?.guest_meals?.[r]) || 0),
                   0
                 );
 
@@ -158,27 +192,50 @@ export function MealSpreadsheet({
                       }))}
                     </td>
                     {roommates.map((r) => {
-                      const count = dayRecord?.meals[r] || 0;
+                      const count = Number(dayRecord?.meals?.[r] || 0);
+                      const guestCount = Number(dayRecord?.guest_meals?.[r] || 0);
                       return (
                         <td key={r} className="p-2 text-center">
                           {isEditing ? (
-                            <input
-                              type="number"
-                              min="0"
-                              value={count}
-                              onChange={(e) => updateDraftMeal(date, r, e.target.value)}
-                              className="w-12 mx-auto p-1 text-center bg-white border border-[#d6d6d6] rounded-[6px] font-sf-bold text-xs focus:border-red-500 focus:ring-1 focus:ring-red-400 outline-none"
-                            />
+                            <div className="flex flex-col items-center gap-1">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                value={count}
+                                onChange={(e) => updateDraftMeal(date, r, e.target.value)}
+                                className="w-14 mx-auto p-1 text-center bg-white border border-[#d6d6d6] rounded-[6px] font-sf-bold text-xs focus:border-red-500 focus:ring-1 focus:ring-red-400 outline-none"
+                              />
+                              <div className="flex items-center gap-0.5 text-[9px] text-[#626262]">
+                                <span>{tr('G:', 'অ:')}</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.5"
+                                  value={guestCount}
+                                  onChange={(e) => updateDraftGuestMeal(date, r, e.target.value)}
+                                  className="w-10 p-0.5 text-center bg-amber-50 border border-amber-200 rounded text-[10px] font-bold outline-none"
+                                  title={tr('Guest meals', 'অতিথি মিল')}
+                                />
+                              </div>
+                            </div>
                           ) : (
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded-[6px] font-sf-bold ${
-                                count > 0
-                                  ? 'bg-white text-[#141414] shadow-xs'
-                                  : 'text-[#8e8e8e]'
-                              }`}
-                            >
-                              {count > 0 ? n(count) : '-'}
-                            </span>
+                            <div className="inline-flex flex-col items-center gap-0.5">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-[6px] font-sf-bold ${
+                                  count > 0 || guestCount > 0
+                                    ? 'bg-white text-[#141414] shadow-xs'
+                                    : 'text-[#8e8e8e]'
+                                }`}
+                              >
+                                {count > 0 || guestCount > 0 ? n(count) : '-'}
+                              </span>
+                              {guestCount > 0 && (
+                                <span className="text-[9px] font-sf-bold text-amber-700 bg-amber-100/80 px-1.5 rounded-full">
+                                  +{n(guestCount)} {tr('G', 'অতিথি')}
+                                </span>
+                              )}
+                            </div>
                           )}
                         </td>
                       );
@@ -198,11 +255,16 @@ export function MealSpreadsheet({
               </td>
               {roommates.map((r) => (
                 <td key={r} className="p-3 text-center text-[#141414] font-sf-bold text-sm">
-                  {n(totals[r] || 0)}
+                  <div>{n(totals[r]?.total || 0)}</div>
+                  {(totals[r]?.guest || 0) > 0 && (
+                    <div className="text-[9px] text-amber-700 font-sf-medium">
+                      (+{n(totals[r].guest)} {tr('Guest', 'অতিথি')})
+                    </div>
+                  )}
                 </td>
               ))}
               <td className="p-3 text-center text-red-600 text-sm font-sf-bold">
-                {n(Object.values(totals).reduce((a, b) => a + b, 0))}
+                {n(Object.values(totals).reduce((a, b) => a + (b?.total || 0), 0))}
               </td>
             </tr>
           </tfoot>

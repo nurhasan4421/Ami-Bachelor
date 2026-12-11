@@ -1,0 +1,155 @@
+export interface MealWeights {
+  breakfast: number;
+  lunch: number;
+  dinner: number;
+}
+
+export const DEFAULT_MEAL_WEIGHTS: MealWeights = {
+  breakfast: 0.5,
+  lunch: 1,
+  dinner: 1,
+};
+
+export interface BazarRotationConfig {
+  enabled: boolean;
+  mode: 'daily' | 'weekly';
+  start_date: string; // YYYY-MM-DD
+  members: string[];
+  overrides?: Record<string, string>;
+}
+
+export interface PendingTransaction {
+  id: string;
+  hostel_id: number;
+  month_id: string;
+  submitted_by_user_id: string;
+  submitted_by_name: string;
+  category: 'Account' | 'Meal' | 'Grocery' | 'Special';
+  paid_by: string;
+  amount: number;
+  description: string;
+  date: string;
+  split_among?: string[] | null;
+  status: 'pending' | 'needs_revision' | 'approved' | 'rejected';
+  manager_comment?: string | null;
+  reviewed_by_name?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface HostelNoticeItem {
+  id: string;
+  month_id?: string;
+  message: string;
+  target_member_id?: string | null;
+  category?: string;
+  silent?: boolean;
+  created_at: string;
+}
+
+/** Returns local calendar YYYY-MM-DD (avoids UTC midnight date drift in BST/Asia/Dhaka). */
+export function getLocalDateStr(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Parses YYYY-MM-DD into a UTC midnight timestamp for exact calendar-day arithmetic. */
+function parseDateKeyUtc(dateStr: string): number {
+  const [y, m, d] = dateStr.split('-').map((v) => parseInt(v, 10));
+  if (!y || !m || !d) return NaN;
+  return Date.UTC(y, m - 1, d);
+}
+
+/** Adds deltaDays to a YYYY-MM-DD string safely. */
+export function addDaysToDateStr(dateStr: string, deltaDays: number): string {
+  const ms = parseDateKeyUtc(dateStr);
+  if (isNaN(ms)) return getLocalDateStr();
+  const dt = new Date(ms + deltaDays * 86400000);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Returns true if current local time is strictly past the configured HH:MM cutoff. */
+export function isPastCutoffTime(cutoffTime?: string | null, now: Date = new Date()): boolean {
+  if (!cutoffTime || !/^\d{2}:\d{2}$/.test(cutoffTime)) return false;
+  const [ch, cm] = cutoffTime.split(':').map(Number);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const cutoffMinutes = ch * 60 + cm;
+  return nowMinutes >= cutoffMinutes;
+}
+
+/** Formats 24h HH:MM into user-friendly 12h string like 09:30 AM. */
+export function formatCutoffTime(cutoffTime?: string | null): string {
+  if (!cutoffTime || !/^\d{2}:\d{2}$/.test(cutoffTime)) return '';
+  const [h, m] = cutoffTime.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+export function getMealWeightTotal(weights?: MealWeights | null): number {
+  const w = weights || DEFAULT_MEAL_WEIGHTS;
+  const total = Number(w.breakfast || 0) + Number(w.lunch || 0) + Number(w.dinner || 0);
+  return Math.round(total * 100) / 100;
+}
+
+/** Computes assigned bazar duty member for targetDateStr plus next upcoming turn. */
+export function getBazarDutyForDate(
+  config: BazarRotationConfig | null | undefined,
+  targetDateStr: string = getLocalDateStr(),
+  availableMembers: string[] = []
+): {
+  currentMember: string | null;
+  nextMember: string | null;
+  isOverride: boolean;
+  upcoming: Array<{ date: string; member: string; isOverride: boolean }>;
+} {
+  if (!config || !config.enabled || !Array.isArray(config.members) || config.members.length === 0) {
+    return { currentMember: null, nextMember: null, isOverride: false, upcoming: [] };
+  }
+
+  // Keep only members that are still active if availableMembers provided
+  const activePool =
+    availableMembers.length > 0
+      ? config.members.filter((m) => availableMembers.some((am) => am.toLowerCase() === m.toLowerCase()))
+      : config.members;
+  const pool = activePool.length > 0 ? activePool : config.members;
+  if (pool.length === 0) {
+    return { currentMember: null, nextMember: null, isOverride: false, upcoming: [] };
+  }
+
+  const startMs = parseDateKeyUtc(config.start_date || targetDateStr);
+  const stepDays = config.mode === 'weekly' ? 7 : 1;
+
+  const resolveForDate = (dateStr: string): { member: string; isOverride: boolean } => {
+    const override = config.overrides?.[dateStr];
+    if (override) return { member: override, isOverride: true };
+    const targetMs = parseDateKeyUtc(dateStr);
+    const diffDays = isNaN(startMs) || isNaN(targetMs) ? 0 : Math.floor((targetMs - startMs) / 86400000);
+    const slot = diffDays >= 0 ? Math.floor(diffDays / stepDays) : Math.floor((diffDays - stepDays + 1) / stepDays);
+    const idx = ((slot % pool.length) + pool.length) % pool.length;
+    return { member: pool[idx], isOverride: false };
+  };
+
+  const today = resolveForDate(targetDateStr);
+  const nextDateStr = addDaysToDateStr(targetDateStr, stepDays);
+  const next = resolveForDate(nextDateStr);
+
+  const upcoming: Array<{ date: string; member: string; isOverride: boolean }> = [];
+  for (let i = 0; i < 5; i++) {
+    const dStr = addDaysToDateStr(targetDateStr, i * stepDays);
+    const resolved = resolveForDate(dStr);
+    upcoming.push({ date: dStr, member: resolved.member, isOverride: resolved.isOverride });
+  }
+
+  return {
+    currentMember: today.member,
+    nextMember: next.member,
+    isOverride: today.isOverride,
+    upcoming,
+  };
+}

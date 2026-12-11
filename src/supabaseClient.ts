@@ -106,7 +106,9 @@ const INITIAL_DB: Record<string, any[]> = {
     { id: 3, user_id: 'user-003', name: 'Siam', status: 'out', month_id: 'month-current' },
     { id: 4, user_id: 'user-004', name: 'Rakib', status: 'in', month_id: 'month-current' }
   ],
-  join_requests: []
+  join_requests: [],
+  pending_transactions: [],
+  notifications: []
 };
 
 const DB_KEY = '__AMI_BACHELOR_LOCAL_DB__';
@@ -535,6 +537,85 @@ const mockSupabase = {
       });
       saveLocalDB(db);
       return { data: null, error: null };
+    }
+
+    if (fnName === 'update_hostel_feature_settings') {
+      const hostel = (db.hostels || []).find((h: any) => h.id === params.p_hostel_id);
+      if (hostel) {
+        if (params.p_allow_member_expense_form !== undefined && params.p_allow_member_expense_form !== null) {
+          hostel.allow_member_expense_form = params.p_allow_member_expense_form;
+        }
+        if (params.p_clear_cutoff) {
+          hostel.meal_cutoff_time = null;
+        } else if (params.p_meal_cutoff_time !== undefined && params.p_meal_cutoff_time !== null) {
+          hostel.meal_cutoff_time = params.p_meal_cutoff_time;
+        }
+        if (params.p_meal_weights) hostel.meal_weights = params.p_meal_weights;
+        if (params.p_bazar_rotation) hostel.bazar_rotation = params.p_bazar_rotation;
+        saveLocalDB(db);
+      }
+      return { data: { ok: true }, error: null };
+    }
+
+    if (fnName === 'review_pending_transaction') {
+      const list = db.pending_transactions || [];
+      const tx = list.find((t: any) => String(t.id) === String(params.p_id));
+      if (!tx) return { data: null, error: { message: 'Pending entry not found' } };
+      if (params.p_action === 'approve') {
+        tx.status = 'approved';
+        if (tx.category === 'Meal' || tx.category === 'Deposit') {
+          db.food_deposits = db.food_deposits || [];
+          db.food_deposits.push({
+            id: `d-${Date.now()}`,
+            person: tx.submitted_by_name,
+            amount: tx.amount,
+            date: tx.date,
+            month_id: tx.month_id,
+          });
+        } else {
+          db.expenses = db.expenses || [];
+          db.expenses.push({
+            id: `e-${Date.now()}`,
+            description: tx.description,
+            amount: tx.amount,
+            category: tx.category,
+            paidBy: tx.submitted_by_name,
+            date: tx.date,
+            split_among: tx.split_among || null,
+            month_id: tx.month_id,
+          });
+        }
+        db.notifications = db.notifications || [];
+        db.notifications.push({
+          id: `n-${Date.now()}`,
+          month_id: tx.month_id,
+          message: `${tx.submitted_by_name} added ৳${tx.amount} (${tx.category}: ${tx.description}) — approved by ${params.p_reviewer_name || 'Manager'}`,
+          category: 'Transaction',
+          silent: true,
+          created_at: new Date().toISOString(),
+        });
+      } else if (params.p_action === 'reject') {
+        tx.status = 'rejected';
+      } else if (params.p_action === 'comment') {
+        tx.status = 'needs_revision';
+        tx.manager_comment = params.p_comment || '';
+      }
+      saveLocalDB(db);
+      return { data: { ok: true }, error: null };
+    }
+
+    if (fnName === 'resubmit_pending_transaction') {
+      const tx = (db.pending_transactions || []).find((t: any) => String(t.id) === String(params.p_id));
+      if (tx) {
+        tx.category = params.p_category;
+        tx.amount = params.p_amount;
+        tx.description = params.p_description;
+        tx.date = params.p_date;
+        tx.split_among = params.p_split_among || null;
+        tx.status = 'pending';
+        saveLocalDB(db);
+      }
+      return { data: { ok: true }, error: null };
     }
 
     return { data: null, error: null };

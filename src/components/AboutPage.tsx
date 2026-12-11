@@ -68,8 +68,8 @@ export function AboutPage({ onBack }: AboutPageProps) {
         </h2>
 
         <div className="space-y-0.5 text-xs font-sf-medium text-[#626262] mb-3">
-          <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {tr('1.0.0', '১.০.০')}</p>
-          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.11.21 (Production)', '২০২৬.১১.২১ (প্রোডাকশন)')}</p>
+          <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {tr('2.0.0', '২.০.০')}</p>
+          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.12 (Build 200)', '২০২৬.১২.১২ (বিল্ড ২০০)')}</p>
           <p><strong className="text-[#141414]">{tr('Developer:', 'ডেভেলপার:')}</strong> @nurhasan4421</p>
         </div>
 

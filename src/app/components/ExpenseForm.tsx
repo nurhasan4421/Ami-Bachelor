@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Receipt, Plus, Calendar, CheckCircle2, Edit3, Trash2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../../lib/i18n';
+import { getLocalDateStr } from '../../lib/hostelFeatures';
 
 interface ExpenseData {
   id?: string;
@@ -10,6 +11,7 @@ interface ExpenseData {
   category: string;
   paidBy: string;
   date: string;
+  split_among?: string[] | null;
 }
 
 interface Props {
@@ -18,6 +20,9 @@ interface Props {
   onDeleteExpense?: (id: string) => void;
   currentExpenses?: ExpenseData[];
   fixedCategories?: string[];
+  hideEditButton?: boolean;
+  lockPaidByTo?: string;
+  submitLabel?: string;
 }
 
 interface FeedbackCapsule {
@@ -32,37 +37,62 @@ export function ExpenseForm({
   onDeleteExpense = () => {},
   currentExpenses = [],
   fixedCategories = [],
+  hideEditButton = false,
+  lockPaidByTo,
+  submitLabel,
 }: Props) {
   const { tr, n, lang } = useLanguage();
-  const categories = ['Account', 'Meal', 'Grocery'];
+  const categories = ['Account', 'Meal', 'Grocery', 'Special'];
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Grocery');
-  const [paidBy, setPaidBy] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [paidBy, setPaidBy] = useState(lockPaidByTo || '');
+  const [date, setDate] = useState(getLocalDateStr());
+  const [splitAmong, setSplitAmong] = useState<string[]>(roommates);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [feedbacks, setFeedbacks] = useState<FeedbackCapsule[]>([]);
 
-  const availablePayers = useMemo(() => {
-    return category === 'Grocery' ? [...roommates, 'Meal'] : roommates;
-  }, [category, roommates]);
+  useEffect(() => {
+    setSplitAmong(roommates);
+  }, [roommates]);
 
   useEffect(() => {
-    if (category !== 'Grocery' && paidBy === 'Meal') {
+    if (lockPaidByTo) {
+      setPaidBy(lockPaidByTo);
+    }
+  }, [lockPaidByTo]);
+
+  const availablePayers = useMemo(() => {
+    if (lockPaidByTo) return [lockPaidByTo];
+    return category === 'Grocery' ? [...roommates, 'Meal'] : roommates;
+  }, [category, roommates, lockPaidByTo]);
+
+  useEffect(() => {
+    if (!lockPaidByTo && category !== 'Grocery' && paidBy === 'Meal') {
       setPaidBy('');
     }
-  }, [category, paidBy]);
+  }, [category, paidBy, lockPaidByTo]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (description && amount && category && paidBy && date) {
+    const effectivePaidBy = lockPaidByTo || paidBy;
+    if (description && amount && category && effectivePaidBy && date) {
+      if (category === 'Special' && splitAmong.length === 0) return;
       const parsedAmount = Number(amount);
-      onAddExpense({ description, amount: parsedAmount, category, paidBy, date });
+      if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+      onAddExpense({
+        description,
+        amount: parsedAmount,
+        category,
+        paidBy: effectivePaidBy,
+        date,
+        split_among: category === 'Special' ? splitAmong : null,
+      });
 
       const isDeposit = category === 'Account' || category === 'Meal';
       const verb = isDeposit ? tr('deposited', 'জমা দিয়েছেন') : tr('expended', 'খরচ করেছেন');
-      const message = `৳${n(parsedAmount)} ${verb} (${paidBy} • ${category})`;
+      const message = `৳${n(parsedAmount)} ${verb} (${effectivePaidBy} • ${category})`;
 
       const newFeedback: FeedbackCapsule = {
         id: Date.now(),
@@ -74,7 +104,8 @@ export function ExpenseForm({
 
       setDescription('');
       setAmount('');
-      setPaidBy('');
+      if (!lockPaidByTo) setPaidBy('');
+      setSplitAmong(roommates);
     }
   };
 
@@ -94,7 +125,7 @@ export function ExpenseForm({
         </div>
 
         <div className="flex gap-2">
-          {currentExpenses.length > 0 && (
+          {!hideEditButton && currentExpenses.length > 0 && (
             <button
               type="button"
               onClick={() => setIsEditModalOpen(true)}
@@ -129,7 +160,13 @@ export function ExpenseForm({
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
-                    {c === 'Meal' ? tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]') : c === 'Account' ? tr('Account', 'অ্যাকাউন্ট') : tr('Grocery', 'বাজার')}
+                    {c === 'Meal'
+                      ? tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]')
+                      : c === 'Account'
+                      ? tr('Account', 'অ্যাকাউন্ট')
+                      : c === 'Special'
+                      ? tr('Special / Feast Split', 'বিশেষ / ফিস্ট ভাগ')
+                      : tr('Grocery', 'বাজার')}
                   </option>
                 ))}
               </select>
@@ -139,14 +176,17 @@ export function ExpenseForm({
                 {tr('Paid By', 'পরিশোধকারী')}
               </label>
               <select
-                value={paidBy}
+                value={lockPaidByTo || paidBy}
+                disabled={Boolean(lockPaidByTo)}
                 onChange={(e) => setPaidBy(e.target.value)}
-                className="w-full p-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-medium text-xs text-[#141414] capitalize outline-none focus:border-red-500 cursor-pointer"
+                className="w-full p-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-medium text-xs text-[#141414] capitalize outline-none focus:border-red-500 cursor-pointer disabled:bg-[#f3f3f1] disabled:cursor-not-allowed"
                 required
               >
-                <option value="" disabled>
-                  {tr('Select flatmate...', 'ফ্ল্যাটমেট নির্বাচন করুন...')}
-                </option>
+                {!lockPaidByTo && (
+                  <option value="" disabled>
+                    {tr('Select flatmate...', 'ফ্ল্যাটমেট নির্বাচন করুন...')}
+                  </option>
+                )}
                 {availablePayers.map((r) => (
                   <option key={r} value={r}>
                     {r}
@@ -155,6 +195,44 @@ export function ExpenseForm({
               </select>
             </div>
           </div>
+
+          {category === 'Special' && roommates.length > 0 && (
+            <div className="rounded-[12px] bg-[#f8f8f6] border border-[#d6d6d6] p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-sf-bold text-[#626262] uppercase">
+                <span>{tr('Split Among Selected Members', 'নির্বাচিত সদস্যদের মধ্যে ভাগ করুন')} ({n(splitAmong.length)})</span>
+                <button
+                  type="button"
+                  onClick={() => setSplitAmong(splitAmong.length === roommates.length ? [] : [...roommates])}
+                  className="text-red-600 hover:underline cursor-pointer"
+                >
+                  {splitAmong.length === roommates.length ? tr('Clear', 'মুছুন') : tr('All', 'সবাই')}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {roommates.map((rm) => {
+                  const selected = splitAmong.includes(rm);
+                  return (
+                    <button
+                      key={rm}
+                      type="button"
+                      onClick={() =>
+                        setSplitAmong((prev) =>
+                          prev.includes(rm) ? prev.filter((x) => x !== rm) : [...prev, rm]
+                        )
+                      }
+                      className={`px-2 py-1 rounded-full text-[10px] font-sf-bold border transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-red-600 text-white border-red-600'
+                          : 'bg-white text-[#626262] border-[#d6d6d6]'
+                      }`}
+                    >
+                      {rm}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -196,10 +274,10 @@ export function ExpenseForm({
         <div className="relative z-10 pt-2">
           <button
             type="submit"
-            disabled={!description || !amount || !paidBy}
+            disabled={!description || !amount || !(lockPaidByTo || paidBy) || (category === 'Special' && splitAmong.length === 0)}
             className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-[30px] font-sf-semibold text-xs tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all shadow-md shadow-red-600/20 active:scale-[0.98] disabled:opacity-40"
           >
-            <Plus size={16} strokeWidth={2.5} /> {tr('Save Expense', 'খরচ সংরক্ষণ')}
+            <Plus size={16} strokeWidth={2.5} /> {submitLabel || tr('Save Expense', 'খরচ সংরক্ষণ')}
           </button>
 
           <div className="absolute top-full left-0 right-0 flex flex-col items-center mt-3 gap-2 pointer-events-none z-50">

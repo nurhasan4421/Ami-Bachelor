@@ -16,11 +16,23 @@ import { DashboardHeader, type DashboardView, type PendingJoinRequest } from '@/
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt';
 import SuperAdminPage from '@/components/SuperAdminPage';
 import { AboutPage } from '@/components/AboutPage';
+import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
+import {
+  getLocalDateStr,
+  isPastCutoffTime,
+  formatCutoffTime,
+  getMealWeightTotal,
+  DEFAULT_MEAL_WEIGHTS,
+  type MealWeights,
+  type BazarRotationConfig,
+  type PendingTransaction,
+  type HostelNoticeItem,
+} from '@/lib/hostelFeatures';
 
-import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, UserPlus, Pencil, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
+import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, UserPlus, Pencil, MessageSquare, Sparkles, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
 
 interface HostelData { 
   id: number; 
@@ -36,10 +48,33 @@ interface HostelData {
   rejection_reason?: string;
   transaction_id?: string;
 }
-interface MonthSheet { id: string; name: string; owner_id?: string; security_code?: string; hostel_id?: number; show_actions_to_members?: boolean; hostels?: { id: number; name: string; security_code: string; telegram_link_code?: string; bot_enabled?: boolean; status?: string; }; }
+interface MonthSheet {
+  id: string;
+  name: string;
+  owner_id?: string;
+  security_code?: string;
+  hostel_id?: number;
+  show_actions_to_members?: boolean;
+  carryover_enabled?: boolean;
+  carryover_balances?: Record<string, number>;
+  carryover_source_month_id?: string | null;
+  hostels?: {
+    id: number;
+    name: string;
+    security_code: string;
+    telegram_link_code?: string;
+    bot_enabled?: boolean;
+    status?: string;
+    deleted_at?: string | null;
+    allow_member_expense_form?: boolean;
+    meal_cutoff_time?: string | null;
+    meal_weights?: MealWeights;
+    bazar_rotation?: BazarRotationConfig | null;
+  };
+}
 interface Roommate { id: string; name: string; username?: string; user_code?: string; user_id: string | null; month_id: string; role?: string; plan?: 'both' | 'meal' | 'flat'; email?: string; phone?: string; address?: string; joined_date?: string; }
-interface Expense { id: string; description: string; amount: number; category: string; paidBy: string; date: string; }
-interface DailyMeal { id?: string; date: string; meals: { [person: string]: number }; }
+interface Expense { id: string; description: string; amount: number; category: string; paidBy: string; date: string; split_among?: string[] | null; }
+interface DailyMeal { id?: string; date: string; meals: { [person: string]: number }; guest_meals?: { [person: string]: number }; }
 interface FoodDeposit { id: string; person: string; amount: number; date: string; }
 interface ManualAdjustments { [person: string]: number; }
 interface FixedCost { category: string; amount: number; }
@@ -94,8 +129,8 @@ export default function App() {
   const [bazarItems, setBazarItems] = useState<BazarItem[]>([]);
   const [newBazarItem, setNewBazarItem] = useState('');
   const [showAllBazar, setShowAllBazar] = useState(false);
-  const [mealSchedule, setMealSchedule] = useState<MealSchedule>({ date: new Date().toISOString().split('T')[0], breakfast: '0', lunch: '0', dinner: '0' });
-  const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().split('T')[0]);
+  const [mealSchedule, setMealSchedule] = useState<MealSchedule>({ date: getLocalDateStr(), breakfast: '0', lunch: '0', dinner: '0' });
+  const [scheduleDate, setScheduleDate] = useState(getLocalDateStr());
   const [availability, setAvailability] = useState<MemberAvail[]>([]);
   const [showFlatmatesModal, setShowFlatmatesModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -137,6 +172,39 @@ export default function App() {
   const [popupEditingReqName, setPopupEditingReqName] = useState('');
   const [popupEditedReqNames, setPopupEditedReqNames] = useState<Record<string, string>>({});
   const [processingPopupReqId, setProcessingPopupReqId] = useState<string | null>(null);
+
+  // Build 2.0.0: Carry-Over New Month Modal + Pending Transactions + Comment Loop + Meal Settings
+  const [showNewMonthModal, setShowNewMonthModal] = useState(false);
+  const [newMonthNameInput, setNewMonthNameInput] = useState('');
+  const [newMonthCarryoverChecked, setNewMonthCarryoverChecked] = useState(true);
+
+  const [pendingTransactions, setPendingTransactions] = useState<PendingTransaction[]>([]);
+  const [hostelNotices, setHostelNotices] = useState<HostelNoticeItem[]>([]);
+  const [dismissedTxPopupIds, setDismissedTxPopupIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('ami_dismissed_tx_popups');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [txCommentTargetId, setTxCommentTargetId] = useState<string | null>(null);
+  const [txCommentDraft, setTxCommentDraft] = useState('');
+  const [processingTxPopupId, setProcessingTxPopupId] = useState<string | null>(null);
+
+  // Member Revision Modal (when Manager sends back with a comment)
+  const [editingRevisionTx, setEditingRevisionTx] = useState<PendingTransaction | null>(null);
+  const [revCategory, setRevCategory] = useState<'Account' | 'Meal' | 'Grocery' | 'Special'>('Grocery');
+  const [revAmount, setRevAmount] = useState('');
+  const [revDesc, setRevDesc] = useState('');
+  const [revDate, setRevDate] = useState(getLocalDateStr());
+  const [revSplitAmong, setRevSplitAmong] = useState<string[]>([]);
+  const [savingRevision, setSavingRevision] = useState(false);
+
+  // Manager Settings drafts (Meal Cutoff & Meal Weights)
+  const [cutoffDraft, setCutoffDraft] = useState('');
+  const [weightsDraft, setWeightsDraft] = useState<MealWeights>(DEFAULT_MEAL_WEIGHTS);
+  const [savingMealSettings, setSavingMealSettings] = useState(false);
 
   // 🌟 NEW: Apple-Style Notification Banner & Dialog States
   const [staySignedIn, setStaySignedIn] = useState<boolean>(() => {
@@ -438,7 +506,7 @@ export default function App() {
     if (!session) return;
     const { data: managedRes } = await supabase
       .from('months')
-      .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason)')
+      .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason, allow_member_expense_form, meal_cutoff_time, meal_weights, bazar_rotation)')
       .eq('owner_id', session.user.id)
       .order('created_at', { ascending: false });
       
@@ -448,7 +516,7 @@ export default function App() {
       const monthIds = [...new Set(myRooms.map(r => r.month_id))];
       const { data } = await supabase
         .from('months')
-        .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason)')
+        .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason, allow_member_expense_form, meal_cutoff_time, meal_weights, bazar_rotation)')
         .in('id', monthIds)
         .order('created_at', { ascending: false });
       if (data) joinedRes = data;
@@ -613,19 +681,53 @@ export default function App() {
   useEffect(() => { fetchSheetData(); }, [fetchSheetData]);
 
   // Realtime Live Data Synchronization & System Notifications
+  // Fetch & Live-Sync Hostel Notices (including silent Transaction approvals) + Pending Member Submissions
+  const fetchPendingTransactions = useCallback(async () => {
+    if (!session || !activeMonthId) {
+      setPendingTransactions([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('pending_transactions')
+      .select('*')
+      .eq('month_id', activeMonthId)
+      .in('status', ['pending', 'needs_revision'])
+      .order('created_at', { ascending: false });
+    if (!error && data) {
+      setPendingTransactions(
+        data.map((row: any) => ({ ...row, amount: Number(row.amount || 0) })) as PendingTransaction[]
+      );
+    }
+  }, [session, activeMonthId]);
+
+  useEffect(() => {
+    fetchPendingTransactions();
+  }, [fetchPendingTransactions]);
+
+  useEffect(() => {
+    setCutoffDraft(currentHostel?.meal_cutoff_time || '');
+    setWeightsDraft(currentHostel?.meal_weights || DEFAULT_MEAL_WEIGHTS);
+  }, [currentHostel?.meal_cutoff_time, currentHostel?.meal_weights]);
+
   useEffect(() => {
     if (!session || !activeMonthId) return;
 
-    // Fetch initial latest notice from notifications table if available
+    // Fetch notifications history (Announcements + silent Transaction items)
     supabase
       .from('notifications')
-      .select('message')
+      .select('*')
       .eq('month_id', activeMonthId)
       .order('created_at', { ascending: false })
-      .limit(1)
+      .limit(30)
       .then(({ data }) => {
-        if (data && data[0]?.message) {
-          setBroadcastNotice(data[0].message);
+        if (data) {
+          setHostelNotices(data as HostelNoticeItem[]);
+          const firstAnnouncement = (data as HostelNoticeItem[]).find(
+            (n) => !n.silent && (!n.target_member_id || n.target_member_id === session?.user?.id)
+          );
+          if (firstAnnouncement?.message) {
+            setBroadcastNotice(firstAnnouncement.message);
+          }
         }
       });
 
@@ -649,14 +751,59 @@ export default function App() {
           filter: `month_id=eq.${activeMonthId}`
         },
         (payload: any) => {
-          const newNoti = payload.new;
+          const newNoti = payload.new as HostelNoticeItem;
           if (!newNoti) return;
 
-          // Check if it's meant for everyone or specifically for current user
           if (!newNoti.target_member_id || newNoti.target_member_id === session?.user?.id) {
-            setBroadcastNotice(newNoti.message);
-            showToast(tr(`New Announcement: ${newNoti.message}`, `নতুন ঘোষণা: ${newNoti.message}`));
-            showPhonePushNotification(tr('Ami Bachelor - Notice', 'আমি ব্যাচেলর - নোটিশ'), newNoti.message);
+            setHostelNotices((prev) => [newNoti, ...prev.filter((x) => x.id !== newNoti.id)].slice(0, 30));
+            // Silent notices appear inside Bell bar only — NO popup or toast
+            if (!newNoti.silent) {
+              setBroadcastNotice(newNoti.message);
+              showToast(tr(`New Announcement: ${newNoti.message}`, `নতুন ঘোষণা: ${newNoti.message}`));
+              showPhonePushNotification(tr('Ami Bachelor - Notice', 'আমি ব্যাচেলর - নোটিশ'), newNoti.message);
+            }
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'pending_transactions',
+          filter: `month_id=eq.${activeMonthId}`
+        },
+        (payload: any) => {
+          const row = payload.new as PendingTransaction | undefined;
+          if (payload.eventType === 'INSERT' && isManager && row?.status === 'pending') {
+            showToast(tr(`New entry from ${row.submitted_by_name} (৳${row.amount})`, `${row.submitted_by_name} একটি হিসাব পাঠিয়েছেন (৳${n(row.amount)})`), 'info');
+            showPhonePushNotification(
+              tr('New Member Entry', 'সদস্যের নতুন হিসাব'),
+              tr(`${row.submitted_by_name}: ${row.category} ৳${row.amount}`, `${row.submitted_by_name}: ${row.category} ৳${n(row.amount)}`)
+            );
+          }
+          if (
+            payload.eventType === 'UPDATE' &&
+            row?.status === 'needs_revision' &&
+            row?.submitted_by_user_id === session?.user?.id
+          ) {
+            // Un-dismiss so the comment popup opens immediately for the submitting member
+            setDismissedTxPopupIds((prev) => {
+              const next = prev.filter((id) => String(id) !== String(row.id));
+              try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
+              return next;
+            });
+            showToast(tr('Manager commented on your entry', 'ম্যানেজার আপনার হিসাবে মন্তব্য করেছেন'), 'info');
+          }
+          fetchPendingTransactions();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'hostels' },
+        (payload: any) => {
+          if (Number(payload.new?.id) === Number(activeHostelId)) {
+            fetchMonthsAndHostels();
           }
         }
       )
@@ -758,6 +905,34 @@ export default function App() {
     return pendingJoinRequests.filter((r) => !dismissedSet.has(String(r.id)));
   }, [pendingJoinRequests, dismissedJoinReqIds]);
 
+  const managerPendingTxs = useMemo(() => {
+    return pendingTransactions.filter((t) => t.status === 'pending');
+  }, [pendingTransactions]);
+
+  const unacknowledgedManagerTxs = useMemo(() => {
+    const dismissedSet = new Set(dismissedTxPopupIds.map(String));
+    return managerPendingTxs.filter((t) => !dismissedSet.has(String(t.id)));
+  }, [managerPendingTxs, dismissedTxPopupIds]);
+
+  const myPendingTxs = useMemo(() => {
+    if (!session?.user?.id) return [];
+    return pendingTransactions.filter(
+      (t) => t.submitted_by_user_id === session.user.id && t.status === 'pending'
+    );
+  }, [pendingTransactions, session?.user?.id]);
+
+  const myRevisionTxs = useMemo(() => {
+    if (!session?.user?.id) return [];
+    return pendingTransactions.filter(
+      (t) => t.submitted_by_user_id === session.user.id && t.status === 'needs_revision'
+    );
+  }, [pendingTransactions, session?.user?.id]);
+
+  const unacknowledgedMemberRevisions = useMemo(() => {
+    const dismissedSet = new Set(dismissedTxPopupIds.map(String));
+    return myRevisionTxs.filter((t) => !dismissedSet.has(String(t.id)));
+  }, [myRevisionTxs, dismissedTxPopupIds]);
+
   const handleAddBazarItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBazarItem.trim() || !activeMonthId) return;
@@ -791,6 +966,16 @@ export default function App() {
 
   const handleToggleAvailability = async (status: 'in' | 'out') => {
     if (!activeMonthId || !session?.user?.id || !registeredName) return;
+    if (!effectiveIsManager && isPastCutoffTime(currentHostel?.meal_cutoff_time)) {
+      showToast(
+        tr(
+          `Meal toggle cutoff (${formatCutoffTime(currentHostel?.meal_cutoff_time)}) has passed. Contact your manager.`,
+          `মিল অন/অফ করার শেষ সময় (${n(formatCutoffTime(currentHostel?.meal_cutoff_time))}) পার হয়ে গেছে। ম্যানেজারকে জানান।`
+        ),
+        'error'
+      );
+      return;
+    }
     const existing = availability.find(a => a.user_id === session.user.id);
     if (existing) {
       setAvailability(availability.map(a => a.id === existing.id ? { ...a, status } : a));
@@ -940,31 +1125,88 @@ export default function App() {
   };
 
   const handleAddMonth = () => {
-    setDialog({ isOpen: true, type: 'prompt', title: tr('New Month', 'নতুন মাস'), placeholder: tr('e.g., May 2026', 'যেমন: মে ২০২৬'), onConfirm: async (name: string | undefined) => {
-      if (!name) return;
-      const currentHostel = months.find(m => m.id === activeMonthId);
-      const { data: oldRooms } = await supabase.from('roommates').select('*').eq('month_id', activeMonthId);
-      const { data: newMonth } = await supabase.from('months').insert([{ name, owner_id: session?.user.id, hostel_id: currentHostel?.hostel_id, security_code: currentHostel?.hostels?.security_code }]).select('*, hostels(id, name, security_code)');
-      if (newMonth && oldRooms) { 
-        const roomsToInsert = oldRooms.map(r => ({
-          name: r.name,
-          username: r.username || null,
-          user_code: r.user_code || null,
-          month_id: newMonth[0].id,
-          user_id: r.user_id,
-          role: r.role || 'member',
-          plan: r.plan || 'both',
-          email: r.email || null,
-          phone: r.phone || null,
-          address: r.address || null,
-          joined_date: r.joined_date || null,
-        }));
-        await supabase.from('roommates').insert(roomsToInsert);
-        if (activeMonthId) copyMemberPlansToMonth(activeMonthId, newMonth[0].id);
-        setMonths([...months, newMonth[0]]); setActiveMonthId(newMonth[0].id); logAction(`Added new month: ${name}`); 
-        showToast(tr("New month created!", "নতুন মাস তৈরি হয়েছে!"));
+    setNewMonthNameInput('');
+    setNewMonthCarryoverChecked(true);
+    setShowNewMonthModal(true);
+  };
+
+  const handleConfirmCreateNewMonth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newMonthNameInput.trim();
+    if (!name) return;
+    const currentHostel = months.find(m => m.id === activeMonthId);
+    const { data: oldRooms } = await supabase.from('roommates').select('*').eq('month_id', activeMonthId);
+
+    // Snapshot previous month closing balances (+Due / -Credit) so carry-over can be toggled anytime
+    const carryBalances: Record<string, number> = {};
+    calculations.indAccounts.forEach((acc) => {
+      const totalBill = Object.values(acc.expenses).reduce((s, v) => s + v, 0) + acc.manualAdjustment;
+      const closingDue = Number((totalBill - acc.paid).toFixed(2));
+      if (Math.abs(closingDue) >= 0.01) {
+        carryBalances[acc.name] = closingDue;
       }
-    }});
+    });
+
+    const { data: newMonth, error: insErr } = await supabase
+      .from('months')
+      .insert([{
+        name,
+        owner_id: session?.user.id,
+        hostel_id: currentHostel?.hostel_id,
+        security_code: currentHostel?.hostels?.security_code,
+        carryover_enabled: newMonthCarryoverChecked,
+        carryover_balances: carryBalances,
+        carryover_source_month_id: activeMonthId || null,
+      }])
+      .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, allow_member_expense_form, meal_cutoff_time, meal_weights, bazar_rotation)');
+
+    if (insErr) {
+      showToast(insErr.message || tr('Failed to create month', 'নতুন মাস তৈরি হয়নি'), 'error');
+      return;
+    }
+
+    if (newMonth && oldRooms) {
+      const roomsToInsert = oldRooms.map(r => ({
+        name: r.name,
+        username: r.username || null,
+        user_code: r.user_code || null,
+        month_id: newMonth[0].id,
+        user_id: r.user_id,
+        role: r.role || 'member',
+        plan: r.plan || 'both',
+        email: r.email || null,
+        phone: r.phone || null,
+        address: r.address || null,
+        joined_date: r.joined_date || null,
+      }));
+      await supabase.from('roommates').insert(roomsToInsert);
+      if (activeMonthId) copyMemberPlansToMonth(activeMonthId, newMonth[0].id);
+      setMonths([...months, newMonth[0]]);
+      setActiveMonthId(newMonth[0].id);
+      setShowNewMonthModal(false);
+      logAction(`Added new month: ${name}${newMonthCarryoverChecked ? ' (Carry-over ON)' : ''}`);
+      showToast(tr("New month created!", "নতুন মাস তৈরি হয়েছে!"));
+    }
+  };
+
+  const handleToggleMonthCarryover = async (m: MonthSheet) => {
+    const nextVal = !Boolean(m.carryover_enabled);
+    const { error } = await supabase
+      .from('months')
+      .update({ carryover_enabled: nextVal })
+      .eq('id', m.id);
+    if (error) {
+      showToast(error.message || tr('Failed to update carry-over', 'ক্যারি-ওভার পরিবর্তন ব্যর্থ'), 'error');
+      return;
+    }
+    setMonths((prev) => prev.map((mon) => (mon.id === m.id ? { ...mon, carryover_enabled: nextVal } : mon)));
+    logAction(`${nextVal ? 'Enabled' : 'Disabled'} previous balance carry-over for ${m.name}`);
+    showToast(
+      nextVal
+        ? tr('Carry-over balances enabled', 'পূর্বের ব্যালেন্স ক্যারি-ওভার চালু হয়েছে')
+        : tr('Carry-over balances unchecked', 'পূর্বের ব্যালেন্স ক্যারি-ওভার বন্ধ হয়েছে'),
+      'info'
+    );
   };
 
   const handleAddRoommate = async (
@@ -1291,6 +1533,202 @@ export default function App() {
     showToast(tr("Meal added!", "মিল যোগ হয়েছে!"));
   };
 
+  const handleAddGuestMeal = async (date: string, person: string, count: number) => {
+    if (!activeMonthId || count <= 0) return;
+    const { data: existing } = await supabase.from('daily_meals').select('*').eq('date', date).eq('month_id', activeMonthId);
+    if (existing?.length) {
+      const currentGuests = existing[0].guest_meals || {};
+      const upGuest = { ...currentGuests, [person]: (Number(currentGuests[person]) || 0) + count };
+      await supabase.from('daily_meals').update({ guest_meals: upGuest }).eq('id', existing[0].id);
+    } else {
+      await supabase.from('daily_meals').insert([{ date, meals: {}, guest_meals: { [person]: count }, month_id: activeMonthId }]);
+    }
+    logAction(`Logged ${count} guest meal(s) hosted by ${person}`);
+    fetchSheetData();
+    showToast(tr(`Logged +${count} guest meal(s) for ${person}`, `${person}-এর জন্য +${n(count)}টি অতিথি মিল যোগ হয়েছে`), 'success');
+  };
+
+  const handleAutoFillTodayMeals = async () => {
+    if (!activeMonthId || !effectiveIsManager) return;
+    const today = getLocalDateStr();
+    const defaultCount = getMealWeightTotal(currentHostel?.meal_weights);
+    const mealMembers = roommates.filter((person) => {
+      const rm = roommatesData.find((r) => r.name.toLowerCase() === person.toLowerCase());
+      const plan = rm?.plan || 'both';
+      if (plan === 'flat') return false;
+      const avail = availability.find((a) => a.name.toLowerCase() === person.toLowerCase());
+      return !avail || avail.status === 'in';
+    });
+
+    if (mealMembers.length === 0) {
+      showToast(tr('No IN members found to auto-fill.', 'অটো-মিল করার মতো কোনো চালু সদস্য নেই।'), 'info');
+      return;
+    }
+
+    const { data: existing } = await supabase.from('daily_meals').select('*').eq('date', today).eq('month_id', activeMonthId);
+    const nextMeals: Record<string, number> = { ...(existing?.[0]?.meals || {}) };
+    mealMembers.forEach((p) => {
+      nextMeals[p] = defaultCount;
+    });
+
+    if (existing?.length) {
+      await supabase.from('daily_meals').update({ meals: nextMeals }).eq('id', existing[0].id);
+    } else {
+      await supabase.from('daily_meals').insert([{ date: today, meals: nextMeals, month_id: activeMonthId }]);
+    }
+    logAction(`Auto-filled today's (${today}) meals (${defaultCount}) for ${mealMembers.length} IN members`);
+    fetchSheetData();
+    showToast(
+      tr(
+        `Filled ${defaultCount} meals for ${mealMembers.length} IN members`,
+        `${n(mealMembers.length)} জন চালু সদস্যের জন্য ${n(defaultCount)} মিল যোগ হয়েছে`
+      ),
+      'success'
+    );
+  };
+
+  const handleSaveFeatureSettings = async (updates: {
+    allowMemberExpenseForm?: boolean;
+    mealCutoffTime?: string | null;
+    clearCutoff?: boolean;
+    mealWeights?: MealWeights;
+    bazarRotation?: BazarRotationConfig;
+  }) => {
+    if (!activeHostelId) return;
+    const { error } = await supabase.rpc('update_hostel_feature_settings', {
+      p_hostel_id: activeHostelId,
+      p_allow_member_expense_form: updates.allowMemberExpenseForm ?? null,
+      p_meal_cutoff_time: updates.mealCutoffTime ?? null,
+      p_clear_cutoff: Boolean(updates.clearCutoff),
+      p_meal_weights: updates.mealWeights ?? null,
+      p_bazar_rotation: updates.bazarRotation ?? null,
+    });
+    if (error) {
+      showToast(error.message || tr('Failed to save setting', 'সেটিংস সংরক্ষণ ব্যর্থ হয়েছে'), 'error');
+      return;
+    }
+    await fetchMonthsAndHostels();
+    showToast(tr('Settings updated', 'সেটিংস আপডেট হয়েছে'), 'success');
+  };
+
+  const handleMemberSubmitTransaction = async (tx: {
+    description: string;
+    amount: number;
+    category: string;
+    paidBy: string;
+    date: string;
+    split_among?: string[] | null;
+  }) => {
+    if (!activeMonthId || !activeHostelId || !session?.user?.id || !registeredName) return;
+    const { error } = await supabase.from('pending_transactions').insert([{
+      hostel_id: activeHostelId,
+      month_id: activeMonthId,
+      submitted_by_user_id: session.user.id,
+      submitted_by_name: registeredName,
+      category: tx.category,
+      paid_by: registeredName,
+      amount: Number(tx.amount),
+      description: tx.description,
+      date: tx.date,
+      split_among: tx.category === 'Special' ? tx.split_among : null,
+      status: 'pending',
+    }]);
+    if (error) {
+      showToast(error.message || tr('Failed to send submission', 'হিসাব পাঠানো যায়নি'), 'error');
+      return;
+    }
+    await fetchPendingTransactions();
+    showToast(tr('Sent to manager for approval', 'অনুমোদনের জন্য ম্যানেজারের কাছে পাঠানো হয়েছে'), 'success');
+  };
+
+  const handleReviewPendingTransaction = async (
+    id: string,
+    action: 'approve' | 'reject' | 'comment',
+    comment?: string
+  ) => {
+    const { error } = await supabase.rpc('review_pending_transaction', {
+      p_id: id,
+      p_action: action,
+      p_comment: comment || null,
+      p_reviewer_name: registeredName || 'Manager',
+    });
+    if (error) {
+      showToast(error.message || tr('Action failed', 'সম্পন্ন করা যায়নি'), 'error');
+      return;
+    }
+    setPendingTransactions((prev) => prev.filter((t) => String(t.id) !== String(id)));
+    setDismissedTxPopupIds((prev) => {
+      const next = prev.filter((x) => String(x) !== String(id));
+      try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await fetchPendingTransactions();
+    if (action === 'approve') {
+      await fetchSheetData();
+      logAction('Approved a member submitted entry');
+      showToast(tr('Entry approved & calculated!', 'হিসাব অনুমোদিত ও যুক্ত হয়েছে!'), 'success');
+    } else if (action === 'reject') {
+      logAction('Denied a member submitted entry');
+      showToast(tr('Entry denied', 'হিসাব বাতিল করা হয়েছে'), 'info');
+    } else {
+      logAction('Sent comment to member for correction');
+      showToast(tr('Comment sent back to member', 'মন্তব্যসহ সদস্যের কাছে ফেরত পাঠানো হয়েছে'), 'info');
+    }
+  };
+
+  const openRevisionModal = (tx: PendingTransaction) => {
+    setEditingRevisionTx(tx);
+    setRevCategory((tx.category as any) || 'Grocery');
+    setRevAmount(String(tx.amount || ''));
+    setRevDesc(tx.description || '');
+    setRevDate(tx.date || getLocalDateStr());
+    setRevSplitAmong(Array.isArray(tx.split_among) && tx.split_among.length > 0 ? tx.split_among : roommates);
+  };
+
+  const handleResubmitRevisionTx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRevisionTx) return;
+    const amt = Number(revAmount);
+    if (!amt || amt <= 0 || !revDesc.trim()) return;
+    setSavingRevision(true);
+    try {
+      const { error } = await supabase.rpc('resubmit_pending_transaction', {
+        p_id: editingRevisionTx.id,
+        p_category: revCategory,
+        p_amount: amt,
+        p_description: revDesc.trim(),
+        p_date: revDate,
+        p_split_among: revCategory === 'Special' ? revSplitAmong : null,
+      });
+      if (error) throw error;
+      const doneId = editingRevisionTx.id;
+      setEditingRevisionTx(null);
+      setDismissedTxPopupIds((prev) => {
+        const next = prev.filter((x) => String(x) !== String(doneId));
+        try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
+        return next;
+      });
+      await fetchPendingTransactions();
+      showToast(tr('Resubmitted to manager!', 'সংশোধিত হিসাব পুনরায় পাঠানো হয়েছে!'), 'success');
+    } catch (err: any) {
+      showToast(err?.message || tr('Resubmit failed', 'পুনরায় পাঠানো যায়নি'), 'error');
+    } finally {
+      setSavingRevision(false);
+    }
+  };
+
+  const handleDismissTxPopups = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setDismissedTxPopupIds((prev) => {
+      const merged = Array.from(new Set([...prev.map(String), ...ids.map(String)]));
+      try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(merged)); } catch {}
+      return merged;
+    });
+    setTxCommentTargetId(null);
+    setTxCommentDraft('');
+    showToast(tr('Moved to notification bell', 'নোটিফিকেশন বারে রাখা হয়েছে'), 'info');
+  };
+
   const [broadcastNotice, setBroadcastNotice] = useState<string>(() => {
     return localStorage.getItem('ami_hostel_notice') || '';
   });
@@ -1460,9 +1898,15 @@ export default function App() {
     const groupFundSpent = expenses.filter(e => e.paidBy === 'Meal').reduce((sum, e) => sum + safeNum(e.amount), 0);
     const groupFundBalance = totalDeposits - groupFundSpent;
 
-    // Total Meal Cost: Any expense where paidBy is 'Meal' OR category is 'Grocery'
-    const totalMealCost = expenses.filter(e => e.paidBy === 'Meal' || e.category === 'Grocery').reduce((sum, e) => sum + safeNum(e.amount), 0);
-    const totalMeals = dailyMeals.reduce((sum, day) => sum + Object.values(day.meals || {}).reduce((s, c) => s + safeNum(c), 0), 0);
+    // Total Meal Cost: Any expense where paidBy is 'Meal' OR category is 'Grocery' (never include Special Feast)
+    const totalMealCost = expenses
+      .filter(e => e.category !== 'Special' && (e.paidBy === 'Meal' || e.category === 'Grocery'))
+      .reduce((sum, e) => sum + safeNum(e.amount), 0);
+    const totalMeals = dailyMeals.reduce((sum, day) => {
+      const reg = Object.values(day.meals || {}).reduce((s, c) => s + safeNum(c), 0);
+      const gst = Object.values(day.guest_meals || {}).reduce((s, c) => s + safeNum(c), 0);
+      return sum + reg + gst;
+    }, 0);
     const costPerMeal = totalMeals > 0 ? totalMealCost / totalMeals : 0;
     const count = roommates.length || 1;
 
@@ -1499,12 +1943,14 @@ export default function App() {
     const mealStats = roommates.map(person => {
       const plan = getRoommatePlan(person);
       const isMealMember = plan === 'meal' || plan === 'both';
-      const meals = isMealMember ? dailyMeals.reduce((sum, day) => sum + Number(day.meals[person] || 0), 0) : 0;
+      const regularMeals = isMealMember ? dailyMeals.reduce((sum, day) => sum + Number(day.meals[person] || 0), 0) : 0;
+      const guestMeals = isMealMember ? dailyMeals.reduce((sum, day) => sum + Number((day.guest_meals || {})[person] || 0), 0) : 0;
+      const meals = regularMeals + guestMeals;
       const mealCost = meals * costPerMeal;
       const groceryPaid = expenses.filter(e => e.paidBy === person && e.category === 'Grocery').reduce((s, e) => s + Number(e.amount), 0);
       const depositsMade = unifiedMealDeposits.filter(d => d.person === person).reduce((s, d) => s + Number(d.amount), 0);
       const totalCont = groceryPaid + depositsMade;
-      return { person, meals, mealCost, groceryPaid, depositsMade, totalContribution: totalCont, balance: totalCont - mealCost, plan };
+      return { person, meals, guestMeals, mealCost, groceryPaid, depositsMade, totalContribution: totalCont, balance: totalCont - mealCost, plan };
     });
 
     // Individual Account ledger:
@@ -1537,10 +1983,24 @@ export default function App() {
         }
       });
       
-      // Meals cost charged only if member is in meal or both
+      // Meals cost (own + guest) charged only if member is in meal or both
       if (isMealMember) {
-        const myMeals = dailyMeals.reduce((s, d) => s + Number(d.meals[person] || 0), 0);
-        dynamicExpenses['Meal'] = myMeals * costPerMeal;
+        const myRegMeals = dailyMeals.reduce((s, d) => s + Number(d.meals[person] || 0), 0);
+        const myGuestMeals = dailyMeals.reduce((s, d) => s + Number((d.guest_meals || {})[person] || 0), 0);
+        dynamicExpenses['Meal'] = (myRegMeals + myGuestMeals) * costPerMeal;
+      }
+
+      // Special Feast / Selected-members split expenses
+      const specialSplitTotal = expenses
+        .filter((e) => e.category === 'Special')
+        .reduce((sum, e) => {
+          const participants = Array.isArray(e.split_among) && e.split_among.length > 0 ? e.split_among : roommates;
+          const isIncluded = participants.some((p) => p.trim().toLowerCase() === person.trim().toLowerCase());
+          if (!isIncluded || participants.length === 0) return sum;
+          return sum + safeNum(e.amount) / participants.length;
+        }, 0);
+      if (specialSplitTotal > 0) {
+        dynamicExpenses['Special Feast'] = specialSplitTotal;
       }
 
       const pMealDeposits = unifiedMealDeposits.filter(d => d.person === person).map(d => ({ id: d.id, date: d.date, description: 'Meal Fund Deposit', amount: safeNum(d.amount), type: 'deposit' as const }));
@@ -1551,19 +2011,22 @@ export default function App() {
       const pTransactions = [...pMealDeposits, ...pAccountDeposits, ...pGrocery, ...pOtherExps].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
       const totalPaid = mealDepositsMade + accountDepositsMade + groceryPaid + otherDirectPaid;
+      const carryoverAdj = currentMonthObj?.carryover_enabled
+        ? safeNum(currentMonthObj?.carryover_balances?.[person])
+        : 0;
 
       return { 
         name: person, 
         plan,
         expenses: dynamicExpenses,
         paid: totalPaid, 
-        manualAdjustment: manualAdjustments[person] || 0,
+        manualAdjustment: safeNum(manualAdjustments[person]) + carryoverAdj,
         transactions: pTransactions
       };
     });
 
     return { groupFundBalance, totalDeposits, totalMealCost, costPerMeal, totalMeals, mealStats, indAccounts };
-  }, [roommates, roommatesData, expenses, dailyMeals, fixedCosts, foodDeposits, manualAdjustments, activeMonthId]);
+  }, [roommates, roommatesData, expenses, dailyMeals, fixedCosts, foodDeposits, manualAdjustments, activeMonthId, currentMonthObj]);
 
   const sortedMealStats = useMemo(() => {
     const stats = [...calculations.mealStats];
@@ -1995,6 +2458,503 @@ export default function App() {
           )}
       </AnimatePresence>
 
+      {/* New Month Modal with One-Tap Carry-Over Balance */}
+      <AnimatePresence>
+        {showNewMonthModal && (
+          <div
+            className="fixed inset-0 z-[270] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+            onClick={() => setShowNewMonthModal(false)}
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ duration: 0.18 }}
+              onSubmit={handleConfirmCreateNewMonth}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[380px] rounded-[24px] bg-[#f8f8f6] border border-[#d6d6d6] shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#e5e6e1]">
+                <h3 className="font-sf-bold text-[15px] text-[#141414]">
+                  {tr('Create New Month', 'নতুন মাস তৈরি করুন')}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowNewMonthModal(false)}
+                  className="p-1.5 rounded-full bg-[#f3f3f1] text-[#626262] hover:text-black cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-sf-bold uppercase tracking-wider text-[#8e8e8e]">
+                    {tr('Month Name', 'মাসের নাম')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newMonthNameInput}
+                    onChange={(e) => setNewMonthNameInput(e.target.value)}
+                    placeholder={tr('e.g. January 2027', 'যেমন: জানুয়ারি ২০২৭')}
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#d6d6d6] focus:border-red-500 rounded-[12px] font-sf-bold text-sm text-[#141414] outline-none"
+                    autoFocus
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-[14px] bg-white border border-[#d6d6d6] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newMonthCarryoverChecked}
+                    onChange={(e) => setNewMonthCarryoverChecked(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-emerald-600 rounded cursor-pointer"
+                  />
+                  <div className="text-left">
+                    <span className="font-sf-bold text-xs text-[#141414] block">
+                      {tr('Carry over previous balances', 'পূর্বের মাসের বকেয়া/জমা স্থানান্তর করুন')}
+                    </span>
+                    <span className="font-sf-regular text-[10px] text-[#626262] block mt-0.5">
+                      {tr('Moves closing Due (+) & Credit (−) to the new month. You can check or uncheck anytime on Timeline.', 'আগের মাসের বাকি (+) ও জমা (−) নতুন মাসে যুক্ত হবে। টাইমলাইন থেকে যেকোনো সময় এটি চালু বা বন্ধ করা যাবে।')}
+                    </span>
+                  </div>
+                </label>
+              </div>
+              <div className="px-5 py-3.5 bg-white border-t border-[#e5e6e1] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewMonthModal(false)}
+                  className="flex-1 py-2.5 rounded-[12px] bg-[#f3f3f1] text-[#626262] font-sf-bold text-xs cursor-pointer"
+                >
+                  {tr('Cancel', 'বাতিল')}
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-[12px] bg-black hover:bg-black/85 text-white font-sf-bold text-xs cursor-pointer"
+                >
+                  {tr('Create Month', 'তৈরি করুন')}
+                </button>
+              </div>
+            </motion.form>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Manager Pending Member Entry Approval Popup */}
+      <AnimatePresence>
+        {isManager &&
+          !isHostelLocked &&
+          activeMonthId &&
+          activeView !== 'super-admin' &&
+          !isExistingUserMissingUsername &&
+          unacknowledgedManagerTxs.length > 0 && (
+            <div
+              className="fixed inset-0 z-[265] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs select-none"
+              onClick={() => handleDismissTxPopups(unacknowledgedManagerTxs.map((t) => t.id))}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 14 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="relative flex w-full max-w-[410px] max-h-[82dvh] flex-col rounded-[24px] bg-[#f8f8f6] border border-[#d6d6d6] shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e6e1] bg-white shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-amber-500/15 text-amber-700 shrink-0">
+                      <ReceiptText size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-sf-bold text-[15px] text-[#141414] truncate">
+                          {tr('Member Entry Approval', 'সদস্যের জমা/খরচ অনুমোদন')}
+                        </h3>
+                        <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-sf-black text-white">
+                          {n(unacknowledgedManagerTxs.length)}
+                        </span>
+                      </div>
+                      <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5 truncate">
+                        {tr('Not calculated until you Accept', 'অনুমোদন না করা পর্যন্ত হিসাবে যোগ হবে না')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissTxPopups(unacknowledgedManagerTxs.map((t) => t.id))}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f3f3f1] text-[#626262] hover:bg-[#e5e6e1] cursor-pointer shrink-0"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="p-4 space-y-2.5 overflow-y-auto flex-1 overscroll-contain">
+                  {unacknowledgedManagerTxs.map((tx) => {
+                    const isBusy = processingTxPopupId === tx.id;
+                    const isCommenting = txCommentTargetId === tx.id;
+                    return (
+                      <div
+                        key={tx.id}
+                        className="rounded-[16px] bg-white border border-[#d6d6d6] p-3.5 shadow-xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-sf-bold text-sm text-[#141414] capitalize">
+                                {tx.submitted_by_name}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-[#f3f3f1] border border-[#d6d6d6] text-[9px] font-sf-bold text-[#626262]">
+                                {tx.category}
+                              </span>
+                            </div>
+                            <p className="font-sf-medium text-xs text-[#444] mt-0.5">
+                              {tx.description} • {tx.date}
+                            </p>
+                            {Array.isArray(tx.split_among) && tx.split_among.length > 0 && (
+                              <p className="text-[10px] text-[#8e8e8e] mt-0.5">
+                                {tr('Split:', 'ভাগ:')} {tx.split_among.join(', ')}
+                              </p>
+                            )}
+                          </div>
+                          <span className="font-sf-black text-base text-[#141414] shrink-0">
+                            ৳{n(Number(tx.amount).toLocaleString())}
+                          </span>
+                        </div>
+
+                        {isCommenting && (
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <input
+                              type="text"
+                              value={txCommentDraft}
+                              onChange={(e) => setTxCommentDraft(e.target.value)}
+                              placeholder={tr("Type what's wrong for member...", 'সদস্যের জন্য সংশোধনের মন্তব্য লিখুন...')}
+                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-[10px] bg-[#f8f8f6] border border-[#d6d6d6] focus:border-amber-500 text-xs font-sf-medium outline-none"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              disabled={isBusy || !txCommentDraft.trim()}
+                              onClick={async () => {
+                                setProcessingTxPopupId(tx.id);
+                                try {
+                                  await handleReviewPendingTransaction(tx.id, 'comment', txCommentDraft.trim());
+                                  setTxCommentTargetId(null);
+                                  setTxCommentDraft('');
+                                } finally {
+                                  setProcessingTxPopupId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-[10px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-sf-bold cursor-pointer disabled:opacity-50"
+                            >
+                              {tr('Send', 'পাঠান')}
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={async () => {
+                              setProcessingTxPopupId(tx.id);
+                              try {
+                                await handleReviewPendingTransaction(tx.id, 'approve');
+                              } finally {
+                                setProcessingTxPopupId(null);
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[12px] font-sf-bold text-xs cursor-pointer disabled:opacity-50"
+                          >
+                            {isBusy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                            <span>{tr('Accept', 'অনুমোদন')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={async () => {
+                              setProcessingTxPopupId(tx.id);
+                              try {
+                                await handleReviewPendingTransaction(tx.id, 'reject');
+                              } finally {
+                                setProcessingTxPopupId(null);
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 size={13} />
+                            <span>{tr('Delete', 'বাতিল')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              if (isCommenting) {
+                                setTxCommentTargetId(null);
+                                setTxCommentDraft('');
+                              } else {
+                                setTxCommentTargetId(tx.id);
+                                setTxCommentDraft('');
+                              }
+                            }}
+                            className={`p-2 rounded-[12px] border cursor-pointer shrink-0 transition-colors ${
+                              isCommenting
+                                ? 'bg-amber-100 border-amber-300 text-amber-800'
+                                : 'bg-[#f3f3f1] border-[#d6d6d6] text-[#626262] hover:text-[#141414]'
+                            }`}
+                            title={tr('Comment & send back to member', 'মন্তব্য করে সদস্যের কাছে ফেরত পাঠান')}
+                          >
+                            <MessageSquare size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="px-4 py-3 border-t border-[#e5e6e1] bg-white shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleDismissTxPopups(unacknowledgedManagerTxs.map((t) => t.id))}
+                    className="w-full py-2.5 rounded-[12px] bg-[#f3f3f1] hover:bg-[#e5e6e1] text-[#626262] font-sf-bold text-xs cursor-pointer"
+                  >
+                    {tr('Ignore for now (Keep in Bell)', 'এখন উপেক্ষা করুন (নোটিফিকেশনে রাখুন)')}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+      </AnimatePresence>
+
+      {/* Member Returned Entry Popup (Manager Comment -> Resubmit) */}
+      <AnimatePresence>
+        {!editingRevisionTx &&
+          !isHostelLocked &&
+          activeMonthId &&
+          activeView !== 'super-admin' &&
+          !isExistingUserMissingUsername &&
+          unacknowledgedMemberRevisions.length > 0 && (
+            <div
+              className="fixed inset-0 z-[266] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs select-none"
+              onClick={() => handleDismissTxPopups(unacknowledgedMemberRevisions.map((t) => t.id))}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 14 }}
+                transition={{ duration: 0.2 }}
+                className="relative flex w-full max-w-[390px] flex-col rounded-[24px] bg-[#f8f8f6] border border-[#d6d6d6] shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#e5e6e1]">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-amber-100 text-amber-700">
+                      <MessageSquare size={18} />
+                    </div>
+                    <div>
+                      <h3 className="font-sf-bold text-[15px] text-[#141414]">
+                        {tr('Manager Requested Correction', 'ম্যানেজার সংশোধন চেয়েছেন')}
+                      </h3>
+                      <p className="font-sf-regular text-[11px] text-[#8e8e8e]">
+                        {tr('Edit and resubmit your entry', 'আপনার হিসাবটি সংশোধন করে পুনরায় পাঠান')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissTxPopups(unacknowledgedMemberRevisions.map((t) => t.id))}
+                    className="p-1.5 rounded-full bg-[#f3f3f1] text-[#626262] cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="p-4 space-y-2.5 max-h-[60dvh] overflow-y-auto">
+                  {unacknowledgedMemberRevisions.map((tx) => (
+                    <div key={tx.id} className="rounded-[16px] bg-white border border-amber-200 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-sf-bold text-[#141414]">
+                          {tx.category} • ৳{n(Number(tx.amount).toLocaleString())}
+                        </span>
+                        <span className="text-[10px] text-[#8e8e8e]">{tx.date}</span>
+                      </div>
+                      <p className="text-xs text-[#444]">{tx.description}</p>
+                      {tx.manager_comment && (
+                        <div className="rounded-[10px] bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-sf-medium">
+                          <strong>{tr('Comment:', 'মন্তব্য:')}</strong> {tx.manager_comment}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openRevisionModal(tx)}
+                        className="w-full py-2 rounded-[10px] bg-black hover:bg-black/85 text-white font-sf-bold text-xs cursor-pointer"
+                      >
+                        {tr('Edit & Resubmit', 'সংশোধন ও পুনরায় জমা দিন')}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="px-4 py-3 bg-white border-t border-[#e5e6e1]">
+                  <button
+                    type="button"
+                    onClick={() => handleDismissTxPopups(unacknowledgedMemberRevisions.map((t) => t.id))}
+                    className="w-full py-2 rounded-[10px] bg-[#f3f3f1] text-[#626262] font-sf-bold text-xs cursor-pointer"
+                  >
+                    {tr('Ignore for now (Keep in Bell)', 'এখন উপেক্ষা করুন (নোটিফিকেশনে রাখুন)')}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+      </AnimatePresence>
+
+      {/* Member Edit & Resubmit Form Modal (Paid By strictly locked, NO pencil icon) */}
+      <AnimatePresence>
+        {editingRevisionTx && (
+          <div
+            className="fixed inset-0 z-[275] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+            onClick={() => setEditingRevisionTx(null)}
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              onSubmit={handleResubmitRevisionTx}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[390px] rounded-[24px] bg-[#f8f8f6] border border-[#d6d6d6] shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#e5e6e1]">
+                <h3 className="font-sf-bold text-[15px] text-[#141414]">
+                  {tr('Edit & Resubmit Entry', 'হিসাব সংশোধন ও পুনরায় জমা')}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingRevisionTx(null)}
+                  className="p-1.5 rounded-full bg-[#f3f3f1] text-[#626262] cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="p-5 space-y-3 max-h-[70dvh] overflow-y-auto">
+                {editingRevisionTx.manager_comment && (
+                  <div className="rounded-[12px] bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                    <strong>{tr('Manager Note:', 'ম্যানেজারের মন্তব্য:')}</strong> {editingRevisionTx.manager_comment}
+                  </div>
+                )}
+                <div>
+                  <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                    {tr('Paid By (Locked)', 'পরিশোধকারী (লকড)')}
+                  </label>
+                  <div className="px-3 py-2 rounded-[10px] bg-[#f3f3f1] border border-[#d6d6d6] text-xs font-sf-bold text-[#626262] capitalize">
+                    {editingRevisionTx.submitted_by_name || registeredName}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                    {tr('Category', 'ধরন')}
+                  </label>
+                  <select
+                    value={revCategory}
+                    onChange={(e) => setRevCategory(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                  >
+                    <option value="Grocery">{tr('Grocery', 'বাজার')}</option>
+                    <option value="Meal">{tr('Meal Deposit', 'মিল জমা')}</option>
+                    <option value="Account">{tr('Account Deposit', 'অ্যাকাউন্ট জমা')}</option>
+                    <option value="Special">{tr('Special Feast (Split)', 'বিশেষ ভোজ (ভাগ)')}</option>
+                  </select>
+                </div>
+                {revCategory === 'Special' && roommates.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block">
+                      {tr('Split Among', 'যাদের মধ্যে ভাগ হবে')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {roommates.map((rm) => {
+                        const checked = revSplitAmong.includes(rm);
+                        return (
+                          <button
+                            key={rm}
+                            type="button"
+                            onClick={() =>
+                              setRevSplitAmong((prev) =>
+                                checked ? prev.filter((x) => x !== rm) : [...prev, rm]
+                              )
+                            }
+                            className={`px-2 py-1 rounded-[8px] text-[10px] font-sf-bold border cursor-pointer ${
+                              checked
+                                ? 'bg-black text-white border-black'
+                                : 'bg-white text-[#626262] border-[#d6d6d6]'
+                            }`}
+                          >
+                            {rm}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                      {tr('Amount (৳)', 'টাকা (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="any"
+                      required
+                      value={revAmount}
+                      onChange={(e) => setRevAmount(e.target.value)}
+                      className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                      {tr('Date', 'তারিখ')}
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={revDate}
+                      onChange={(e) => setRevDate(e.target.value)}
+                      className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                    {tr('Description', 'বিবরণ')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={revDesc}
+                    onChange={(e) => setRevDesc(e.target.value)}
+                    className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-medium outline-none"
+                  />
+                </div>
+              </div>
+              <div className="px-5 py-3.5 bg-white border-t border-[#e5e6e1] flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingRevisionTx(null)}
+                  className="flex-1 py-2.5 rounded-[12px] bg-[#f3f3f1] text-[#626262] font-sf-bold text-xs cursor-pointer"
+                >
+                  {tr('Cancel', 'বাতিল')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRevision}
+                  className="flex-1 py-2.5 rounded-[12px] bg-black hover:bg-black/85 text-white font-sf-bold text-xs cursor-pointer disabled:opacity-50"
+                >
+                  {savingRevision ? tr('Sending...', 'পাঠানো হচ্ছে...') : tr('Resubmit', 'পুনরায় জমা দিন')}
+                </button>
+              </div>
+            </motion.form>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Mandatory Non-Dismissible Username Claim Popup for Existing Users */}
       {isExistingUserMissingUsername && (
         <div
@@ -2308,6 +3268,16 @@ export default function App() {
             pendingJoinRequests={isManager ? pendingJoinRequests : []}
             onApproveJoinRequest={isManager ? handleApproveJoinRequest : undefined}
             onRejectJoinRequest={isManager ? handleRejectJoinRequest : undefined}
+            pendingTransactions={isManager ? managerPendingTxs : []}
+            onReviewPendingTransaction={isManager ? handleReviewPendingTransaction : undefined}
+            hostelNotices={hostelNotices}
+            bazarRotation={currentHostel?.bazar_rotation || null}
+            onSaveBazarRotation={async (cfg) => {
+              await handleSaveFeatureSettings({ bazarRotation: cfg });
+            }}
+            onAddGuestMeal={handleAddGuestMeal}
+            onAutoFillTodayMeals={handleAutoFillTodayMeals}
+            defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
           />
         ) : (
           <MemberPage
@@ -2331,6 +3301,14 @@ export default function App() {
             onLogout={handleLogout}
             isSuperAdmin={isSuperAdmin}
             onOpenSuperAdmin={() => setActiveView('super-admin')}
+            allowMemberExpenseForm={Boolean(currentHostel?.allow_member_expense_form)}
+            onSubmitMemberTransaction={handleMemberSubmitTransaction}
+            myPendingTransactions={myPendingTxs}
+            memberRevisionTransactions={myRevisionTxs}
+            onOpenRevisionModal={openRevisionModal}
+            hostelNotices={hostelNotices}
+            bazarRotation={currentHostel?.bazar_rotation || null}
+            mealCutoffTime={currentHostel?.meal_cutoff_time || null}
           />
         )
       ) : (
@@ -2351,6 +3329,11 @@ export default function App() {
             pendingJoinRequests={isManager ? pendingJoinRequests : []}
             onApproveJoinRequest={isManager ? handleApproveJoinRequest : undefined}
             onRejectJoinRequest={isManager ? handleRejectJoinRequest : undefined}
+            pendingTransactions={isManager ? managerPendingTxs : []}
+            onReviewPendingTransaction={isManager ? handleReviewPendingTransaction : undefined}
+            memberRevisionTransactions={myRevisionTxs}
+            onOpenRevisionModal={openRevisionModal}
+            hostelNotices={hostelNotices}
           />
 
           <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -2458,6 +3441,24 @@ export default function App() {
 
                                 {effectiveIsManager && (
                                   <div className="flex items-center gap-1.5 shrink-0">
+                                    {(Boolean(m.carryover_source_month_id) || Object.keys(m.carryover_balances || {}).length > 0) && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleToggleMonthCarryover(m);
+                                        }}
+                                        className={`flex items-center gap-1 px-2 py-1 text-[9px] font-sf-bold rounded-[8px] border transition-colors cursor-pointer shrink-0 ${
+                                          m.carryover_enabled
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                            : 'bg-white text-[#626262] border-[#d6d6d6] hover:bg-[#f3f3f1]'
+                                        }`}
+                                        title={tr('Toggle previous balance carry-over for this month', 'এই মাসে পূর্বের ব্যালেন্স ক্যারি-ওভার চালু বা বন্ধ করুন')}
+                                      >
+                                        <span>{m.carryover_enabled ? '☑' : '☐'}</span>
+                                        <span>{tr('Carry-over', 'ক্যারি-ওভার')}</span>
+                                      </button>
+                                    )}
                                     {!isHostelActive && (
                                       <button
                                         onClick={(e) => {
@@ -2687,16 +3688,21 @@ export default function App() {
                     costPerMeal={calculations.costPerMeal}
                     totalMeals={calculations.totalMeals}
                     isManager={effectiveIsManager}
+                    onAutoFillToday={effectiveIsManager ? handleAutoFillTodayMeals : undefined}
+                    defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
                     onSaveMeals={async (updatedMeals) => {
                       if (!effectiveIsManager) return;
                       try {
                         for (const day of updatedMeals) {
                           if (day.id) {
-                            await supabase.from('daily_meals').update({ meals: day.meals }).eq('id', day.id);
+                            await supabase
+                              .from('daily_meals')
+                              .update({ meals: day.meals, guest_meals: day.guest_meals || {} })
+                              .eq('id', day.id);
                           } else {
                             await supabase
                               .from('daily_meals')
-                              .insert([{ date: day.date, meals: day.meals, month_id: activeMonthId }]);
+                              .insert([{ date: day.date, meals: day.meals, guest_meals: day.guest_meals || {}, month_id: activeMonthId }]);
                           }
                         }
                         showToast(tr('Meal sheet updated!', 'মিল শিট আপডেট হয়েছে!'));
@@ -2741,6 +3747,17 @@ export default function App() {
                     </span>
                   </div>
                 </section>
+
+                {/* Bazar Duty Rotation Strip */}
+                <BazarDutyStrip
+                  config={currentHostel?.bazar_rotation}
+                  roommates={roommates}
+                  targetDate={scheduleDate}
+                  isManager={effectiveIsManager}
+                  onSaveConfig={async (cfg) => {
+                    await handleSaveFeatureSettings({ bazarRotation: cfg });
+                  }}
+                />
 
                 {/* Today's Grocery List Card */}
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3.5">
@@ -3116,6 +4133,136 @@ export default function App() {
                     </span>
                   </div>
                 </section>
+
+                {/* Member Deposit / Expense Form 1-Line Toggle + Meal Cutoff & Weights */}
+                {effectiveIsManager && (
+                  <div className="space-y-3">
+                    <div className="rounded-[18px] bg-[#e5e6e1] px-[18px] py-[13px] border border-[#d6d6d6] flex items-center justify-between gap-3">
+                      <span className="font-sf-bold text-xs text-[#141414] truncate">
+                        {tr('Show Deposit / Expense Form to Members', 'সদস্যদের জমা / খরচ ফর্ম দেখান')}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(currentHostel?.allow_member_expense_form)}
+                        onClick={() =>
+                          handleSaveFeatureSettings({
+                            allowMemberExpenseForm: !Boolean(currentHostel?.allow_member_expense_form),
+                          })
+                        }
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                          currentHostel?.allow_member_expense_form ? 'bg-emerald-600' : 'bg-[#bdbdbd]'
+                        }`}
+                        title={tr('Toggle Deposit/Expense form visibility for members', 'সদস্যদের জন্য ফর্ম চালু বা বন্ধ করুন')}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                            currentHostel?.allow_member_expense_form ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="rounded-[24px] bg-[#e5e6e1] p-[18px] border border-[#d6d6d6] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-sf-bold text-sm text-[#141414]">
+                            {tr('Meal Rules (Weights & Cut-Off)', 'মিলের নিয়ম (ওজন ও সময়সীমা)')}
+                          </h4>
+                          <p className="font-sf-regular text-[10px] text-[#626262]">
+                            {tr('Lock IN/OUT toggles after cutoff & configure B/L/D meal weights.', 'শেষ সময়ের পর মিল অন/অফ লক করুন এবং নাস্তা/দুপুর/রাতের ওজন সেট করুন।')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="rounded-[14px] bg-white border border-[#d6d6d6] p-3 flex items-center justify-between gap-2">
+                          <div>
+                            <p className="font-sf-bold text-[11px] text-[#141414]">
+                              {tr('Daily Cut-Off Time', 'দৈনিক সময়সীমা')}
+                            </p>
+                            <p className="font-sf-regular text-[9px] text-[#8e8e8e]">
+                              {cutoffDraft ? formatCutoffTime(cutoffDraft) : tr('No cutoff set', 'কোনো সময়সীমা নেই')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="time"
+                              value={cutoffDraft}
+                              onChange={(e) => setCutoffDraft(e.target.value)}
+                              className="px-2 py-1 text-xs font-sf-bold rounded-[8px] border border-[#d6d6d6] bg-[#f8f8f6] text-[#141414] outline-none"
+                            />
+                            {cutoffDraft && (
+                              <button
+                                type="button"
+                                onClick={() => setCutoffDraft('')}
+                                className="p-1 text-red-500 hover:bg-red-50 rounded-[6px] cursor-pointer"
+                                title={tr('Clear cutoff', 'সময়সীমা মুছুন')}
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-[14px] bg-white border border-[#d6d6d6] p-3 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-sf-bold text-[11px] text-[#141414]">
+                              {tr('Meal Weights (B / L / D)', 'মিলের ওজন (স / দু / রা)')}
+                            </span>
+                            <span className="font-sf-bold text-[10px] text-emerald-700">
+                              {tr('Total:', 'মোট:')} {n(getMealWeightTotal(weightsDraft))}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {(['breakfast', 'lunch', 'dinner'] as const).map((slot) => (
+                              <div key={slot} className="flex flex-col">
+                                <span className="text-[9px] font-sf-medium text-[#8e8e8e] capitalize">
+                                  {slot === 'breakfast' ? tr('Breakfast', 'সকাল') : slot === 'lunch' ? tr('Lunch', 'দুপুর') : tr('Dinner', 'রাত')}
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  value={weightsDraft[slot]}
+                                  onChange={(e) =>
+                                    setWeightsDraft((prev) => ({
+                                      ...prev,
+                                      [slot]: Math.max(0, Number(e.target.value) || 0),
+                                    }))
+                                  }
+                                  className="w-full px-2 py-1 text-xs font-sf-bold rounded-[8px] border border-[#d6d6d6] bg-[#f8f8f6] text-[#141414] outline-none text-center"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={savingMealSettings}
+                          onClick={async () => {
+                            setSavingMealSettings(true);
+                            try {
+                              await handleSaveFeatureSettings({
+                                mealCutoffTime: cutoffDraft || null,
+                                clearCutoff: !cutoffDraft,
+                                mealWeights: weightsDraft,
+                              });
+                            } finally {
+                              setSavingMealSettings(false);
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-[10px] bg-black hover:bg-black/85 text-white font-sf-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {savingMealSettings ? tr('Saving...', 'সংরক্ষণ হচ্ছে...') : tr('Save Meal Rules', 'নিয়ম সংরক্ষণ করুন')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Minimalist ManagerBro Section */}
                 <div className="relative rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6]">
