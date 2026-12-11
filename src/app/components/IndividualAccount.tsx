@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { User, ChevronDown, ChevronUp, Download, Receipt, Settings2, History, ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
+import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage } from '@/lib/i18n';
 
 interface Transaction {
@@ -73,7 +73,7 @@ export function IndividualAccount({
     const expenseRows = Object.entries(expenses)
       .map(
         ([cat, amt]) =>
-          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${cat}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(amt.toFixed(2))}</span></div>`
+          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${escapeHtml(cat)}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(amt.toFixed(2))}</span></div>`
       )
       .join('');
 
@@ -81,14 +81,14 @@ export function IndividualAccount({
       <div style="max-width: 440px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 16px; border: 1px solid #e2e8f0;">
         <div style="text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 20px;">
           <img src="${window.location.origin}/logo.png" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
-          <h1 style="font-size: 20px; font-weight: 800; margin: 0 0 4px 0;">${hostelName}</h1>
+          <h1 style="font-size: 20px; font-weight: 800; margin: 0 0 4px 0;">${escapeHtml(hostelName)}</h1>
           <p style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 0;">${tr('Account Statement', 'হিসাব বিবরণী')}</p>
-          <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 0 0;">${date} • ${time}</p>
+          <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 0 0;">${escapeHtml(date)} • ${escapeHtml(time)}</p>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:18px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">
           <span style="font-weight: 700; color: #64748b; font-size: 12px; text-transform: uppercase;">${tr('Member Name', 'সদস্যের নাম')}</span>
-          <span style="font-size: 15px; font-weight: 800; text-transform: capitalize; color: #0f172a;">${name}</span>
+          <span style="font-size: 15px; font-weight: 800; text-transform: capitalize; color: #0f172a;">${escapeHtml(name)}</span>
         </div>
 
         ${expenseRows}

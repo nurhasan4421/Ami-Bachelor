@@ -1,4 +1,16 @@
 /**
+ * Escapes HTML special characters to prevent XSS when interpolating user text into printable HTML.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Generates an interactive, responsive printable HTML document with:
  * - Simple, inline, responsive top toolbar (← Back, Editable Filename, 📥 Save / Download, 🖨️ Print)
  * - html2pdf.js integration for real client-side PDF saving with user-chosen filename
@@ -13,6 +25,11 @@ export function generatePrintableDoc({
   contentHtml: string;
 }): string {
   const cleanDefault = defaultFilename.endsWith('.pdf') ? defaultFilename : `${defaultFilename}.pdf`;
+  const safeDefaultAttr = escapeHtml(cleanDefault);
+  const safeDefaultJs = JSON.stringify(cleanDefault)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
   let isBn = false;
   try {
     isBn = typeof window !== 'undefined' && localStorage.getItem('ami_lang') === 'bn';
@@ -23,7 +40,7 @@ export function generatePrintableDoc({
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>${cleanDefault}</title>
+  <title>${safeDefaultAttr}</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -161,7 +178,7 @@ export function generatePrintableDoc({
       <button type="button" onclick="goBack()" class="tb-btn tb-back">${isBn ? '← ফিরে যান' : '← Back'}</button>
       <div class="tb-name-box">
         <span class="tb-tag">${isBn ? 'ফাইল:' : 'File:'}</span>
-        <input type="text" id="pdfNameInput" value="${cleanDefault}" placeholder="${isBn ? 'ফাইলের নাম লিখুন' : 'Enter file name'}" oninput="document.title=this.value" />
+        <input type="text" id="pdfNameInput" value="${safeDefaultAttr}" placeholder="${isBn ? 'ফাইলের নাম লিখুন' : 'Enter file name'}" oninput="document.title=this.value" />
       </div>
       <div class="tb-btns">
         <button type="button" id="btnSavePDF" onclick="handleSavePDF()" class="tb-btn tb-save">📥 ${isBn ? 'সেভ / ডাউনলোড' : 'Save / Download'}</button>
@@ -189,7 +206,7 @@ export function generatePrintableDoc({
     function getCleanFileName() {
       var inp = document.getElementById('pdfNameInput');
       var val = inp ? inp.value.trim() : '';
-      if (!val) val = '${cleanDefault}';
+      if (!val) val = ${safeDefaultJs};
       val = val.replace(/[\\\\/:*?"<>|]/g, '_');
       if (!val.toLowerCase().endsWith('.pdf')) val += '.pdf';
       return val;

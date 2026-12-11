@@ -37,9 +37,16 @@ const MAIN_REPLY_KEYBOARD = {
   is_persistent: true
 };
 
+function escapeTgHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function buildMealBlankFormat(roommateNames: string[], referenceDate: Date = new Date()): string {
   const displayDate = formatDisplayDate(referenceDate);
-  const roommateLines = roommateNames.map((name) => `• ${name}: `).join('\n');
+  const roommateLines = roommateNames.map((name) => `• ${escapeTgHtml(name)}: `).join('\n');
   return `<code>🍽️ Meal format\n\n📅 ${displayDate}\n\nNew Input:\n${roommateLines}</code>`;
 }
 
@@ -187,8 +194,15 @@ export default {
       });
     }
 
-    // Trigger update broadcast or query version
+    // Trigger update broadcast or query version (requires webhook secret)
     if (url.pathname === '/api/telegram-broadcast-update') {
+      const secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
+      if (secret !== 'ami_tg_sec_89df2b4c10a9') {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       await checkAndBroadcastUpdate();
       return new Response(JSON.stringify({ ok: true, version: CURRENT_BOT_VERSION }), {
         headers: { 'Content-Type': 'application/json' }
@@ -588,7 +602,7 @@ async function handleMessage(msg: any) {
     if (hostel.bot_enabled === false) {
       await sendTelegramMessage(
         chatId,
-        `⚠️ <b>Bot Locked for this Hostel:</b>\n\nTelegram Bot is not unlocked for <b>${hostel.name}</b>.\n\nPlease contact <b>@nurhasan4421</b> to unlock bot access.`
+        `⚠️ <b>Bot Locked for this Hostel:</b>\n\nTelegram Bot is not unlocked for <b>${escapeTgHtml(hostel.name)}</b>.\n\nPlease contact <b>@nurhasan4421</b> to unlock bot access.`
       );
       return;
     }
@@ -607,7 +621,7 @@ async function handleMessage(msg: any) {
 
     await sendTelegramMessage(
       chatId,
-      `🎉 <b>Successfully Connected!</b>\n\n🏢 <b>Hostel:</b> ${hostel.name}\n\nUse the buttons below to record daily meals or expenses anytime:`,
+      `🎉 <b>Successfully Connected!</b>\n\n🏢 <b>Hostel:</b> ${escapeTgHtml(hostel.name)}\n\nUse the buttons below to record daily meals or expenses anytime:`,
       MAIN_REPLY_KEYBOARD
     );
     return;
@@ -792,14 +806,14 @@ async function promptMealConfirmation(chatId: string | number, monthId: string, 
   if (hasExisting) {
     buttonLabel = '⚠️ Yes, Overwrite Entry';
     const oldEntries = Object.entries(existingRows[0].meals)
-      .map(([name, count]) => `${name}: ${count}`)
+      .map(([name, count]) => `${escapeTgHtml(name)}: ${count}`)
       .join(', ');
 
     existingSummary = `\n⚠️ <b>Meal already updated on this date!</b>\n<i>Previous entry:</i> <code>${oldEntries || 'Recorded'}</code>\n<i>Your new input will overwrite the previous entry.</i>\n`;
   }
 
   const mealLines = Object.entries(parsed.meals)
-    .map(([name, count]) => `• <b>${name}</b>: ${count} meal(s)`)
+    .map(([name, count]) => `• <b>${escapeTgHtml(name)}</b>: ${count} meal(s)`)
     .join('\n');
 
   const dateNotice = !parsed.hasExplicitDate
@@ -844,7 +858,7 @@ async function promptExpenseConfirmation(chatId: string | number, monthId: strin
     ? parsed.description.substring(0, 245) + '...'
     : parsed.description;
 
-  const messageText = `💰 <b>Deposit / Expense Check</b>\n\n📁 <b>Category:</b> ${parsed.category}\n👤 <b>Paid By:</b> ${parsed.paidBy}\n💵 <b>Amount:</b> ৳${parsed.amount}${calculationNote}\n📅 <b>Date:</b> ${parsed.displayDate}\n\n📝 <b>Description:</b>\n<pre>${descPreview}</pre>\n\n<i>Is this correct? Click below to record in expenses sheet:</i>`;
+  const messageText = `💰 <b>Deposit / Expense Check</b>\n\n📁 <b>Category:</b> ${escapeTgHtml(parsed.category)}\n👤 <b>Paid By:</b> ${escapeTgHtml(parsed.paidBy)}\n💵 <b>Amount:</b> ৳${parsed.amount}${calculationNote}\n📅 <b>Date:</b> ${escapeTgHtml(parsed.displayDate)}\n\n📝 <b>Description:</b>\n<pre>${escapeTgHtml(descPreview)}</pre>\n\n<i>Is this correct? Click below to record in expenses sheet:</i>`;
 
   const insertRes = await supabaseFetch('pending_bot_actions', {
     method: 'POST',

@@ -461,20 +461,22 @@ export function DashboardHeader({
 
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
-          {/* 1. Admin / Member Role Switch Icon (No outline/radius, same size) */}
-          <button
-            type="button"
-            onClick={onToggleRole}
-            className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
-            title={current === 'admin' ? tr("Admin Mode Active (Tap to preview as Member)", "অ্যাডমিন মোড চালু (সদস্য হিসেবে দেখতে ট্যাপ করুন)") : tr("Member Mode Active (Tap to switch to Admin)", "সদস্য মোড চালু (অ্যাডমিন মোডে যেতে ট্যাপ করুন)")}
-            aria-label={tr("Toggle Admin/Member mode", "অ্যাডমিন/সদস্য মোড পরিবর্তন")}
-          >
-            {current === 'admin' ? (
-              <ShieldCheck size={22} className="text-red-600" />
-            ) : (
-              <Eye size={22} className="text-[#141414] hover:text-red-600 transition-colors" />
-            )}
-          </button>
+          {/* 1. Admin / Member Role Switch Icon (Visible only to managers) */}
+          {onToggleRole && (
+            <button
+              type="button"
+              onClick={onToggleRole}
+              className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
+              title={current === 'admin' ? tr("Admin Mode Active (Tap to preview as Member)", "অ্যাডমিন মোড চালু (সদস্য হিসেবে দেখতে ট্যাপ করুন)") : tr("Member Mode Active (Tap to switch to Admin)", "সদস্য মোড চালু (অ্যাডমিন মোডে যেতে ট্যাপ করুন)")}
+              aria-label={tr("Toggle Admin/Member mode", "অ্যাডমিন/সদস্য মোড পরিবর্তন")}
+            >
+              {current === 'admin' ? (
+                <ShieldCheck size={22} className="text-red-600" />
+              ) : (
+                <Eye size={22} className="text-[#141414] hover:text-red-600 transition-colors" />
+              )}
+            </button>
+          )}
 
           {/* 2. Notification Bell Icon (No outline/radius, same size, request count badge or unread dot) */}
           <button

@@ -17,7 +17,7 @@ import { InstallPwaPrompt } from '@/components/InstallPwaPrompt';
 import SuperAdminPage from '@/components/SuperAdminPage';
 import { AboutPage } from '@/components/AboutPage';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
-import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
+import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
 
 import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, UserPlus, Pencil, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
@@ -805,7 +805,7 @@ export default function App() {
       <div style="text-align: center; margin-bottom: 30px;">
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস')} • ${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')}</p>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস'))} • ${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))}</p>
         <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${n(totalExp.toLocaleString())}</b> (${n(expenses.length)} ${tr('records', 'টি রেকর্ড')})</p>
       </div>
 
@@ -823,10 +823,10 @@ export default function App() {
         <tbody>
           ${sortedExpenses.map(e => `
             <tr>
-              <td>${n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }))}</td>
-              <td><b>${e.description}</b></td>
-              <td><span style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${e.category}</span></td>
-              <td>${e.paidBy}</td>
+              <td>${escapeHtml(n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })))}</td>
+              <td><b>${escapeHtml(e.description)}</b></td>
+              <td><span style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${escapeHtml(e.category)}</span></td>
+              <td>${escapeHtml(e.paidBy)}</td>
               <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
             </tr>
           `).join('')}
@@ -1321,8 +1321,8 @@ export default function App() {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
-        <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস')}</h1>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')} • ${tr('Generated', 'তৈরি')} ${n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</p>
+        <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস'))}</h1>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))} • ${tr('Generated', 'তৈরি')} ${escapeHtml(n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })))}</p>
       </div>
 
       <h2>${tr('1. Members Account Summary', '১. সদস্যদের হিসাবের সারসংক্ষেপ')}</h2>
@@ -1341,7 +1341,7 @@ export default function App() {
             const bal = totalBill - a.paid;
             return `
               <tr>
-                <td><b>${a.name}</b></td>
+                <td><b>${escapeHtml(a.name)}</b></td>
                 <td class="text-right font-mono">৳${n(totalBill.toFixed(2))}</td>
                 <td class="text-right font-mono">৳${n(a.paid.toFixed(2))}</td>
                 <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+n(bal.toFixed(2)) : tr('CR', 'জমা') + ' ৳'+n(Math.abs(bal).toFixed(2))}</td>
@@ -1363,9 +1363,9 @@ export default function App() {
         <tbody>
           ${fixedCosts.map(f => `
             <tr>
-              <td>${f.category}</td>
+              <td>${escapeHtml(f.category)}</td>
               <td class="text-right font-mono">৳${n(f.amount.toFixed(2))}</td>
-              <td class="text-right font-mono">৳${n((f.amount/roommates.length).toFixed(2))}</td>
+              <td class="text-right font-mono">৳${n((f.amount / Math.max(1, roommates.length)).toFixed(2))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1385,10 +1385,10 @@ export default function App() {
         <tbody>
           ${expenses.map(e => `
             <tr>
-              <td>${n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }))}</td>
-              <td>${e.description}</td>
-              <td>${e.category}</td>
-              <td>${e.paidBy}</td>
+              <td>${escapeHtml(n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })))}</td>
+              <td>${escapeHtml(e.description)}</td>
+              <td>${escapeHtml(e.category)}</td>
+              <td>${escapeHtml(e.paidBy)}</td>
               <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
             </tr>
           `).join('')}
@@ -1406,7 +1406,7 @@ export default function App() {
         <tbody>
           ${calculations.mealStats.map(s => `
             <tr>
-              <td>${s.person}</td>
+              <td>${escapeHtml(s.person)}</td>
               <td class="text-right font-mono">${n(s.meals)}</td>
             </tr>
           `).join('')}
@@ -1584,18 +1584,18 @@ export default function App() {
   
   // Create dynamic expense rows
   const expenseRows = Object.entries(acc.expenses).map(([cat, amt]) => 
-    `<div class="row"><span class="label">${cat}</span><span class="value"><span class="bengali-font">৳</span>${n(amt.toFixed(2))}</span></div>`
+    `<div class="row"><span class="label">${escapeHtml(cat)}</span><span class="value"><span class="bengali-font">৳</span>${n(amt.toFixed(2))}</span></div>`
   ).join('');
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
     <div class="header">
       <img src="${window.location.origin}/logo.png" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
-      <h1 class="hostel-name">${hostelName}</h1>
+      <h1 class="hostel-name">${escapeHtml(hostelName)}</h1>
       <p class="meta">${tr('Official Account Statement', 'অফিশিয়াল হিসাব বিবরণী')}</p>
     </div>
     <div class="row" style="margin-bottom: 24px;">
       <span class="label" style="font-weight: bold; text-transform: uppercase; font-size: 12px;">${tr('Member Name', 'সদস্যের নাম')}</span>
-      <span class="value" style="font-family: inherit; font-size: 16px; text-transform: capitalize;">${acc.name}</span>
+      <span class="value" style="font-family: inherit; font-size: 16px; text-transform: capitalize;">${escapeHtml(acc.name)}</span>
     </div>
     ${expenseRows}
     ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${n(acc.manualAdjustment.toFixed(2))}</span></div>` : ''}
@@ -2257,7 +2257,7 @@ export default function App() {
           </div>
         </div>
       ) : activeView === 'dashboard' ? (
-        viewMode === 'manager' ? (
+        effectiveIsManager ? (
           <AdminPage
             onNavigate={handleNavClick}
             activeView={activeView}
@@ -2296,7 +2296,7 @@ export default function App() {
           <MemberPage
             onNavigate={handleNavClick}
             activeView={activeView}
-            onToggleRole={() => setViewMode('manager')}
+            onToggleRole={isManager ? () => setViewMode('manager') : undefined}
             registeredName={registeredName}
             registeredUsername={registeredUsername}
             hostelName={currentMonthObj?.hostels?.name}
@@ -2319,10 +2319,10 @@ export default function App() {
       ) : (
         <div className="min-h-dvh overflow-x-clip bg-[#f3f3f1] text-[#141414] pb-12">
           <DashboardHeader
-            current={viewMode === 'manager' ? 'admin' : 'member'}
+            current={effectiveIsManager ? 'admin' : 'member'}
             activeView={activeView}
             onNavigate={handleNavClick}
-            onToggleRole={() => setViewMode(viewMode === 'manager' ? 'member' : 'manager')}
+            onToggleRole={isManager ? () => setViewMode(viewMode === 'manager' ? 'member' : 'manager') : undefined}
             registeredName={registeredName}
             hostelName={currentMonthObj?.hostels?.name}
             broadcastNotice={broadcastNotice}

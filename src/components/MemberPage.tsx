@@ -167,6 +167,7 @@ export default function MemberPage({
         onToggleRole={onToggleRole}
         registeredName={registeredName}
         hostelName={hostelName}
+        broadcastNotice={broadcastNotice}
         onOpenNoticeModal={() => setShowNoticeModal(true)}
         onOpenInstallPwa={onOpenInstallPwa}
         onLogout={onLogout}
@@ -359,14 +360,19 @@ export default function MemberPage({
                 className="ml-auto flex w-full flex-col gap-[5px] font-sf-medium text-[10px] text-[#626262] cursor-pointer"
               >
                 {fixedCosts.length > 0 ? (
-                  fixedCosts.slice(0, 3).map((fc) => (
-                    <p key={fc.id} className="flex justify-between">
-                      <span>{fc.category}</span>
-                      <span className="font-sf-semibold text-black">
-                        ৳ {n(Math.round(Number(fc.amount || 0) / roommateCount).toLocaleString())}
-                      </span>
-                    </p>
-                  ))
+                  fixedCosts.slice(0, 3).map((fc) => {
+                    const share = myAccount?.expenses
+                      ? Number(myAccount.expenses[fc.category] ?? 0)
+                      : Number(fc.amount || 0) / roommateCount;
+                    return (
+                      <p key={fc.id} className="flex justify-between">
+                        <span>{fc.category}</span>
+                        <span className="font-sf-semibold text-black">
+                          ৳ {n(Math.round(share).toLocaleString())}
+                        </span>
+                      </p>
+                    );
+                  })
                 ) : (
                   <p className="text-center py-2 text-[#8e8e8e]">{tr('No fixed costs added', 'কোনো ফিক্সড খরচ যোগ করা হয়নি')}</p>
                 )}
