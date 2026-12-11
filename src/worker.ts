@@ -195,6 +195,20 @@ export default {
       });
     }
 
+    // Serve Digital Asset Links for Android TWA domain verification
+    if (url.pathname === '/.well-known/assetlinks.json' && env.ASSETS) {
+      const res = await env.ASSETS.fetch(request);
+      const headers = new Headers(res.headers);
+      headers.set('Content-Type', 'application/json');
+      headers.set('Cache-Control', 'public, max-age=300');
+      headers.set('Access-Control-Allow-Origin', '*');
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers
+      });
+    }
+
     // Static Assets fallback
     if (env.ASSETS) {
       const res = await env.ASSETS.fetch(request);

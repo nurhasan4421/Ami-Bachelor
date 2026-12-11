@@ -165,6 +165,16 @@ export function AboutPage({ onBack }: AboutPageProps) {
             <p>
               We do not track personal cookies, sell user metrics, or inject ads.
             </p>
+            <p>
+              <a
+                href="/privacy.html"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-red-600 font-sf-bold hover:underline"
+              >
+                Read Full Privacy Policy <ExternalLink size={12} />
+              </a>
+            </p>
           </div>
         )}
 

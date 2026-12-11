@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android App Bundle (AAB) & APK
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
-    name: Build Ami Bachelor Android APK
+  build-android:
+    name: Build Ami Bachelor TWA (.aab & .apk)
     runs-on: ubuntu-latest
 
     steps:
@@ -21,52 +21,121 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Build Web Assets
-        run: npm run build
-
-      - name: Setup Java JDK
+      - name: Setup Java JDK 17 (required by Bubblewrap)
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '21'
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Make Gradle executable
-        run: chmod +x android/gradlew
-
-      - name: Build Debug APK
+      - name: Configure Android SDK & Bubblewrap Environment
         run: |
-          cd android
-          ./gradlew assembleDebug --no-daemon
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT" ]; then
+            SDK_ROOT="/usr/local/lib/android/sdk"
+          fi
 
-      - name: Rename APK for Easy Download
+          SDKMANAGER=$(command -v sdkmanager || find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found in $SDK_ROOT"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;36.1.0" "platforms;android-36"
+
+          if [ ! -d "$SDK_ROOT/tools" ] && [ ! -d "$SDK_ROOT/bin" ] && [ -d "$SDK_ROOT/cmdline-tools/latest/bin" ]; then
+            ln -s "$SDK_ROOT/cmdline-tools/latest/bin" "$SDK_ROOT/bin"
+          fi
+
+          mkdir -p "$HOME/.bubblewrap"
+          SDK_ROOT="$SDK_ROOT" node -e '
+            const fs = require("fs");
+            const path = require("path");
+            fs.writeFileSync(
+              path.join(process.env.HOME, ".bubblewrap", "config.json"),
+              JSON.stringify({
+                jdkPath: process.env.JAVA_HOME,
+                androidSdkPath: process.env.SDK_ROOT
+              }, null, 2)
+            );
+          '
+
+      - name: Prepare Signing Keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          K_PASS: ${{ secrets.KEY_PASSWORD }}
+          K_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk AmiBachelor.apk
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KS_PASS" ] && [ -n "$K_PASS" ]; then
+            echo "Using production Play Store signing keystore from GitHub Secrets."
+            echo "$KEYSTORE_B64" | base64 --decode > twa/android.keystore
+            echo "HAS_RELEASE_KEY=true" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$K_PASS" >> "$GITHUB_ENV"
 
-      - name: Upload APK Artifact
+            if [ -n "$K_ALIAS" ]; then
+              node -e '
+                const fs = require("fs");
+                const m = JSON.parse(fs.readFileSync("twa/twa-manifest.json", "utf8"));
+                m.signingKey.alias = process.env.K_ALIAS;
+                fs.writeFileSync("twa/twa-manifest.json", JSON.stringify(m, null, 2));
+              '
+            fi
+
+            keytool -list -v -keystore twa/android.keystore -storepass "$KS_PASS" | grep "SHA256:" || true
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret set; generating ephemeral test keystore for APK testing."
+            TEST_PASS="amibachelor_test_pass"
+            keytool -genkeypair -v \
+              -keystore twa/android.keystore \
+              -alias amibachelor \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 3650 \
+              -storepass "$TEST_PASS" \
+              -keypass "$TEST_PASS" \
+              -dname "CN=Ami Bachelor, OU=Mobile, O=AmiBachelor, L=Dhaka, S=Dhaka, C=BD"
+            echo "HAS_RELEASE_KEY=false" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$TEST_PASS" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$TEST_PASS" >> "$GITHUB_ENV"
+          fi
+
+      - name: Generate & Build TWA (.aab & .apk)
+        run: |
+          cd twa
+          npx --yes @bubblewrap/cli@1.28.1 update --skipVersionUpgrade
+          npx --yes @bubblewrap/cli@1.28.1 build
+
+      - name: Package Artifacts
+        run: |
+          cp twa/app-release-signed.apk AmiBachelor.apk
+          cp twa/app-release-bundle.aab AmiBachelor-PlayStore.aab
+
+      - name: Upload APK & Play Store AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: AmiBachelor-APK
-          path: AmiBachelor.apk
-          retention-days: 14
+          name: AmiBachelor-Android-Builds
+          path: |
+            AmiBachelor.apk
+            AmiBachelor-PlayStore.aab
+          retention-days: 30
 
-      - name: Create GitHub Release with APK
+      - name: Create GitHub Release with APK & AAB
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         with:
           tag_name: v1.0.0-apk
-          name: Ami Bachelor Android APK (Test Build)
+          name: Ami Bachelor Android Build (TWA)
           body: |
-            ### 📱 Ami Bachelor Android App (Test Build)
-            - Download `AmiBachelor.apk` below and install it directly on your Android phone.
-            - Enable "Install from unknown sources" if prompted by Android.
-          files: AmiBachelor.apk
+            ### 📱 Ami Bachelor Android App (Live-Sync TWA)
+            - **Auto-Syncs with `https://amibachelor.nurhasan.dev`:** Web, PWA, and Android App share updates automatically!
+            - **`AmiBachelor.apk`**: Install directly on your Android phone for testing.
+            - **`AmiBachelor-PlayStore.aab`**: Upload to Google Play Console *(requires `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, and `KEY_PASSWORD` GitHub Secrets for permanent Play Store signing; currently signed with production key: `${{ env.HAS_RELEASE_KEY }}`)*.
+          files: |
+            AmiBachelor.apk
+            AmiBachelor-PlayStore.aab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
