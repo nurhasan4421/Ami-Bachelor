@@ -21,7 +21,11 @@ import {
   Receipt,
   Eye,
   SlidersHorizontal,
-  Bot
+  Bot,
+  Trash2,
+  RotateCcw,
+  Save,
+  AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
@@ -32,6 +36,9 @@ export interface SuperAdminHostel {
   name: string;
   security_code: string;
   status: 'active' | 'pending' | 'deactivated' | 'rejected';
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  deleted_by_role?: 'M' | 'SA' | string | null;
   bot_enabled?: boolean;
   owner_id?: string;
   created_at: string;
@@ -51,6 +58,25 @@ export interface SuperAdminHostel {
   members?: Array<{ id: string; name: string; email?: string; role?: string; joined_date?: string }>;
 }
 
+interface ManagerDirectoryEntry {
+  owner_id: string;
+  email: string;
+  username?: string | null;
+  user_code?: string | null;
+  manager_name: string;
+  hostels: Array<{
+    id: number | string;
+    name: string;
+    security_code: string;
+    status: string;
+    deleted_at?: string | null;
+    deleted_by_role?: 'M' | 'SA' | string | null;
+    created_at: string;
+    total_months: number;
+    total_members: number;
+  }>;
+}
+
 interface SuperAdminPageProps {
   currentUserId?: string;
   currentUserEmail?: string;
@@ -68,9 +94,15 @@ export default function SuperAdminPage({
 }: SuperAdminPageProps) {
   const { tr, n, lang } = useLanguage();
   const [hostels, setHostels] = useState<SuperAdminHostel[]>([]);
+  const [managersDir, setManagersDir] = useState<ManagerDirectoryEntry[]>([]);
+  const [viewTab, setViewTab] = useState<'managers' | 'hostels'>('managers');
+  const [expandedManagerId, setExpandedManagerId] = useState<string | null>(null);
+  const [managerDraftChecked, setManagerDraftChecked] = useState<Record<string, Array<number | string>>>({});
+  const [savingManagerId, setSavingManagerId] = useState<string | null>(null);
+  const [limitWarningOwnerId, setLimitWarningOwnerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'active' | 'deactivated' | 'rejected'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'active' | 'deactivated' | 'rejected' | 'deleted'>('all');
   const [expandedHostelId, setExpandedHostelId] = useState<string | number | null>(null);
   const [copiedTxId, setCopiedTxId] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | number | null>(null);
@@ -79,10 +111,32 @@ export default function SuperAdminPage({
   const [rejectingHostel, setRejectingHostel] = useState<SuperAdminHostel | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
+  // Soft-delete / Permanent-delete confirmation modal
+  const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
+    mode: 'soft' | 'hard';
+    hostelId: number | string;
+    hostelName: string;
+    monthIds?: string[];
+  } | null>(null);
+
   const fetchHostelsData = async () => {
     setLoading(true);
     try {
-      // 1. Fetch all hostels
+      // 1. Fetch manager checklist directory (with real auth emails)
+      const { data: mgrData, error: mgrErr } = await supabase.rpc('get_super_admin_managers_directory');
+      if (!mgrErr && Array.isArray(mgrData)) {
+        const list = mgrData as ManagerDirectoryEntry[];
+        setManagersDir(list);
+        const initialDrafts: Record<string, Array<number | string>> = {};
+        list.forEach((m) => {
+          initialDrafts[m.owner_id] = (m.hostels || [])
+            .filter((h) => !h.deleted_at)
+            .map((h) => h.id);
+        });
+        setManagerDraftChecked(initialDrafts);
+      }
+
+      // 2. Fetch all hostels
       const { data: hostelsRes, error: hErr } = await supabase
         .from('hostels')
         .select('*')
@@ -91,18 +145,25 @@ export default function SuperAdminPage({
       if (hErr) throw hErr;
       const rawHostels = hostelsRes || [];
 
-      // 2. Fetch all months
+      // 3. Fetch all months
       const { data: monthsRes } = await supabase
         .from('months')
         .select('id, name, hostel_id, created_at')
         .order('created_at', { ascending: false });
       const monthsList = monthsRes || [];
 
-      // 3. Fetch all roommates to aggregate members and manager emails
+      // 4. Fetch all roommates to aggregate members and manager emails
       const { data: roommatesRes } = await supabase
         .from('roommates')
         .select('id, name, email, role, joined_date, month_id, user_id');
       const roommatesList = roommatesRes || [];
+
+      const mgrEmailByOwner = new Map<string, { email: string; name: string }>();
+      if (Array.isArray(mgrData)) {
+        (mgrData as ManagerDirectoryEntry[]).forEach((m) => {
+          mgrEmailByOwner.set(m.owner_id, { email: m.email, name: m.manager_name });
+        });
+      }
 
       // Aggregate info per hostel
       const aggregated: SuperAdminHostel[] = rawHostels.map((h: any) => {
@@ -124,12 +185,17 @@ export default function SuperAdminPage({
 
         // Find manager
         const manager = distinctMembers.find((m: any) => m.role === 'manager' || m.user_id === h.owner_id) || distinctMembers[0];
+        const ownerMeta = h.owner_id ? mgrEmailByOwner.get(h.owner_id) : undefined;
 
         return {
           id: h.id,
           name: h.name,
           security_code: h.security_code,
           status: h.status || 'active',
+          deleted_at: h.deleted_at || null,
+          deleted_by: h.deleted_by || null,
+          deleted_by_role: h.deleted_by_role || null,
+          bot_enabled: h.bot_enabled,
           owner_id: h.owner_id,
           created_at: h.created_at,
           last_active_at: h.last_active_at || h.created_at,
@@ -139,8 +205,8 @@ export default function SuperAdminPage({
           rejection_reason: h.rejection_reason,
           approved_at: h.approved_at,
           approved_by: h.approved_by,
-          managerName: manager?.name || 'Manager',
-          managerEmail: manager?.email || 'N/A',
+          managerName: ownerMeta?.name || manager?.name || 'Manager',
+          managerEmail: ownerMeta?.email || manager?.email || 'N/A',
           totalMembers: distinctMembers.length,
           totalMonths: hostelMonths.length,
           months: hostelMonths,
@@ -161,6 +227,26 @@ export default function SuperAdminPage({
     fetchHostelsData();
   }, []);
 
+  // Filtered managers for Managers Checklist tab
+  const filteredManagers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return managersDir;
+    return managersDir.filter((m) => {
+      if (
+        (m.email || '').toLowerCase().includes(q) ||
+        (m.manager_name || '').toLowerCase().includes(q) ||
+        (m.username || '').toLowerCase().includes(q)
+      ) {
+        return true;
+      }
+      return (m.hostels || []).some(
+        (h) =>
+          (h.name || '').toLowerCase().includes(q) ||
+          (h.security_code || '').toLowerCase().includes(q)
+      );
+    });
+  }, [managersDir, searchQuery]);
+
   // Filtered hostels
   const filteredHostels = useMemo(() => {
     return hostels.filter((h) => {
@@ -171,7 +257,13 @@ export default function SuperAdminPage({
         (h.managerEmail && h.managerEmail.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (h.transaction_id && h.transaction_id.toLowerCase().includes(searchQuery.toLowerCase()));
 
-      const matchesStatus = statusFilter === 'all' ? true : h.status === statusFilter;
+      const isDeleted = Boolean(h.deleted_at);
+      const matchesStatus =
+        statusFilter === 'deleted'
+          ? isDeleted
+          : statusFilter === 'all'
+          ? !isDeleted
+          : !isDeleted && h.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -179,13 +271,130 @@ export default function SuperAdminPage({
 
   // Counts
   const stats = useMemo(() => {
-    const total = hostels.length;
-    const pending = hostels.filter((h) => h.status === 'pending').length;
-    const active = hostels.filter((h) => h.status === 'active').length;
-    const deactivated = hostels.filter((h) => h.status === 'deactivated').length;
-    const totalUsers = hostels.reduce((sum, h) => sum + (h.totalMembers || 0), 0);
-    return { total, pending, active, deactivated, totalUsers };
+    const nonDeleted = hostels.filter((h) => !h.deleted_at);
+    const total = nonDeleted.length;
+    const pending = nonDeleted.filter((h) => h.status === 'pending').length;
+    const active = nonDeleted.filter((h) => h.status === 'active').length;
+    const deactivated = nonDeleted.filter((h) => h.status === 'deactivated').length;
+    const deleted = hostels.filter((h) => Boolean(h.deleted_at)).length;
+    const totalUsers = nonDeleted.reduce((sum, h) => sum + (h.totalMembers || 0), 0);
+    return { total, pending, active, deactivated, deleted, totalUsers };
   }, [hostels]);
+
+  const handleToggleChecklistHostel = (ownerId: string, hostelId: number | string) => {
+    setLimitWarningOwnerId(null);
+    setManagerDraftChecked((prev) => {
+      const current = prev[ownerId] || [];
+      const exists = current.some((id) => String(id) === String(hostelId));
+      if (exists) {
+        return { ...prev, [ownerId]: current.filter((id) => String(id) !== String(hostelId)) };
+      }
+      if (current.length >= 3) {
+        setLimitWarningOwnerId(ownerId);
+        if (showToast) {
+          showToast(
+            tr(
+              'Max 3 hostels can be active/restored per manager. Uncheck one first.',
+              'একজন ম্যানেজারের অধীনে সর্বোচ্চ ৩টি হোস্টেল সক্রিয়/পুনরুদ্ধার করা যাবে। আগে একটি আনচেক করুন।'
+            ),
+            'error'
+          );
+        }
+        return prev;
+      }
+      return { ...prev, [ownerId]: [...current, hostelId] };
+    });
+  };
+
+  const handleSaveManagerChecklist = async (mgr: ManagerDirectoryEntry) => {
+    const checkedIds = (managerDraftChecked[mgr.owner_id] || []).map((id) => Number(id));
+    if (checkedIds.length > 3) {
+      if (showToast) showToast(tr('Maximum 3 hostels allowed.', 'সর্বোচ্চ ৩টি হোস্টেল অনুমোদিত।'), 'error');
+      return;
+    }
+    setSavingManagerId(mgr.owner_id);
+    try {
+      const { error } = await supabase.rpc('super_admin_sync_manager_hostels', {
+        p_owner_id: mgr.owner_id,
+        p_active_hostel_ids: checkedIds,
+      });
+      if (error) throw error;
+      if (showToast) {
+        showToast(
+          tr(`Saved hostel status for ${mgr.manager_name}`, `${mgr.manager_name}-এর হোস্টেল তালিকা সংরক্ষিত হয়েছে`),
+          'success'
+        );
+      }
+      await fetchHostelsData();
+    } catch (err: any) {
+      if (showToast) showToast(err.message || tr('Failed to save changes', 'সংরক্ষণ ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setSavingManagerId(null);
+    }
+  };
+
+  const handleRestoreSingleHostel = async (hostel: SuperAdminHostel) => {
+    if (!hostel.owner_id) return;
+    setActionLoadingId(hostel.id);
+    try {
+      const activeIdsForOwner = hostels
+        .filter((h) => h.owner_id === hostel.owner_id && !h.deleted_at)
+        .map((h) => Number(h.id));
+      if (activeIdsForOwner.length >= 3) {
+        if (showToast) {
+          showToast(
+            tr(
+              'This manager already has 3 active hostels. Delete one before restoring another.',
+              'এই ম্যানেজারের ইতোমধ্যেই ৩টি সক্রিয় হোস্টেল আছে। আরেকটি পুনরুদ্ধার করতে আগে একটি মুছুন।'
+            ),
+            'error'
+          );
+        }
+        return;
+      }
+      const nextIds = Array.from(new Set([...activeIdsForOwner, Number(hostel.id)]));
+      const { error } = await supabase.rpc('super_admin_sync_manager_hostels', {
+        p_owner_id: hostel.owner_id,
+        p_active_hostel_ids: nextIds,
+      });
+      if (error) throw error;
+      if (showToast) showToast(tr(`"${hostel.name}" restored successfully!`, `"${hostel.name}" পুনরুদ্ধার হয়েছে!`), 'success');
+      await fetchHostelsData();
+    } catch (err: any) {
+      if (showToast) showToast(err.message || tr('Restore failed', 'পুনরুদ্ধার ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleConfirmDeleteModal = async () => {
+    if (!deleteConfirmModal) return;
+    const { mode, hostelId, hostelName, monthIds } = deleteConfirmModal;
+    setActionLoadingId(hostelId);
+    try {
+      if (mode === 'soft') {
+        const { error } = await supabase.rpc('soft_delete_hostel', {
+          p_hostel_id: Number(hostelId),
+          p_actor_role: 'SA',
+        });
+        if (error) throw error;
+        if (showToast) showToast(tr(`"${hostelName}" deleted (marked SA)`, `"${hostelName}" মুছে ফেলা হয়েছে (SA)`), 'info');
+      } else {
+        if (monthIds && monthIds.length > 0) {
+          await supabase.from('pending_bot_actions').delete().in('month_id', monthIds);
+        }
+        const { error } = await supabase.from('hostels').delete().eq('id', hostelId);
+        if (error) throw error;
+        if (showToast) showToast(tr(`"${hostelName}" permanently deleted from database`, `"${hostelName}" ডেটাবেজ থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে`), 'info');
+      }
+      setDeleteConfirmModal(null);
+      await fetchHostelsData();
+    } catch (err: any) {
+      if (showToast) showToast(err.message || tr('Delete failed', 'মুছে ফেলা ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   // Actions
   const handleApprove = async (hostel: SuperAdminHostel) => {
@@ -372,18 +581,10 @@ export default function SuperAdminPage({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Hostels', 'মোট হোস্টেল')}</span>
-              <Building2 size={16} className="text-slate-600" />
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Managers', 'ম্যানেজার')}</span>
+              <Users size={16} className="text-slate-600" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{n(stats.total)}</div>
-          </div>
-
-          <div className="rounded-[20px] bg-amber-50/60 border border-amber-200/80 p-4 shadow-xs">
-            <div className="flex items-center justify-between text-amber-700 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Pending Review', 'অপেক্ষমাণ')}</span>
-              <Clock size={16} className="text-amber-600 animate-bounce" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-amber-900">{n(stats.pending)}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{n(managersDir.length)}</div>
           </div>
 
           <div className="rounded-[20px] bg-emerald-50/60 border border-emerald-200/80 p-4 shadow-xs">
@@ -394,48 +595,363 @@ export default function SuperAdminPage({
             <div className="text-2xl sm:text-3xl font-sf-black text-emerald-900">{n(stats.active)}</div>
           </div>
 
-          <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Members', 'মোট সদস্য')}</span>
-              <Users size={16} className="text-blue-600" />
+          <div className="rounded-[20px] bg-amber-50/60 border border-amber-200/80 p-4 shadow-xs">
+            <div className="flex items-center justify-between text-amber-700 mb-2">
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Pending Review', 'অপেক্ষমাণ')}</span>
+              <Clock size={16} className="text-amber-600" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{n(stats.totalUsers)}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-amber-900">{n(stats.pending)}</div>
+          </div>
+
+          <div className="rounded-[20px] bg-red-50/60 border border-red-200/80 p-4 shadow-xs">
+            <div className="flex items-center justify-between text-red-700 mb-2">
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Deleted (Trash)', 'মুছে ফেলা')}</span>
+              <Trash2 size={16} className="text-red-600" />
+            </div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-red-900">{n(stats.deleted)}</div>
           </div>
         </div>
 
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-3 rounded-[20px] border border-slate-200/80 shadow-xs">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder={tr('Search by hostel, code, manager, email, or TrxID...', 'হোস্টেল, কোড, ম্যানেজার, ইমেইল বা TrxID দিয়ে খুঁজুন...')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-[12px] font-sf-medium text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-red-500 focus:bg-white transition-all"
-            />
-          </div>
-
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-            {(['all', 'pending', 'active', 'deactivated', 'rejected'] as const).map((st) => (
+        {/* View Mode Switcher + Search Bar */}
+        <div className="flex flex-col gap-3 bg-white p-3 rounded-[20px] border border-slate-200/80 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            {/* Primary View Tabs: Managers Checklist vs All Hostels */}
+            <div className="inline-flex rounded-[12px] bg-[#f3f3f1] p-1 border border-[#e5e6e1] shrink-0">
               <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-[10px] font-sf-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                  statusFilter === st
+                type="button"
+                onClick={() => setViewTab('managers')}
+                className={`px-3.5 py-1.5 rounded-[9px] font-sf-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 ${
+                  viewTab === 'managers'
                     ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {st === 'all' ? tr('all', 'সব') : st === 'pending' ? tr('pending', 'অপেক্ষমাণ') : st === 'active' ? tr('active', 'সক্রিয়') : st === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')} {st === 'pending' && stats.pending > 0 && `(${n(stats.pending)})`}
+                <Users size={14} />
+                <span>{tr('Managers', 'ম্যানেজার তালিকা')}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${viewTab === 'managers' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {n(managersDir.length)}
+                </span>
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setViewTab('hostels')}
+                className={`px-3.5 py-1.5 rounded-[9px] font-sf-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 ${
+                  viewTab === 'hostels'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Building2 size={14} />
+                <span>{tr('All Hostels', 'সকল হোস্টেল')}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${viewTab === 'hostels' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {n(hostels.length)}
+                </span>
+              </button>
+            </div>
+
+            {/* Search Box */}
+            <div className="relative flex-1">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder={
+                  viewTab === 'managers'
+                    ? tr('Search manager Gmail, name, @username, or hostel...', 'ম্যানেজার ইমেইল, নাম, @ইউজারনেম বা হোস্টেল খুঁজুন...')
+                    : tr('Search by hostel, code, manager, email, or TrxID...', 'হোস্টেল, কোড, ম্যানেজার, ইমেইল বা TrxID দিয়ে খুঁজুন...')
+                }
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-[12px] font-sf-medium text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-red-500 focus:bg-white transition-all"
+              />
+            </div>
           </div>
+
+          {/* Status Tabs (only in Hostels view) */}
+          {viewTab === 'hostels' && (
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none border-t border-slate-100 pt-2.5">
+              {(['all', 'pending', 'active', 'deactivated', 'rejected', 'deleted'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-3 py-1.5 rounded-[10px] font-sf-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                    statusFilter === st
+                      ? st === 'deleted'
+                        ? 'bg-red-600 text-white shadow-xs'
+                        : 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {st === 'all'
+                    ? tr('all', 'সব')
+                    : st === 'pending'
+                    ? tr('pending', 'অপেক্ষমাণ')
+                    : st === 'active'
+                    ? tr('active', 'সক্রিয়')
+                    : st === 'deactivated'
+                    ? tr('deactivated', 'নিষ্ক্রিয়')
+                    : st === 'rejected'
+                    ? tr('rejected', 'বাতিল')
+                    : tr('deleted', 'মুছে ফেলা')}{' '}
+                  {st === 'pending' && stats.pending > 0 && `(${n(stats.pending)})`}
+                  {st === 'deleted' && stats.deleted > 0 && `(${n(stats.deleted)})`}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Hostels List */}
+        {/* VIEW 1: MANAGERS CHECKLIST DIRECTORY */}
+        {viewTab === 'managers' ? (
+          <div className="space-y-3">
+            {loading ? (
+              <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-400 font-sf-medium text-sm flex flex-col items-center gap-3">
+                <RefreshCw size={24} className="animate-spin text-red-600" />
+                <span>{tr('Loading managers and hostels...', 'ম্যানেজার ও হোস্টেল তালিকা লোড হচ্ছে...')}</span>
+              </div>
+            ) : filteredManagers.length === 0 ? (
+              <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-500 font-sf-medium text-sm">
+                {tr('No managers found.', 'কোনো ম্যানেজার পাওয়া যায়নি।')}
+              </div>
+            ) : (
+              filteredManagers.map((mgr, idx) => {
+                const isExpanded = expandedManagerId === mgr.owner_id;
+                const mgrHostels = mgr.hostels || [];
+                const activeNow = mgrHostels.filter((h) => !h.deleted_at);
+                const deletedNow = mgrHostels.filter((h) => Boolean(h.deleted_at));
+                const draftIds = managerDraftChecked[mgr.owner_id] || [];
+                const initialIds = activeNow.map((h) => String(h.id));
+                const draftStrSet = new Set(draftIds.map(String));
+                const initialStrSet = new Set(initialIds);
+                const hasChanges =
+                  draftStrSet.size !== initialStrSet.size ||
+                  Array.from(draftStrSet).some((id) => !initialStrSet.has(id));
+                const isSavingThis = savingManagerId === mgr.owner_id;
+
+                return (
+                  <div
+                    key={mgr.owner_id}
+                    className="bg-white rounded-[20px] border border-slate-200/90 shadow-xs overflow-hidden transition-all"
+                  >
+                    {/* Manager Row */}
+                    <div
+                      onClick={() => setExpandedManagerId(isExpanded ? null : mgr.owner_id)}
+                      className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 transition-colors select-none"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="h-9 w-9 rounded-full bg-slate-900 text-white font-sf-black text-xs flex items-center justify-center shrink-0">
+                          {n(idx + 1)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-sf-bold text-sm text-slate-900 truncate">
+                              {mgr.email}
+                            </span>
+                            {mgr.username && (
+                              <span className="font-mono text-[10px] font-bold text-slate-600 bg-[#f3f3f1] border border-[#d6d6d6] px-1.5 py-0.5 rounded-md">
+                                @{mgr.username}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-slate-500 font-sf-medium">
+                            <span>
+                              {tr('Manager:', 'ম্যানেজার:')} <strong className="text-slate-700">{mgr.manager_name}</strong>
+                            </span>
+                            <span>•</span>
+                            <span className="text-emerald-700 font-sf-bold">
+                              {n(activeNow.length)} {tr('Active', 'সক্রিয়')}
+                            </span>
+                            {deletedNow.length > 0 && (
+                              <>
+                                <span>•</span>
+                                <span className="text-red-600 font-sf-bold">
+                                  {n(deletedNow.length)} {tr('Deleted', 'মুছে ফেলা')}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-1.5 text-slate-400 shrink-0">
+                        {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                      </div>
+                    </div>
+
+                    {/* Expanded Checklist */}
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="border-t border-slate-100 bg-[#f8f8f6] p-4 sm:p-5 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <p className="text-[11px] font-sf-bold text-slate-600">
+                              {tr(
+                                `Manager ${mgr.manager_name} — Check hostels to keep Active (Max 3 when restoring; normal limit 2)`,
+                                `ম্যানেজার ${mgr.manager_name} — সক্রিয় রাখতে টিক দিন (পুনরুদ্ধারে সর্বোচ্চ ৩টি; সাধারণ সীমা ২টি)`
+                              )}
+                            </p>
+                            <span className="text-[11px] font-sf-black px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                              {n(draftIds.length)} / {n(3)}
+                            </span>
+                          </div>
+
+                          {limitWarningOwnerId === mgr.owner_id && (
+                            <div className="text-[11px] font-sf-bold text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-xl flex items-center gap-1.5">
+                              <AlertTriangle size={14} className="shrink-0" />
+                              <span>
+                                {tr(
+                                  'Maximum 3 hostels can be active under one manager. Uncheck one first.',
+                                  'একজন ম্যানেজারের অধীনে সর্বোচ্চ ৩টি হোস্টেল সক্রিয় রাখা যাবে। আগে একটি আনচেক করুন।'
+                                )}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="space-y-2">
+                            {mgrHostels.map((h) => {
+                              const isChecked = draftStrSet.has(String(h.id));
+                              const wasDeleted = Boolean(h.deleted_at);
+                              const deletedTag = h.deleted_by_role === 'SA' ? 'SA' : 'M';
+                              const matchedFullHostel = hostels.find((fh) => String(fh.id) === String(h.id));
+                              const monthIds = (matchedFullHostel?.months || []).map((m) => m.id);
+
+                              return (
+                                <div
+                                  key={h.id}
+                                  className={`flex items-center justify-between gap-2.5 p-3 rounded-[14px] border transition-colors ${
+                                    isChecked
+                                      ? 'bg-white border-emerald-200/90'
+                                      : 'bg-white/75 border-red-200/70'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleChecklistHostel(mgr.owner_id, h.id)}
+                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                                  >
+                                    <span
+                                      className={`h-5 w-5 rounded-[6px] border flex items-center justify-center transition-colors shrink-0 ${
+                                        isChecked
+                                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                                          : 'bg-white border-slate-300 text-transparent hover:border-slate-400'
+                                      }`}
+                                    >
+                                      <Check size={13} strokeWidth={3} />
+                                    </span>
+
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className={`font-sf-bold text-xs sm:text-sm ${isChecked ? 'text-slate-900' : 'text-slate-500 line-through'}`}>
+                                          {h.name}
+                                        </span>
+                                        <span className="font-mono text-[10px] font-bold text-slate-500 bg-[#f3f3f1] px-1.5 py-0.5 rounded border border-slate-200">
+                                          {h.security_code}
+                                        </span>
+
+                                        {/* Deleted origin pill: M (Manager) or SA (Super Admin) */}
+                                        {wasDeleted && (
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-sf-black uppercase ${
+                                              deletedTag === 'SA'
+                                                ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                                                : 'bg-red-100 text-red-700 border border-red-200'
+                                            }`}
+                                            title={
+                                              deletedTag === 'SA'
+                                                ? tr('Deleted by Super Admin', 'সুপার অ্যাডমিন কর্তৃক মুছে ফেলা')
+                                                : tr('Deleted by Manager', 'ম্যানেজার কর্তৃক মুছে ফেলা')
+                                            }
+                                          >
+                                            {tr('deleted', 'মুছে ফেলা')} {deletedTag}
+                                          </span>
+                                        )}
+
+                                        {/* Preview change pills before clicking Save */}
+                                        {wasDeleted && isChecked && (
+                                          <span className="px-2 py-0.5 rounded-full text-[9px] font-sf-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                            {tr('Will Restore', 'পুনরুদ্ধার হবে')}
+                                          </span>
+                                        )}
+                                        {!wasDeleted && !isChecked && (
+                                          <span className="px-2 py-0.5 rounded-full text-[9px] font-sf-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                            {tr('Will Delete · SA', 'মুছে যাবে · SA')}
+                                          </span>
+                                        )}
+                                        {!wasDeleted && isChecked && h.status !== 'active' && (
+                                          <span className="px-2 py-0.5 rounded-full text-[9px] font-sf-bold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                                            {h.status}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <p className="text-[10px] text-slate-400 font-sf-medium mt-0.5">
+                                        {n(h.total_members)} {tr('members', 'সদস্য')} • {n(h.total_months)} {tr('months', 'মাস')} • {formatDate(h.created_at)}
+                                      </p>
+                                    </div>
+                                  </button>
+
+                                  {/* Permanent Delete Forever option */}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setDeleteConfirmModal({
+                                        mode: 'hard',
+                                        hostelId: h.id,
+                                        hostelName: h.name,
+                                        monthIds,
+                                      })
+                                    }
+                                    className="p-2 rounded-[10px] bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 transition-colors cursor-pointer shrink-0"
+                                    title={tr('Delete Forever (wipe from database)', 'স্থায়ীভাবে মুছুন (ডেটাবেজ থেকে)')}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Checklist Action Footer */}
+                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70">
+                            {hasChanges && (
+                              <button
+                                type="button"
+                                disabled={isSavingThis}
+                                onClick={() => {
+                                  setLimitWarningOwnerId(null);
+                                  setManagerDraftChecked((prev) => ({
+                                    ...prev,
+                                    [mgr.owner_id]: activeNow.map((h) => h.id),
+                                  }));
+                                }}
+                                className="px-3.5 py-2 rounded-[11px] bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-sf-bold text-xs transition-colors cursor-pointer"
+                              >
+                                {tr('Reset', 'রিসেট')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isSavingThis || !hasChanges}
+                              onClick={() => handleSaveManagerChecklist(mgr)}
+                              className="flex items-center gap-1.5 px-4 py-2 rounded-[11px] bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-sf-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+                            >
+                              {isSavingThis ? <RefreshCw size={13} className="animate-spin" /> : <Save size={13} />}
+                              <span>{tr('Save', 'সংরক্ষণ করুন')}</span>
+                            </button>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
+        /* VIEW 2: ALL HOSTELS LIST */
         <div className="space-y-3">
           {loading ? (
             <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-400 font-sf-medium text-sm flex flex-col items-center gap-3">
@@ -449,16 +965,20 @@ export default function SuperAdminPage({
           ) : (
             filteredHostels.map((hostel) => {
               const isExpanded = expandedHostelId === hostel.id;
-              const isPending = hostel.status === 'pending';
-              const isRejected = hostel.status === 'rejected';
-              const isDeactivated = hostel.status === 'deactivated';
+              const isDeleted = Boolean(hostel.deleted_at);
+              const deletedOrigin = hostel.deleted_by_role === 'SA' ? 'SA' : 'M';
+              const isPending = hostel.status === 'pending' && !isDeleted;
+              const isRejected = hostel.status === 'rejected' && !isDeleted;
+              const isDeactivated = hostel.status === 'deactivated' && !isDeleted;
               const isLoadingThis = actionLoadingId === hostel.id;
 
               return (
                 <div
                   key={hostel.id}
                   className={`bg-white rounded-[20px] border transition-all overflow-hidden ${
-                    isPending
+                    isDeleted
+                      ? 'border-red-200 bg-red-50/30'
+                      : isPending
                       ? 'border-amber-300 shadow-amber-500/10 shadow-md'
                       : isDeactivated
                       ? 'border-slate-200 opacity-80'
@@ -474,7 +994,9 @@ export default function SuperAdminPage({
                     <div className="flex items-start gap-3.5 flex-1 min-w-0">
                       <div
                         className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                          isPending
+                          isDeleted
+                            ? 'bg-red-100 text-red-600'
+                            : isPending
                             ? 'bg-amber-100 text-amber-700'
                             : isRejected
                             ? 'bg-red-100 text-red-600'
@@ -483,29 +1005,41 @@ export default function SuperAdminPage({
                             : 'bg-emerald-100 text-emerald-700'
                         }`}
                       >
-                        <Building2 size={22} />
+                        {isDeleted ? <Trash2 size={20} /> : <Building2 size={22} />}
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <h3 className="font-sf-black text-base text-slate-900 truncate">
+                          <h3 className={`font-sf-black text-base truncate ${isDeleted ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
                             {hostel.name}
                           </h3>
 
-                          {/* Status Badge */}
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-sf-black uppercase tracking-wider ${
-                              isPending
-                                ? 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
-                                : isRejected
-                                ? 'bg-red-100 text-red-700 border border-red-200'
-                                : isDeactivated
-                                ? 'bg-slate-100 text-slate-600 border border-slate-300'
-                                : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            }`}
-                          >
-                            {hostel.status === 'pending' ? tr('pending', 'অপেক্ষমাণ') : hostel.status === 'active' ? tr('active', 'সক্রিয়') : hostel.status === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')}
-                          </span>
+                          {/* Status / Deleted Origin Badge */}
+                          {isDeleted ? (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-sf-black uppercase tracking-wider ${
+                                deletedOrigin === 'SA'
+                                  ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                                  : 'bg-red-100 text-red-700 border border-red-200'
+                              }`}
+                            >
+                              {tr('deleted', 'মুছে ফেলা')} {deletedOrigin}
+                            </span>
+                          ) : (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-sf-black uppercase tracking-wider ${
+                                isPending
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
+                                  : isRejected
+                                  ? 'bg-red-100 text-red-700 border border-red-200'
+                                  : isDeactivated
+                                  ? 'bg-slate-100 text-slate-600 border border-slate-300'
+                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              }`}
+                            >
+                              {hostel.status === 'pending' ? tr('pending', 'অপেক্ষমাণ') : hostel.status === 'active' ? tr('active', 'সক্রিয়') : hostel.status === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')}
+                            </span>
+                          )}
 
                           <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold border border-slate-200">
                             {tr('CODE:', 'কোড:')} {hostel.security_code}
@@ -550,8 +1084,39 @@ export default function SuperAdminPage({
                     </div>
 
                     {/* Right: Actions */}
-                    <div className="flex items-center gap-2 shrink-0 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
-                      {isPending ? (
+                    <div className="flex items-center gap-2 shrink-0 w-full md:w-auto justify-end flex-wrap border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+                      {isDeleted ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isLoadingThis}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRestoreSingleHostel(hostel);
+                            }}
+                            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[12px] font-sf-bold text-xs shadow-sm active:scale-95 transition-all cursor-pointer"
+                          >
+                            <RotateCcw size={14} /> {tr('Restore', 'পুনরুদ্ধার')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLoadingThis}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteConfirmModal({
+                                mode: 'hard',
+                                hostelId: hostel.id,
+                                hostelName: hostel.name,
+                                monthIds: (hostel.months || []).map((m) => m.id),
+                              });
+                            }}
+                            className="flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-[12px] font-sf-bold text-xs active:scale-95 transition-all cursor-pointer"
+                            title={tr('Delete Forever (wipe from database)', 'স্থায়ীভাবে মুছুন')}
+                          >
+                            <Trash2 size={14} /> {tr('Delete Forever', 'স্থায়ীভাবে মুছুন')}
+                          </button>
+                        </>
+                      ) : isPending ? (
                         <>
                           <button
                             type="button"
@@ -574,6 +1139,23 @@ export default function SuperAdminPage({
                             className="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs active:scale-95 transition-all cursor-pointer"
                           >
                             <XCircle size={16} /> {tr('Reject', 'বাতিল')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isLoadingThis}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteConfirmModal({
+                                mode: 'soft',
+                                hostelId: hostel.id,
+                                hostelName: hostel.name,
+                                monthIds: (hostel.months || []).map((m) => m.id),
+                              });
+                            }}
+                            className="p-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] active:scale-95 transition-all cursor-pointer"
+                            title={tr('Delete Hostel (SA)', 'হোস্টেল মুছুন (SA)')}
+                          >
+                            <Trash2 size={14} />
                           </button>
                         </>
                       ) : (
@@ -613,6 +1195,24 @@ export default function SuperAdminPage({
                           >
                             <Power size={14} />
                             <span>{isDeactivated ? tr('Activate', 'সক্রিয় করুন') : tr('Deactivate', 'নিষ্ক্রিয় করুন')}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isLoadingThis}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteConfirmModal({
+                                mode: 'soft',
+                                hostelId: hostel.id,
+                                hostelName: hostel.name,
+                                monthIds: (hostel.months || []).map((m) => m.id),
+                              });
+                            }}
+                            className="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs active:scale-95 transition-all cursor-pointer"
+                            title={tr('Delete Hostel (SA)', 'হোস্টেল মুছুন (SA)')}
+                          >
+                            <Trash2 size={14} /> <span>{tr('Delete', 'মুছুন')}</span>
                           </button>
                         </>
                       )}
@@ -748,7 +1348,66 @@ export default function SuperAdminPage({
             })
           )}
         </div>
+        )}
       </main>
+
+      {/* Soft Delete (SA) / Permanent Delete Forever Modal */}
+      {deleteConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-white rounded-[24px] border border-slate-200 p-6 shadow-2xl"
+          >
+            <div className="flex items-center gap-2 text-red-600 mb-2">
+              {deleteConfirmModal.mode === 'hard' ? <AlertTriangle size={22} /> : <Trash2 size={22} />}
+              <h3 className="font-sf-bold text-lg text-slate-900">
+                {deleteConfirmModal.mode === 'hard'
+                  ? tr('Delete Forever from Database?', 'ডেটাবেজ থেকে স্থায়ীভাবে মুছবেন?')
+                  : tr('Delete Hostel (SA)?', 'হোস্টেল মুছে ফেলবেন (SA)?')}
+              </h3>
+            </div>
+            <p className="text-xs text-slate-600 font-sf-medium leading-relaxed mb-5">
+              {deleteConfirmModal.mode === 'hard'
+                ? tr(
+                    `This will PERMANENTLY erase "${deleteConfirmModal.hostelName}" along with all months, flatmates, meals, expenses, deposits, and Telegram links. This CANNOT be undone or restored.`,
+                    `এতে "${deleteConfirmModal.hostelName}" সহ সকল মাস, ফ্ল্যাটমেট, মিল, খরচ, জমা এবং টেলিগ্রাম লিংক ডেটাবেজ থেকে স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।`
+                  )
+                : tr(
+                    `"${deleteConfirmModal.hostelName}" will be archived as Deleted (SA) and hidden from the manager and members. You can restore it anytime from the Managers checklist.`,
+                    `"${deleteConfirmModal.hostelName}" মুছে ফেলা (SA) হিসেবে আর্কাইভ হবে। প্রয়োজনে ম্যানেজার তালিকা থেকে যেকোনো সময় এটি পুনরুদ্ধার করা যাবে।`
+                  )}
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                disabled={actionLoadingId === deleteConfirmModal.hostelId}
+                onClick={() => setDeleteConfirmModal(null)}
+                className="px-4 py-2 text-xs font-sf-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              >
+                {tr('Cancel', 'বাতিল')}
+              </button>
+              <button
+                type="button"
+                disabled={actionLoadingId === deleteConfirmModal.hostelId}
+                onClick={handleConfirmDeleteModal}
+                className={`px-4 py-2 text-xs font-sf-bold text-white rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5 ${
+                  deleteConfirmModal.mode === 'hard'
+                    ? 'bg-red-700 hover:bg-red-800 shadow-red-700/25'
+                    : 'bg-red-600 hover:bg-red-700 shadow-red-600/20'
+                }`}
+              >
+                <Trash2 size={14} />
+                <span>
+                  {deleteConfirmModal.mode === 'hard'
+                    ? tr('Yes, Delete Forever', 'হ্যাঁ, স্থায়ীভাবে মুছুন')
+                    : tr('Confirm Delete (SA)', 'মুছে ফেলা নিশ্চিত করুন')}
+                </span>
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {/* Reject Modal */}
       {rejectingHostel && (

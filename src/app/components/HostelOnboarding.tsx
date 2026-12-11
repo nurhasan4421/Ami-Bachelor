@@ -27,7 +27,7 @@ interface HostelOnboardingProps {
   onRefreshHostels?: () => void;
 }
 
-const MAX_HOSTELS = 3;
+const MAX_HOSTELS = 2;
 // Temporarily hide payment/transaction/phone fields during hostel creation
 const SHOW_PAYMENT_FIELDS = false;
 

@@ -333,7 +333,7 @@ const mockSupabase = {
     if (fnName === 'lookup_hostel_by_security_code') {
       const code = String(params.p_code || '').trim().toUpperCase();
       const hostel = (db.hostels || []).find(
-        (h: any) => String(h.security_code || '').trim().toUpperCase() === code && h.status === 'active'
+        (h: any) => String(h.security_code || '').trim().toUpperCase() === code && h.status === 'active' && !h.deleted_at
       );
       if (!hostel) return { data: [], error: null };
       const months = (db.months || [])
@@ -445,6 +445,74 @@ const mockSupabase = {
       });
       saveLocalDB(db);
       return { data: cleanNew, error: null };
+    }
+
+    if (fnName === 'soft_delete_hostel') {
+      const h = (db.hostels || []).find((item: any) => String(item.id) === String(params.p_hostel_id));
+      if (!h) return { data: null, error: { message: 'Hostel not found.' } };
+      h.deleted_at = h.deleted_at || new Date().toISOString();
+      h.deleted_by = h.deleted_by || uid;
+      h.deleted_by_role = h.deleted_by_role || (params.p_actor_role === 'SA' ? 'SA' : 'M');
+      saveLocalDB(db);
+      return { data: null, error: null };
+    }
+
+    if (fnName === 'get_super_admin_managers_directory') {
+      const hostels = db.hostels || [];
+      const months = db.months || [];
+      const roommates = db.roommates || [];
+      const profiles = db.user_profiles || [];
+      const ownerIds = Array.from(new Set(hostels.map((h: any) => h.owner_id).filter(Boolean)));
+      const res = ownerIds.map((ownerId: any) => {
+        const prof = profiles.find((p: any) => p.user_id === ownerId);
+        const owned = hostels
+          .filter((h: any) => h.owner_id === ownerId)
+          .map((h: any) => {
+            const hMonths = months.filter((m: any) => m.hostel_id === h.id);
+            const mIds = new Set(hMonths.map((m: any) => m.id));
+            const hRooms = roommates.filter((r: any) => mIds.has(r.month_id));
+            return {
+              id: h.id,
+              name: h.name,
+              security_code: h.security_code,
+              status: h.status || 'active',
+              deleted_at: h.deleted_at || null,
+              deleted_by_role: h.deleted_by_role || null,
+              created_at: h.created_at,
+              total_months: hMonths.length,
+              total_members: hRooms.length,
+            };
+          });
+        return {
+          owner_id: ownerId,
+          email: MOCK_USER.email,
+          username: prof?.username || null,
+          user_code: prof?.user_code || null,
+          manager_name: MOCK_USER.user_metadata.full_name,
+          hostels: owned,
+        };
+      });
+      return { data: res, error: null };
+    }
+
+    if (fnName === 'super_admin_sync_manager_hostels') {
+      const ids = Array.from(new Set((params.p_active_hostel_ids || []).map((x: any) => String(x))));
+      if (ids.length > 3) return { data: null, error: { message: 'Maximum 3 hostels can be active/restored under a single manager.' } };
+      (db.hostels || []).forEach((h: any) => {
+        if (h.owner_id !== params.p_owner_id) return;
+        if (ids.includes(String(h.id))) {
+          h.deleted_at = null;
+          h.deleted_by = null;
+          h.deleted_by_role = null;
+          if (h.status !== 'active') h.status = 'active';
+        } else if (!h.deleted_at) {
+          h.deleted_at = new Date().toISOString();
+          h.deleted_by = uid;
+          h.deleted_by_role = 'SA';
+        }
+      });
+      saveLocalDB(db);
+      return { data: { ok: true, active_count: ids.length }, error: null };
     }
 
     if (fnName === 'transfer_hostel_ownership') {

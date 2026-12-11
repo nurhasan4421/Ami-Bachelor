@@ -31,6 +31,8 @@ interface HostelData {
   role: 'manager' | 'member'; 
   latestMonthId: string;
   status?: 'active' | 'pending' | 'deactivated' | 'rejected';
+  deleted_at?: string | null;
+  deleted_by_role?: string | null;
   rejection_reason?: string;
   transaction_id?: string;
 }
@@ -436,7 +438,7 @@ export default function App() {
     if (!session) return;
     const { data: managedRes } = await supabase
       .from('months')
-      .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, transaction_id, rejection_reason)')
+      .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason)')
       .eq('owner_id', session.user.id)
       .order('created_at', { ascending: false });
       
@@ -446,13 +448,13 @@ export default function App() {
       const monthIds = [...new Set(myRooms.map(r => r.month_id))];
       const { data } = await supabase
         .from('months')
-        .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, transaction_id, rejection_reason)')
+        .select('*, hostels(id, name, security_code, telegram_link_code, bot_enabled, status, deleted_at, deleted_by_role, transaction_id, rejection_reason)')
         .in('id', monthIds)
         .order('created_at', { ascending: false });
       if (data) joinedRes = data;
     }
-    const managedM = managedRes || [];
-    const joinedM = joinedRes;
+    const managedM = (managedRes || []).filter((m: any) => m.hostels && !m.hostels.deleted_at);
+    const joinedM = (joinedRes || []).filter((m: any) => m.hostels && !m.hostels.deleted_at);
     const allAccessibleMonths = [...managedM, ...joinedM].filter((v, i, a) => a.findIndex(t => t.id === v.id) === i);
     setMonths(allAccessibleMonths);
 
@@ -462,6 +464,10 @@ export default function App() {
     const savedMonthId = localStorage.getItem('activeMonthId');
     if (savedMonthId && allAccessibleMonths.some(m => m.id === savedMonthId)) {
       setActiveMonthId(savedMonthId);
+    } else if (savedMonthId) {
+      // Previously selected hostel was deleted or removed
+      localStorage.removeItem('activeMonthId');
+      setActiveMonthId(null);
     } else if (savedMonthId === null) {
       // User explicitly exited to Setup Screen - do NOT auto-redirect!
       setActiveMonthId(null);
@@ -1143,15 +1149,23 @@ export default function App() {
 
   const handleDeleteHostel = () => {
     const correctCode = currentMonthObj?.hostels?.security_code;
-    setDialog({ isOpen: true, type: 'confirm', title: tr('DELETE WORKSPACE?', 'হোস্টেল মুছে ফেলবেন?'), message: tr('This cannot be undone. Are you absolutely sure?', 'এটি আর ফিরিয়ে আনা যাবে না। আপনি কি পুরোপুরি নিশ্চিত?'), isDanger: true, onConfirm: () => {
+    setDialog({ isOpen: true, type: 'confirm', title: tr('DELETE WORKSPACE?', 'হোস্টেল মুছে ফেলবেন?'), message: tr('Your hostel and its data will be archived and removed from your active list. Super Admin can restore it later if needed.', 'আপনার হোস্টেল ও তথ্য আর্কাইভ হবে এবং আপনার সক্রিয় তালিকা থেকে সরে যাবে। প্রয়োজনে সুপার অ্যাডমিন এটি ফিরিয়ে আনতে পারবেন।'), isDanger: true, onConfirm: () => {
        setTimeout(() => {
          setDialog({ isOpen: true, type: 'prompt', title: tr('Confirm Deletion', 'মুছে ফেলা নিশ্চিত করুন'), message: tr(`Enter Code (${correctCode}) to confirm:`, `নিশ্চিত করতে কোড (${correctCode}) লিখুন:`), isDanger: true, onConfirm: async (val: string | undefined) => {
            if (val !== correctCode) { showToast(tr("Incorrect code.", "ভুল কোড।"), "error"); return; }
            try {
               setLoadingAuth(true);
-              await supabase.from('months').delete().eq('owner_id', session?.user?.id).eq('hostel_id', currentMonthObj?.hostel_id);
-              if (currentMonthObj?.hostel_id) await supabase.from('hostels').delete().eq('id', currentMonthObj.hostel_id);
-              setActiveMonthId(null); await fetchMonthsAndHostels(); setLoadingAuth(false);
+              if (currentMonthObj?.hostel_id) {
+                const { error: delErr } = await supabase.rpc('soft_delete_hostel', {
+                  p_hostel_id: currentMonthObj.hostel_id,
+                  p_actor_role: 'M',
+                });
+                if (delErr) throw delErr;
+              }
+              try { localStorage.removeItem('activeMonthId'); } catch {}
+              setActiveMonthId(null);
+              await fetchMonthsAndHostels();
+              setLoadingAuth(false);
               showToast(tr("Workspace deleted", "হোস্টেল মুছে ফেলা হয়েছে"));
            } catch (e: any) { showToast(tr("Failed: ", "ব্যর্থ: ") + e.message, "error"); setLoadingAuth(false); }
          }});
@@ -2156,7 +2170,10 @@ export default function App() {
         <SuperAdminPage
           currentUserId={session?.user?.id}
           currentUserEmail={session?.user?.email}
-          onExitSuperAdmin={() => setActiveView('dashboard')}
+          onExitSuperAdmin={() => {
+            setActiveView('dashboard');
+            fetchMonthsAndHostels();
+          }}
           onSelectHostelMonth={(monthId: string) => {
             setActiveMonthId(monthId);
             setActiveView('dashboard');

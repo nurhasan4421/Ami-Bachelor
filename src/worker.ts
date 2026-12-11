@@ -588,7 +588,7 @@ async function handleMessage(msg: any) {
       code = `TG-${code}`;
     }
 
-    const hostelRes = await supabaseFetch(`hostels?telegram_link_code=eq.${code}`);
+    const hostelRes = await supabaseFetch(`hostels?telegram_link_code=eq.${code}&deleted_at=is.null`);
     const hostels: any[] = await hostelRes.json();
 
     if (!hostels || hostels.length === 0) {
@@ -650,6 +650,14 @@ async function handleMessage(msg: any) {
     await sendTelegramMessage(
       chatId,
       `⚠️ <b>Connection Expired:</b> This hostel connection is no longer valid. Please reconnect using <code>/link YOUR-CODE</code>.`
+    );
+    return;
+  }
+
+  if (hostels[0]?.deleted_at) {
+    await sendTelegramMessage(
+      chatId,
+      `⚠️ <b>Hostel Deleted:</b>\nThis hostel has been deleted. If restored by Super Admin, your Telegram link will resume automatically.`
     );
     return;
   }
