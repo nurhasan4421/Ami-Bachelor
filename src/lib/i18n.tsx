@@ -2,16 +2,25 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 
 export type AppLang = 'en' | 'bn';
 
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+export function toBnDigits(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
+
 interface LanguageContextValue {
   lang: AppLang;
   setLang: (next: AppLang) => void;
   tr: (en: string, bn: string) => string;
+  n: (val: string | number | null | undefined) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   lang: 'en',
   setLang: () => {},
   tr: (en) => en,
+  n: (val) => String(val ?? ''),
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -38,9 +47,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const tr = useCallback((en: string, bn: string) => (lang === 'bn' ? bn : en), [lang]);
+  const n = useCallback(
+    (val: string | number | null | undefined) => {
+      if (val === null || val === undefined) return '';
+      return lang === 'bn' ? toBnDigits(val) : String(val);
+    },
+    [lang]
+  );
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, tr }}>
+    <LanguageContext.Provider value={{ lang, setLang, tr, n }}>
       {children}
     </LanguageContext.Provider>
   );

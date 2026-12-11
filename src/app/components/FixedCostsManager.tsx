@@ -23,7 +23,7 @@ export function FixedCostsManager({
   onUpdateFixedCosts,
   activeMonthId,
 }: Props) {
-  const { tr } = useLanguage();
+  const { tr, n } = useLanguage();
   const [costs, setCosts] = useState<FixedCost[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -145,15 +145,18 @@ export function FixedCostsManager({
             <div className="flex items-center gap-2 flex-1 justify-end">
               <div className="flex items-center bg-white/70 px-2 py-1 rounded-[8px] border border-[#d6d6d6]/60">
                 <span className="font-sf-bold text-xs text-[#626262] mr-1">৳</span>
-                <input
-                  type="number"
-                  disabled={!isEditing}
-                  value={c.amount || ''}
-                  onChange={(e) => handleUpdate(i, 'amount', e.target.value)}
-                  className={`w-24 text-right font-sf-bold text-sm outline-none transition-all ${
-                    isEditing ? 'bg-transparent text-black' : 'bg-transparent cursor-default text-black'
-                  }`}
-                />
+                {isEditing ? (
+                  <input
+                    type="number"
+                    value={c.amount || ''}
+                    onChange={(e) => handleUpdate(i, 'amount', e.target.value)}
+                    className="w-24 text-right font-sf-bold text-sm outline-none transition-all bg-transparent text-black"
+                  />
+                ) : (
+                  <span className="w-24 text-right font-sf-bold text-sm text-black py-0.5">
+                    {c.amount ? n(c.amount) : ''}
+                  </span>
+                )}
               </div>
 
               {isEditing && (
@@ -191,7 +194,7 @@ export function FixedCostsManager({
         <span className="font-sf-regular text-xs text-[#626262] uppercase tracking-wider">
           {tr('Total Fixed Cost', 'মোট ফিক্সড খরচ')}
         </span>
-        <span className="font-sf-bold text-2xl text-[#141414]">৳{total.toFixed(2)}</span>
+        <span className="font-sf-bold text-2xl text-[#141414]">৳{n(total.toFixed(2))}</span>
       </div>
     </div>
   );

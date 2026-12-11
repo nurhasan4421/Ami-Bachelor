@@ -28,7 +28,7 @@ export function FoodFundTracker({
   isManager,
   registeredName,
 }: Props) {
-  const { tr } = useLanguage();
+  const { tr, n } = useLanguage();
   const visibleStats = mealStats;
 
   return (
@@ -57,7 +57,7 @@ export function FoodFundTracker({
                 totalRemainingDue < 0 ? 'text-red-600' : 'text-emerald-600'
               }`}
             >
-              {totalRemainingDue < 0 ? '-' : '+'}৳{Math.abs(totalRemainingDue).toFixed(2)}
+              {totalRemainingDue < 0 ? '-' : '+'}৳{n(Math.abs(totalRemainingDue).toFixed(2))}
             </p>
           </div>
         )}
@@ -87,7 +87,7 @@ export function FoodFundTracker({
                   )}
                 </span>
                 <span className="text-[11px] text-[#626262] font-sf-medium">
-                  {stat.meals} {tr('meals', 'মিল')} • ৳{stat.mealCost.toFixed(0)}
+                  {n(stat.meals)} {tr('meals', 'মিল')} • ৳{n(stat.mealCost.toFixed(0))}
                 </span>
               </div>
 
@@ -98,7 +98,7 @@ export function FoodFundTracker({
                     {tr('Deposited', 'জমা')}
                   </span>
                   <span className="font-sf-bold text-[#141414]">
-                    ৳{stat.totalContribution.toFixed(0)}
+                    ৳{n(stat.totalContribution.toFixed(0))}
                   </span>
                 </div>
 
@@ -115,7 +115,7 @@ export function FoodFundTracker({
                     ) : (
                       <ArrowUpRight size={12} strokeWidth={2.5} />
                     )}
-                    ৳{Math.abs(stat.balance).toFixed(0)}
+                    ৳{n(Math.abs(stat.balance).toFixed(0))}
                   </span>
                 </div>
               </div>

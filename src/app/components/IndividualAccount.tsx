@@ -34,7 +34,7 @@ export function IndividualAccount({
   transactions = [],
   onManualAdjustment,
 }: AccountProps) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [adjustAmount, setAdjustAmount] = useState('');
   const [showAdjustment, setShowAdjustment] = useState(false);
   const [isLocalExpanded, setIsLocalExpanded] = useState(false);
@@ -63,17 +63,17 @@ export function IndividualAccount({
 
   const handleDownloadReceipt = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const date = new Date().toLocaleDateString('en-GB', {
+    const date = n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-    });
-    const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }));
+    const time = n(new Date().toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
 
     const expenseRows = Object.entries(expenses)
       .map(
         ([cat, amt]) =>
-          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${cat}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${amt.toFixed(2)}</span></div>`
+          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${cat}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(amt.toFixed(2))}</span></div>`
       )
       .join('');
 
@@ -96,7 +96,7 @@ export function IndividualAccount({
         ${manualAdjustment !== 0 ? `
           <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;">
             <span style="color:#64748b;">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
-            <span style="font-family:monospace; font-size:14px; font-weight:700;">৳${manualAdjustment.toFixed(2)}</span>
+            <span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(manualAdjustment.toFixed(2))}</span>
           </div>
         ` : ''}
 
@@ -104,19 +104,19 @@ export function IndividualAccount({
 
         <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
           <span style="font-weight: 700; color: #475569;">${tr('Total Bill', 'মোট বিল')}</span>
-          <span style="font-family:monospace; font-size:15px; font-weight:700;">৳${totalExpenses.toFixed(2)}</span>
+          <span style="font-family:monospace; font-size:15px; font-weight:700;">৳${n(totalExpenses.toFixed(2))}</span>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color: #16a34a;">
           <span style="font-weight: 700;">${tr('Paid / Deposited', 'পরিশোধিত / জমা')}</span>
-          <span style="font-family:monospace; font-size:15px; font-weight:700;">- ৳${paid.toFixed(2)}</span>
+          <span style="font-family:monospace; font-size:15px; font-weight:700;">- ৳${n(paid.toFixed(2))}</span>
         </div>
 
         <div style="border-top: 2px dashed #cbd5e1; margin: 16px 0;"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:16px;">
           <span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span>
-          <span style="color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#475569'}; font-size: 18px; font-family: monospace;">৳${Math.abs(totalDue).toFixed(2)}</span>
+          <span style="color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#475569'}; font-size: 18px; font-family: monospace;">৳${n(Math.abs(totalDue).toFixed(2))}</span>
         </div>
 
         <div style="display:block; padding:8px; border-radius:10px; font-size:12px; font-weight:800; text-align:center; margin-top:20px; text-transform:uppercase; background: ${totalDue > 0 ? '#fee2e2' : totalDue < 0 ? '#dcfce7' : '#f1f5f9'}; color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#64748b'}; border: 1px solid ${totalDue > 0 ? '#fca5a5' : totalDue < 0 ? '#86efac' : '#e2e8f0'};">
@@ -151,12 +151,12 @@ export function IndividualAccount({
             {totalDue > 0 ? (
               <span className="font-sf-bold text-[11px] text-red-600 bg-red-100/80 px-2 py-0.5 rounded-md whitespace-nowrap inline-flex items-center gap-1">
                 <ArrowDownRight size={12} strokeWidth={2.5} />
-                ৳{totalDue.toFixed(0)}
+                ৳{n(totalDue.toFixed(0))}
               </span>
             ) : totalDue < 0 ? (
               <span className="font-sf-bold text-[11px] text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md whitespace-nowrap inline-flex items-center gap-1">
                 <ArrowUpRight size={12} strokeWidth={2.5} />
-                ৳{Math.abs(totalDue).toFixed(0)}
+                ৳{n(Math.abs(totalDue).toFixed(0))}
               </span>
             ) : (
               <span className="font-sf-bold text-[10px] text-[#626262] bg-[#dedfd9] px-2 py-0.5 rounded-md whitespace-nowrap">
@@ -240,7 +240,7 @@ export function IndividualAccount({
             {Object.entries(expenses).map(([category, amount]) => (
               <div key={category} className="flex justify-between py-1 text-xs font-sf-medium border-b border-[#d6d6d6]/40 last:border-b-0">
                 <span className="capitalize text-[#626262]">{category}</span>
-                <span className="font-sf-bold text-[#141414]">৳{amount.toFixed(2)}</span>
+                <span className="font-sf-bold text-[#141414]">৳{n(amount.toFixed(2))}</span>
               </div>
             ))}
             {manualAdjustment !== 0 && (
@@ -251,7 +251,7 @@ export function IndividualAccount({
                     manualAdjustment > 0 ? 'text-red-600' : 'text-emerald-600'
                   }`}
                 >
-                  {manualAdjustment > 0 ? '+' : ''}৳{manualAdjustment.toFixed(2)}
+                  {manualAdjustment > 0 ? '+' : ''}৳{n(manualAdjustment.toFixed(2))}
                 </span>
               </div>
             )}
@@ -263,7 +263,7 @@ export function IndividualAccount({
                 {tr('Total Generated Bill', 'মোট বিল')}
               </span>
               <span className="font-sf-bold text-sm text-[#141414]">
-                ৳{totalExpenses.toFixed(2)}
+                ৳{n(totalExpenses.toFixed(2))}
               </span>
             </div>
             <div className="flex justify-between items-center px-1">
@@ -271,7 +271,7 @@ export function IndividualAccount({
                 {tr('Total Paid / Deposited', 'মোট পরিশোধ / জমা')}
               </span>
               <span className="font-sf-bold text-sm text-emerald-700">
-                - ৳{paid.toFixed(2)}
+                - ৳{n(paid.toFixed(2))}
               </span>
             </div>
             <div className="flex justify-between items-center px-1 pt-2 border-t border-[#d6d6d6]">
@@ -295,7 +295,7 @@ export function IndividualAccount({
                     : 'text-[#141414]'
                 }`}
               >
-                ৳{Math.abs(totalDue).toFixed(2)}
+                ৳{n(Math.abs(totalDue).toFixed(2))}
               </span>
             </div>
           </div>
@@ -341,11 +341,11 @@ export function IndividualAccount({
                             {t.description}
                           </p>
                           <p className="font-sf-regular text-[9px] text-[#8e8e8e]">
-                            {new Date(t.date).toLocaleDateString()}
+                            {n(new Date(t.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB'))}
                           </p>
                         </div>
                       </div>
-                      <p className="font-sf-bold text-xs text-[#141414]">৳{t.amount.toFixed(2)}</p>
+                      <p className="font-sf-bold text-xs text-[#141414]">৳{n(t.amount.toFixed(2))}</p>
                     </div>
                   ))
                 ) : (

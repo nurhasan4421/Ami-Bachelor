@@ -162,7 +162,7 @@ export function SheetCard({
   roommates?: string[];
   dailyMeals?: Array<{ date: string; meals: Record<string, number> }>;
 }) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const displayNames = roommates.slice(0, 5);
   const getInitial = (name: string) => {
     const parts = name.trim().split(/\s+/);
@@ -201,13 +201,13 @@ export function SheetCard({
           {showPeople ? (
             <div className="flex items-center gap-1 font-sf-bold text-[11px]">
               <Users size={12} className="text-[#141414]" />
-              <span>{peopleCount}</span>
+              <span>{n(peopleCount)}</span>
             </div>
           ) : (
             <div />
           )}
           <p className="font-sf-bold text-[10px] text-[#141414]">
-            {tr('TOTAL', 'মোট')} <span className="text-[#141414] font-sf-bold text-[11px]">{total}</span>
+            {tr('TOTAL', 'মোট')} <span className="text-[#141414] font-sf-bold text-[11px]">{n(total)}</span>
           </p>
         </div>
         <div className="w-full text-[8.5px] font-sf-medium">
@@ -229,7 +229,7 @@ export function SheetCard({
                   const val = row1[name];
                   return (
                     <span key={i} className={val !== undefined && val !== null ? '' : 'text-[#8e8e8e]'}>
-                      {val !== undefined && val !== null ? val : '-'}
+                      {val !== undefined && val !== null ? n(val) : '-'}
                     </span>
                   );
                 })}
@@ -242,7 +242,7 @@ export function SheetCard({
                   const val = row2[name];
                   return (
                     <span key={i} className={val !== undefined && val !== null ? '' : 'text-[#8e8e8e]'}>
-                      {val !== undefined && val !== null ? val : '-'}
+                      {val !== undefined && val !== null ? n(val) : '-'}
                     </span>
                   );
                 })}
@@ -291,7 +291,7 @@ export function DashboardHeader({
   isSuperAdmin = false,
   onOpenSuperAdmin
 }: DashboardHeaderProps) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -328,8 +328,8 @@ export function DashboardHeader({
         id: 'notice-current',
         title: 'Active Announcement',
         message: broadcastNotice,
-        dateStr: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-        timeStr: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        dateStr: now.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }),
+        timeStr: now.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
         sender: registeredName ? `Manager (${registeredName})` : 'Manager',
         category: 'Announcement',
         unread: true,
@@ -684,8 +684,8 @@ export function DashboardHeader({
                           id: 'notice-' + Date.now(),
                           title: 'Notice from Manager',
                           message: val,
-                          dateStr: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }),
-                          timeStr: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                          dateStr: now.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: '2-digit' }),
+                          timeStr: now.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
                           sender: registeredName ? `${tr('Manager', 'ম্যানেজার')} (${registeredName})` : tr('Manager', 'ম্যানেজার'),
                           category: 'Announcement',
                           unread: true,
@@ -737,9 +737,9 @@ export function DashboardHeader({
                               </div>
                               <div className="flex items-center gap-1 text-[11px] font-sf-medium text-[#8e8e8e] shrink-0">
                                 <Clock size={11} className="text-[#8e8e8e]" />
-                                <span>{notif.dateStr}</span>
+                                <span>{n(notif.dateStr)}</span>
                                 <span className="text-[#c0c0c0]">•</span>
-                                <span>{notif.timeStr}</span>
+                                <span>{n(notif.timeStr)}</span>
                                 <ChevronDown
                                   size={14}
                                   className={`ml-1 text-[#8e8e8e] transition-transform duration-200 ${

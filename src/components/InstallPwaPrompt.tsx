@@ -9,7 +9,7 @@ interface InstallPwaPromptProps {
 }
 
 export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPromptProps) {
-  const { tr, lang } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
@@ -129,7 +129,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                   <ol className="space-y-2.5 text-xs text-[#333]">
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        1
+                        {n(1)}
                       </span>
                       <span>
                         {lang === 'bn' ? (
@@ -141,7 +141,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        2
+                        {n(2)}
                       </span>
                       <span>
                         {lang === 'bn' ? (
@@ -153,7 +153,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        3
+                        {n(3)}
                       </span>
                       <span>
                         {lang === 'bn' ? (
@@ -194,7 +194,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                   <ol className="space-y-2.5 text-xs text-[#333]">
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        1
+                        {n(1)}
                       </span>
                       <span>
                         {lang === 'bn' ? (
@@ -206,7 +206,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        2
+                        {n(2)}
                       </span>
                       <span>
                         {lang === 'bn' ? (
@@ -218,7 +218,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-sf-bold text-white">
-                        3
+                        {n(3)}
                       </span>
                       <span>
                         {lang === 'bn' ? (

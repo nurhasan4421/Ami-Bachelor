@@ -43,7 +43,7 @@ export function HostelOnboarding({
   onLogout,
   onRefreshHostels
 }: HostelOnboardingProps) {
-  const { tr } = useLanguage();
+  const { tr, n } = useLanguage();
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
@@ -163,7 +163,7 @@ export function HostelOnboarding({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canCreate) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`, `আপনি সর্বোচ্চ ${MAX_HOSTELS}টি হোস্টেল পরিচালনার সীমায় পৌঁছে গেছেন।`)); return; }
+    if (!canCreate) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`, `আপনি সর্বোচ্চ ${n(MAX_HOSTELS)}টি হোস্টেল পরিচালনার সীমায় পৌঁছে গেছেন।`)); return; }
     const cleanHostelName = hostelName.trim().replace(/\s+/g, ' ');
     const cleanManagerName = managerName.trim().replace(/\s+/g, ' ');
     const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
@@ -258,7 +258,7 @@ export function HostelOnboarding({
 
   const handleJoin = async (e: React.FormEvent, confirmedClaimId?: string) => {
     e.preventDefault();
-    if (!canJoin) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} joined hostels.`, `আপনি সর্বোচ্চ ${MAX_HOSTELS}টি হোস্টেলে যুক্ত হওয়ার সীমায় পৌঁছে গেছেন।`)); return; }
+    if (!canJoin) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} joined hostels.`, `আপনি সর্বোচ্চ ${n(MAX_HOSTELS)}টি হোস্টেলে যুক্ত হওয়ার সীমায় পৌঁছে গেছেন।`)); return; }
     const cleanCode = securityCode.trim().toUpperCase();
     const cleanName = memberName.trim().replace(/\s+/g, ' ');
     const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
@@ -585,7 +585,7 @@ export function HostelOnboarding({
                     </button>
                     <div className="text-center">
                       <button onClick={() => { setMode('create'); setError(''); }} disabled={!canCreate} className="text-xs font-black text-blue-600 hover:text-blue-800 transition-colors disabled:opacity-50 cursor-pointer">
-                        {canCreate ? tr('Create New Hostel', 'নতুন হোস্টেল তৈরি করুন') : tr(`Create limit reached (${MAX_HOSTELS})`, `তৈরির সীমা পূর্ণ (${MAX_HOSTELS})`)}
+                        {canCreate ? tr('Create New Hostel', 'নতুন হোস্টেল তৈরি করুন') : tr(`Create limit reached (${MAX_HOSTELS})`, `তৈরির সীমা পূর্ণ (${n(MAX_HOSTELS)})`)}
                       </button>
                     </div>
                   </div>

@@ -48,13 +48,13 @@ interface MemberAvail { id: number; user_id: string; name: string; status: 'in'|
 
 type ViewState = 'dashboard' | 'timeline' | 'fixed-costs' | 'meals' | 'expenses' | 'accounts' | 'manage-hostel' | 'settings' | 'availability' | 'super-admin' | 'about';
 const StatusBadge = ({ balance }: { balance: number }) => {
-  const { tr } = useLanguage();
+  const { tr, n } = useLanguage();
   if (Math.abs(balance) < 1) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Paid', 'পরিশোধিত')}</span>;
-  if (balance > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{balance.toFixed(0)}</span>;
-  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{Math.abs(balance).toFixed(0)}</span>;
+  if (balance > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{n(balance.toFixed(0))}</span>;
+  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{n(Math.abs(balance).toFixed(0))}</span>;
 };
 export default function App() {
-  const { tr, lang } = useLanguage();
+  const { tr, lang, n } = useLanguage();
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [months, setMonths] = useState<MonthSheet[]>([]);
@@ -725,7 +725,7 @@ export default function App() {
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস')} • ${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')}</p>
-        <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${totalExp.toLocaleString()}</b> (${expenses.length} ${tr('records', 'টি রেকর্ড')})</p>
+        <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${n(totalExp.toLocaleString())}</b> (${n(expenses.length)} ${tr('records', 'টি রেকর্ড')})</p>
       </div>
 
       <h2>${tr('Transaction Details', 'লেনদেনের বিবরণ')}</h2>
@@ -742,18 +742,18 @@ export default function App() {
         <tbody>
           ${sortedExpenses.map(e => `
             <tr>
-              <td>${new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</td>
+              <td>${n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }))}</td>
               <td><b>${e.description}</b></td>
               <td><span style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${e.category}</span></td>
               <td>${e.paidBy}</td>
-              <td class="text-right font-mono">৳${Number(e.amount || 0).toFixed(2)}</td>
+              <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
             </tr>
           `).join('')}
         </tbody>
         <tfoot>
           <tr style="background: #f8fafc; font-weight: bold;">
             <td colspan="4" class="text-right">${tr('TOTAL EXPENSES:', 'মোট খরচ:')}</td>
-            <td class="text-right font-mono" style="color: #ff0000; font-size: 15px;">৳${totalExp.toFixed(2)}</td>
+            <td class="text-right font-mono" style="color: #ff0000; font-size: 15px;">৳${n(totalExp.toFixed(2))}</td>
           </tr>
         </tfoot>
       </table>
@@ -1175,7 +1175,7 @@ export default function App() {
       setFoodDeposits(prev => [...prev, { ...data[0], amount: Number(data[0].amount) }]);
       logAction(`Logged deposit: ৳${amount} for ${person}`);
       fetchSheetData();
-      showToast(tr(`Deposit of ৳${amount} saved for ${person}`, `${person}-এর জন্য ৳${amount} জমা হয়েছে`));
+      showToast(tr(`Deposit of ৳${amount} saved for ${person}`, `${person}-এর জন্য ৳${n(amount)} জমা হয়েছে`));
     } else if (error) {
       showToast(tr(`Failed to save deposit: ${error.message}`, `জমা সংরক্ষণ ব্যর্থ: ${error.message}`), 'error');
     }
@@ -1186,7 +1186,7 @@ export default function App() {
       <div style="text-align: center; margin-bottom: 30px;">
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস')}</h1>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')} • ${tr('Generated', 'তৈরি')} ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')} • ${tr('Generated', 'তৈরি')} ${n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</p>
       </div>
 
       <h2>${tr('1. Members Account Summary', '১. সদস্যদের হিসাবের সারসংক্ষেপ')}</h2>
@@ -1206,9 +1206,9 @@ export default function App() {
             return `
               <tr>
                 <td><b>${a.name}</b></td>
-                <td class="text-right font-mono">৳${totalBill.toFixed(2)}</td>
-                <td class="text-right font-mono">৳${a.paid.toFixed(2)}</td>
-                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+bal.toFixed(2) : tr('CR', 'জমা') + ' ৳'+Math.abs(bal).toFixed(2)}</td>
+                <td class="text-right font-mono">৳${n(totalBill.toFixed(2))}</td>
+                <td class="text-right font-mono">৳${n(a.paid.toFixed(2))}</td>
+                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+n(bal.toFixed(2)) : tr('CR', 'জমা') + ' ৳'+n(Math.abs(bal).toFixed(2))}</td>
               </tr>
             `;
           }).join('')}
@@ -1221,15 +1221,15 @@ export default function App() {
           <tr>
             <th>${tr('Category', 'খাত')}</th>
             <th class="text-right">${tr('Total Amount', 'মোট টাকা')}</th>
-            <th class="text-right">${tr('Per Person', 'জনপ্রতি')} (${roommates.length})</th>
+            <th class="text-right">${tr('Per Person', 'জনপ্রতি')} (${n(roommates.length)})</th>
           </tr>
         </thead>
         <tbody>
           ${fixedCosts.map(f => `
             <tr>
               <td>${f.category}</td>
-              <td class="text-right font-mono">৳${f.amount.toFixed(2)}</td>
-              <td class="text-right font-mono">৳${(f.amount/roommates.length).toFixed(2)}</td>
+              <td class="text-right font-mono">৳${n(f.amount.toFixed(2))}</td>
+              <td class="text-right font-mono">৳${n((f.amount/roommates.length).toFixed(2))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1249,11 +1249,11 @@ export default function App() {
         <tbody>
           ${expenses.map(e => `
             <tr>
-              <td>${new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</td>
+              <td>${n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }))}</td>
               <td>${e.description}</td>
               <td>${e.category}</td>
               <td>${e.paidBy}</td>
-              <td class="text-right font-mono">৳${Number(e.amount || 0).toFixed(2)}</td>
+              <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1271,7 +1271,7 @@ export default function App() {
           ${calculations.mealStats.map(s => `
             <tr>
               <td>${s.person}</td>
-              <td class="text-right font-mono">${s.meals}</td>
+              <td class="text-right font-mono">${n(s.meals)}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1448,7 +1448,7 @@ export default function App() {
   
   // Create dynamic expense rows
   const expenseRows = Object.entries(acc.expenses).map(([cat, amt]) => 
-    `<div class="row"><span class="label">${cat}</span><span class="value"><span class="bengali-font">৳</span>${amt.toFixed(2)}</span></div>`
+    `<div class="row"><span class="label">${cat}</span><span class="value"><span class="bengali-font">৳</span>${n(amt.toFixed(2))}</span></div>`
   ).join('');
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
@@ -1462,12 +1462,12 @@ export default function App() {
       <span class="value" style="font-family: inherit; font-size: 16px; text-transform: capitalize;">${acc.name}</span>
     </div>
     ${expenseRows}
-    ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${acc.manualAdjustment.toFixed(2)}</span></div>` : ''}
+    ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${n(acc.manualAdjustment.toFixed(2))}</span></div>` : ''}
     <div class="divider"></div>
-    <div class="row"><span class="label" style="font-weight: 700;">${tr('Total Generated Bill', 'মোট বিল')}</span><span class="value"><span class="bengali-font">৳</span>${totalBill.toFixed(2)}</span></div>
-    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">${tr('Amount Paid/Deposited', 'পরিশোধিত / জমা')}</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${acc.paid.toFixed(2)}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700;">${tr('Total Generated Bill', 'মোট বিল')}</span><span class="value"><span class="bengali-font">৳</span>${n(totalBill.toFixed(2))}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">${tr('Amount Paid/Deposited', 'পরিশোধিত / জমা')}</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${n(acc.paid.toFixed(2))}</span></div>
     <div class="divider" style="border-top: 2px dashed #cbd5e1;"></div>
-    <div class="total-row"><span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span><span><span class="bengali-font">৳</span>${Math.abs(totalDue).toFixed(2)}</span></div>
+    <div class="total-row"><span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span><span><span class="bengali-font">৳</span>${n(Math.abs(totalDue).toFixed(2))}</span></div>
     <div class="status-badge ${totalDue > 0 ? 'status-due' : totalDue < 0 ? 'status-credit' : 'status-settled'}">${totalDue > 0 ? tr('PAYMENT DUE', 'বাকি আছে') : totalDue < 0 ? tr('ACCOUNT IN CREDIT', 'জমা রয়েছে') : tr('ACCOUNT SETTLED', 'হিসাব পরিশোধিত')}</div>
   </div>`;
 }).join('');
@@ -2035,7 +2035,7 @@ export default function App() {
                     .map((year) => (
                       <div key={year} className="space-y-3">
                         <h4 className="font-sf-bold text-base text-[#141414] border-b border-[#d6d6d6] pb-2 text-left">
-                          {tr(`Year ${year}`, `সাল ${year}`)}
+                          {tr(`Year ${year}`, `সাল ${n(year)}`)}
                         </h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {monthsByYear[year].map((m: MonthSheet) => {
@@ -2189,20 +2189,20 @@ export default function App() {
                       {tr('Total Monthly Fixed Costs', 'মোট মাসিক ফিক্সড খরচ')}
                     </span>
                     <h2 className="font-sf-bold text-3xl text-white mt-1">
-                      ৳{fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0).toLocaleString()}
+                      ৳{n(fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0).toLocaleString())}
                     </h2>
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {tr(`Equal split among ${roommates.length} flatmates`, `${roommates.length} জন ফ্ল্যাটমেটের মধ্যে সমান ভাগ`)}
+                      {tr(`Equal split among ${roommates.length} flatmates`, `${n(roommates.length)} জন ফ্ল্যাটমেটের মধ্যে সমান ভাগ`)}
                     </span>
                     <span className="font-sf-bold text-base text-red-500">
                       ৳
-                      {(
+                      {n((
                         roommates.length
                           ? fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0) / roommates.length
                           : 0
-                      ).toFixed(0)}{' '}
+                      ).toFixed(0))}{' '}
                       / {tr('person', 'জন')}
                     </span>
                   </div>
@@ -2284,7 +2284,7 @@ export default function App() {
                         {tr('Cost per meal', 'মিল প্রতি খরচ')}
                       </span>
                       <h2 className="font-sf-bold text-3xl text-white mt-1">
-                        ৳{calculations.costPerMeal.toFixed(2)}
+                        ৳{n(calculations.costPerMeal.toFixed(2))}
                       </h2>
                     </div>
                     <div className="text-right">
@@ -2292,16 +2292,16 @@ export default function App() {
                         {tr('Total meal', 'মোট মিল')}
                       </span>
                       <p className="font-sf-bold text-2xl text-red-500 mt-1">
-                        {calculations.totalMeals}
+                        {n(calculations.totalMeals)}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {tr('grocery spent:', 'মোট বাজার খরচ:')} ৳{(expenses.filter(e => e.category === 'Meal').reduce((s, e) => s + Number(e.amount || 0), 0) || Math.round((Number(calculations?.costPerMeal) || 0) * (Number(calculations?.totalMeals) || 0))).toLocaleString()}
+                      {tr('grocery spent:', 'মোট বাজার খরচ:')} ৳{n((expenses.filter(e => e.category === 'Meal').reduce((s, e) => s + Number(e.amount || 0), 0) || Math.round((Number(calculations?.costPerMeal) || 0) * (Number(calculations?.totalMeals) || 0))).toLocaleString())}
                     </span>
                     <span className="font-sf-bold text-sm text-white">
-                      {tr('Group Fund:', 'গ্রুপ ফান্ড:')} ৳{Number(calculations?.groupFundBalance || 0).toLocaleString()}
+                      {tr('Group Fund:', 'গ্রুপ ফান্ড:')} ৳{n(Number(calculations?.groupFundBalance || 0).toLocaleString())}
                     </span>
                   </div>
                 </section>
@@ -2361,7 +2361,7 @@ export default function App() {
                         {tr('Total Expenses This Month', 'এই মাসের মোট খরচ')}
                       </span>
                       <h2 className="font-sf-bold text-3xl text-white mt-1">
-                        ৳{expenses.reduce((s, e) => s + Number(e.amount || 0), 0).toLocaleString()}
+                        ৳{n(expenses.reduce((s, e) => s + Number(e.amount || 0), 0).toLocaleString())}
                       </h2>
                     </div>
                     <button
@@ -2373,7 +2373,7 @@ export default function App() {
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {tr(`${expenses.length} Records Logged`, `${expenses.length}টি রেকর্ড লিপিবদ্ধ`)}
+                      {tr(`${expenses.length} Records Logged`, `${n(expenses.length)}টি রেকর্ড লিপিবদ্ধ`)}
                     </span>
                     <span className="font-sf-bold text-sm text-red-500">
                       {tr('Grocery & Shared Bills', 'বাজার ও সম্মিলিত বিল')}
@@ -2386,7 +2386,7 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex flex-col text-left">
                       <p className="font-sf-medium text-[11px] text-[#626262]">
-                        {new Date(scheduleDate).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                        {n(new Date(scheduleDate).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}
                       </p>
                       <h3 className="font-sf-bold text-base text-[#141414]">{tr('Todays grocery', 'আজকের বাজার')}</h3>
                     </div>
@@ -2485,12 +2485,12 @@ export default function App() {
                               </p>
                               <p className="font-sf-regular text-[9px] text-[#626262] mt-0.5">
                                 <span className="font-sf-bold text-black">{exp.paidBy}</span> •{' '}
-                                {exp.category} • {new Date(exp.date).toLocaleDateString()}
+                                {exp.category} • {n(new Date(exp.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB'))}
                               </p>
                             </div>
                           </div>
                           <p className="font-sf-bold text-sm text-[#141414]">
-                            ৳{Number(exp.amount).toFixed(2)}
+                            ৳{n(Number(exp.amount).toFixed(2))}
                           </p>
                         </div>
                       ))
@@ -2514,7 +2514,7 @@ export default function App() {
                       {tr('All accounts', 'সকল হিসাব')}
                     </h2>
                     <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
-                      {displayedAccounts.length} {tr('accounts', 'টি অ্যাকাউন্ট')}
+                      {n(displayedAccounts.length)} {tr('accounts', 'টি অ্যাকাউন্ট')}
                     </p>
                   </div>
                   {effectiveIsManager && (
@@ -2576,7 +2576,7 @@ export default function App() {
                       {tr('Total IN', 'মোট চালু (IN)')}
                     </span>
                     <span className="font-sf-bold text-3xl text-emerald-600 mt-0.5">
-                      {totalIn}
+                      {n(totalIn)}
                     </span>
                   </div>
                   <div className="bg-[#ebebeb] rounded-[20px] border border-[#d6d6d6] flex flex-col items-center justify-center">
@@ -2584,7 +2584,7 @@ export default function App() {
                       {tr('Total OUT', 'মোট বন্ধ (OUT)')}
                     </span>
                     <span className="font-sf-bold text-3xl text-red-600 mt-0.5">
-                      {totalOut}
+                      {n(totalOut)}
                     </span>
                   </div>
                 </div>
@@ -2745,7 +2745,7 @@ export default function App() {
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {tr(`${roommates.length} Total Flatmates Joined`, `মোট ${roommates.length} জন ফ্ল্যাটমেট যুক্ত`)}
+                      {tr(`${roommates.length} Total Flatmates Joined`, `মোট ${n(roommates.length)} জন ফ্ল্যাটমেট যুক্ত`)}
                     </span>
                     <span className="font-sf-bold text-sm text-red-500">
                       {effectiveIsManager ? tr('Manager Controls', 'ম্যানেজার কন্ট্রোল') : tr('Directory', 'তালিকা')}
@@ -2981,10 +2981,10 @@ export default function App() {
                               <p className="font-sf-regular text-[9px] text-[#626262]">{tr('By', 'দ্বারা:')} {log.person}</p>
                             </div>
                             <span className="font-sf-regular text-[9px] text-[#8e8e8e] shrink-0">
-                              {new Date(log.created_at).toLocaleTimeString([], {
+                              {n(new Date(log.created_at).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : [], {
                                 hour: '2-digit',
                                 minute: '2-digit',
-                              })}
+                              }))}
                             </span>
                           </div>
                         ))}

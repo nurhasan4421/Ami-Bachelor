@@ -66,7 +66,7 @@ export default function SuperAdminPage({
   onSelectHostelMonth,
   showToast
 }: SuperAdminPageProps) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [hostels, setHostels] = useState<SuperAdminHostel[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -327,7 +327,7 @@ export default function SuperAdminPage({
     if (!isoStr) return 'N/A';
     try {
       const d = new Date(isoStr);
-      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      return n(d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }));
     } catch {
       return isoStr;
     }
@@ -375,7 +375,7 @@ export default function SuperAdminPage({
               <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Hostels', 'মোট হোস্টেল')}</span>
               <Building2 size={16} className="text-slate-600" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{stats.total}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{n(stats.total)}</div>
           </div>
 
           <div className="rounded-[20px] bg-amber-50/60 border border-amber-200/80 p-4 shadow-xs">
@@ -383,7 +383,7 @@ export default function SuperAdminPage({
               <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Pending Review', 'অপেক্ষমাণ')}</span>
               <Clock size={16} className="text-amber-600 animate-bounce" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-amber-900">{stats.pending}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-amber-900">{n(stats.pending)}</div>
           </div>
 
           <div className="rounded-[20px] bg-emerald-50/60 border border-emerald-200/80 p-4 shadow-xs">
@@ -391,7 +391,7 @@ export default function SuperAdminPage({
               <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Active Hostels', 'সক্রিয় হোস্টেল')}</span>
               <ShieldCheck size={16} className="text-emerald-600" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-emerald-900">{stats.active}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-emerald-900">{n(stats.active)}</div>
           </div>
 
           <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">
@@ -399,7 +399,7 @@ export default function SuperAdminPage({
               <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Members', 'মোট সদস্য')}</span>
               <Users size={16} className="text-blue-600" />
             </div>
-            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{stats.totalUsers}</div>
+            <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{n(stats.totalUsers)}</div>
           </div>
         </div>
 
@@ -429,7 +429,7 @@ export default function SuperAdminPage({
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {st === 'all' ? tr('all', 'সব') : st === 'pending' ? tr('pending', 'অপেক্ষমাণ') : st === 'active' ? tr('active', 'সক্রিয়') : st === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')} {st === 'pending' && stats.pending > 0 && `(${stats.pending})`}
+                {st === 'all' ? tr('all', 'সব') : st === 'pending' ? tr('pending', 'অপেক্ষমাণ') : st === 'active' ? tr('active', 'সক্রিয়') : st === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')} {st === 'pending' && stats.pending > 0 && `(${n(stats.pending)})`}
               </button>
             ))}
           </div>
@@ -520,9 +520,9 @@ export default function SuperAdminPage({
                           <span>•</span>
                           <span>{tr('Created:', 'তৈরি:')} {formatDate(hostel.created_at)}</span>
                           <span>•</span>
-                          <span>{tr('Members:', 'সদস্য:')} <strong>{hostel.totalMembers}</strong></span>
+                          <span>{tr('Members:', 'সদস্য:')} <strong>{n(hostel.totalMembers)}</strong></span>
                           <span>•</span>
-                          <span>{tr('Months:', 'মাস:')} <strong>{hostel.totalMonths}</strong></span>
+                          <span>{tr('Months:', 'মাস:')} <strong>{n(hostel.totalMonths)}</strong></span>
                         </div>
 
                         {/* Payment details pill if present */}
@@ -678,7 +678,7 @@ export default function SuperAdminPage({
                         {/* Months Timeline */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                           <h4 className="font-sf-bold text-xs uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                            <Calendar size={14} className="text-red-500" /> {tr('Active & Past Months', 'চলমান ও পূর্বের মাসসমূহ')} ({hostel.months?.length || 0})
+                            <Calendar size={14} className="text-red-500" /> {tr('Active & Past Months', 'চলমান ও পূর্বের মাসসমূহ')} ({n(hostel.months?.length || 0)})
                           </h4>
                           {hostel.months && hostel.months.length > 0 ? (
                             <div className="flex flex-wrap gap-2">
@@ -708,7 +708,7 @@ export default function SuperAdminPage({
                         {/* Members Roster */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                           <h4 className="font-sf-bold text-xs uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                            <Users size={14} className="text-blue-500" /> {tr('Registered Flatmates', 'নিবন্ধিত ফ্ল্যাটমেটস')} ({hostel.members?.length || 0})
+                            <Users size={14} className="text-blue-500" /> {tr('Registered Flatmates', 'নিবন্ধিত ফ্ল্যাটমেটস')} ({n(hostel.members?.length || 0)})
                           </h4>
                           {hostel.members && hostel.members.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">

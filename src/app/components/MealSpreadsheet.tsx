@@ -26,7 +26,7 @@ export function MealSpreadsheet({
   isManager,
   onSaveMeals,
 }: Props) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [draftMeals, setDraftMeals] = useState<DailyMeal[]>(dailyMeals);
 
@@ -76,7 +76,7 @@ export function MealSpreadsheet({
           <div>
             <h2 className="font-sf-bold text-lg text-[#141414]">{tr('Daily Meal Sheet', 'দৈনিক মিল শিট')}</h2>
             <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-              {totalMeals} {tr('Total Meals', 'মোট মিল')} • ৳{costPerMeal.toFixed(2)} / {tr('Meal', 'মিল')}
+              {n(totalMeals)} {tr('Total Meals', 'মোট মিল')} • ৳{n(costPerMeal.toFixed(2))} / {tr('Meal', 'মিল')}
             </p>
           </div>
         </div>
@@ -151,11 +151,11 @@ export function MealSpreadsheet({
                     className="border-b border-[#d6d6d6]/60 hover:bg-black/5 transition-colors"
                   >
                     <td className="p-3 font-sf-medium text-[#141414] whitespace-nowrap sticky left-0 bg-[#e5e6e1]">
-                      {new Date(date).toLocaleDateString('en-GB', {
+                      {n(new Date(date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
                         day: '2-digit',
                         month: 'short',
                         weekday: 'short',
-                      })}
+                      }))}
                     </td>
                     {roommates.map((r) => {
                       const count = dayRecord?.meals[r] || 0;
@@ -177,14 +177,14 @@ export function MealSpreadsheet({
                                   : 'text-[#8e8e8e]'
                               }`}
                             >
-                              {count > 0 ? count : '-'}
+                              {count > 0 ? n(count) : '-'}
                             </span>
                           )}
                         </td>
                       );
                     })}
                     <td className="p-3 text-center font-sf-bold text-red-600">
-                      {dayTotal}
+                      {n(dayTotal)}
                     </td>
                   </tr>
                 );
@@ -198,11 +198,11 @@ export function MealSpreadsheet({
               </td>
               {roommates.map((r) => (
                 <td key={r} className="p-3 text-center text-[#141414] font-sf-bold text-sm">
-                  {totals[r] || 0}
+                  {n(totals[r] || 0)}
                 </td>
               ))}
               <td className="p-3 text-center text-red-600 text-sm font-sf-bold">
-                {Object.values(totals).reduce((a, b) => a + b, 0)}
+                {n(Object.values(totals).reduce((a, b) => a + b, 0))}
               </td>
             </tr>
           </tfoot>

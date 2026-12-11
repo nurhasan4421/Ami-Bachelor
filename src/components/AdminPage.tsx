@@ -85,7 +85,7 @@ export default function AdminPage({
   isSuperAdmin = false,
   onOpenSuperAdmin,
 }: AdminPageProps) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const todayStr = new Date().toISOString().split('T')[0];
 
   // Notice Bar State
@@ -146,9 +146,9 @@ export default function AdminPage({
     }
     if (onAddDailyMeal) {
       onAddDailyMeal(selectedDate, selectedMember, mealCount);
-      showToast?.(tr(`Logged ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${mealCount}টি মিল যোগ হয়েছে`), 'success');
+      showToast?.(tr(`Logged ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${n(mealCount)}টি মিল যোগ হয়েছে`), 'success');
     } else {
-      showToast?.(tr(`Saved ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${mealCount}টি মিল সংরক্ষিত হয়েছে`));
+      showToast?.(tr(`Saved ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${n(mealCount)}টি মিল সংরক্ষিত হয়েছে`));
     }
   };
 
@@ -180,7 +180,7 @@ export default function AdminPage({
     if (expenseCategory === 'Meal') {
       if (onAddDeposit) {
         await onAddDeposit(expensePayer, parseFloat(expenseAmount), selectedDate);
-        showToast?.(tr(`Meal deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${expenseAmount} মিল জমা হয়েছে`), 'success');
+        showToast?.(tr(`Meal deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${n(expenseAmount)} মিল জমা হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
@@ -195,7 +195,7 @@ export default function AdminPage({
           category: 'Account',
           date: selectedDate,
         });
-        showToast?.(tr(`Account deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${expenseAmount} অ্যাকাউন্ট জমা হয়েছে`), 'success');
+        showToast?.(tr(`Account deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${n(expenseAmount)} অ্যাকাউন্ট জমা হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
@@ -211,11 +211,11 @@ export default function AdminPage({
           category: 'Grocery',
           date: selectedDate,
         });
-        showToast?.(tr(`Grocery expense of ৳${expenseAmount} added`, `৳${expenseAmount} বাজার খরচ যোগ হয়েছে`), 'success');
+        showToast?.(tr(`Grocery expense of ৳${expenseAmount} added`, `৳${n(expenseAmount)} বাজার খরচ যোগ হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
-        showToast?.(tr(`Saved grocery expense of ৳${expenseAmount}`, `৳${expenseAmount} বাজার খরচ সংরক্ষিত হয়েছে`));
+        showToast?.(tr(`Saved grocery expense of ৳${expenseAmount}`, `৳${n(expenseAmount)} বাজার খরচ সংরক্ষিত হয়েছে`));
       }
     }
   };
@@ -261,7 +261,7 @@ export default function AdminPage({
       person: e.paidBy,
       category: e.category || 'Expense',
       date: e.date,
-      dateFormatted: new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+      dateFormatted: n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
       amount: Number(e.amount),
       isDeposit: false,
     })),
@@ -271,7 +271,7 @@ export default function AdminPage({
       person: d.person,
       category: 'Deposit',
       date: d.date,
-      dateFormatted: new Date(d.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+      dateFormatted: n(new Date(d.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
       amount: Number(d.amount),
       isDeposit: true,
     })),
@@ -343,7 +343,7 @@ export default function AdminPage({
               </div>
             </div>
             <div className="flex h-[42px] items-start font-sf-semibold text-[20px] text-[#8e8e8e] gap-1">
-              <span>{roommates.length}</span>
+              <span>{n(roommates.length)}</span>
               <Icon className="h-[24px] w-[26px]" name="149c5.svg" />
             </div>
           </div>
@@ -353,7 +353,7 @@ export default function AdminPage({
               {tr('TOTAL MEAL DEPOSITED', 'মোট মিল জমা')}
             </p>
             <p className="font-sf-regular text-[14px] text-[#8e8e8e]">
-              + {totalMealDeposited.toLocaleString()}
+              + {n(totalMealDeposited.toLocaleString())}
             </p>
           </div>
 
@@ -364,7 +364,7 @@ export default function AdminPage({
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
-                {groupFundBalance > 0 ? `+${groupFundBalance.toFixed(2)}` : groupFundBalance.toFixed(2)}
+                {groupFundBalance > 0 ? `+${n(groupFundBalance.toFixed(2))}` : n(groupFundBalance.toFixed(2))}
               </span>
             </span>
           </div>
@@ -496,7 +496,7 @@ export default function AdminPage({
                     <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Amount', 'টাকা')}</label>
                     <input
                       type="number"
-                      placeholder="500"
+                      placeholder={tr('500', '৫০০')}
                       value={expenseAmount}
                       onChange={(e) => setExpenseAmount(e.target.value)}
                       className="h-[38px] w-full rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] placeholder:text-[#8e8e8e] outline-none border border-transparent focus:border-red-500"
@@ -563,7 +563,7 @@ export default function AdminPage({
                         -
                       </button>
                       <div className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[14px] text-[#141414]">
-                        {mealCount}
+                        {n(mealCount)}
                       </div>
                       <button
                         type="button"
@@ -612,14 +612,14 @@ export default function AdminPage({
               <div className="flex items-end justify-between">
                 <div>
                   <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">{tr('RATE', 'মিল রেট')}</p>
-                  <p className="font-sf-bold text-[11px] text-[#141414]">{costPerMeal}</p>
+                  <p className="font-sf-bold text-[11px] text-[#141414]">{n(costPerMeal)}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-sf-regular text-[9px] text-[#626262]">
-                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{Number(totalMealCost).toLocaleString()}
+                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{n(Number(totalMealCost).toLocaleString())}
                   </p>
                   <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
-                    {totalMeals}
+                    {n(totalMeals)}
                   </p>
                 </div>
               </div>
@@ -663,7 +663,7 @@ export default function AdminPage({
               {/* Sub-header & list */}
               <div className="flex flex-col gap-1">
                 <div className="flex justify-end text-[10px] font-sf-bold text-[#141414]">
-                  <span>{tr('TOTAL', 'মোট')}&nbsp;&nbsp;{totalDepositRailSum.toLocaleString()}</span>
+                  <span>{tr('TOTAL', 'মোট')}&nbsp;&nbsp;{n(totalDepositRailSum.toLocaleString())}</span>
                 </div>
                 <div className="flex flex-col gap-[3px] text-[10px] font-sf-medium">
                   {memberDepositList.length > 0 ? (
@@ -673,7 +673,7 @@ export default function AdminPage({
                           {d.person}
                         </span>
                         <span className="font-sf-bold text-[10px] shrink-0">
-                          ৳ {Number(d.amount).toLocaleString()}
+                          ৳ {n(Number(d.amount).toLocaleString())}
                         </span>
                       </div>
                     ))
@@ -742,7 +742,7 @@ export default function AdminPage({
                     </p>
                   </div>
                   <span className="w-[74px] shrink-0 text-right font-sf-semibold text-[11px] text-black">
-                    ৳ {item.amount.toLocaleString()}
+                    ৳ {n(item.amount.toLocaleString())}
                   </span>
                 </div>
               ))}
@@ -753,7 +753,7 @@ export default function AdminPage({
             <div className="mt-auto flex justify-end items-center pt-2 font-sf-semibold text-[12px] border-t border-[#d6d6d6]/60">
               <div className="flex gap-[16px] pr-[6px]">
                 <span className="text-[#626262]">{tr('Total', 'মোট')}</span>
-                <span className="text-black font-sf-bold">৳ {displayedTotalSum.toLocaleString()}</span>
+                <span className="text-black font-sf-bold">৳ {n(displayedTotalSum.toLocaleString())}</span>
               </div>
             </div>
           </div>
@@ -774,12 +774,12 @@ export default function AdminPage({
             <InfoCard due title={tr('Due to Pay', 'বাকি পরিশোধ')} width="130px">
               <div className="ml-auto flex w-full flex-col items-end font-sf-medium">
                 <p className="font-sf-regular text-[8px] text-[#626262]">
-                  {tr('TOTAL', 'মোট')}&nbsp;&nbsp;৳ {totalFixedCosts.toLocaleString()}
+                  {tr('TOTAL', 'মোট')}&nbsp;&nbsp;৳ {n(totalFixedCosts.toLocaleString())}
                 </p>
                 <p className="font-sf-regular text-[8px] text-[#626262]">
-                  {tr('PAID', 'পরিশোধিত')}&nbsp;&nbsp;৳ {fixedExpensesPaid.toLocaleString()}
+                  {tr('PAID', 'পরিশোধিত')}&nbsp;&nbsp;৳ {n(fixedExpensesPaid.toLocaleString())}
                 </p>
-                <p className="mt-[4px] text-[20px] text-red-600 font-sf-bold">৳ {fixedDueToPay.toLocaleString()}</p>
+                <p className="mt-[4px] text-[20px] text-red-600 font-sf-bold">৳ {n(fixedDueToPay.toLocaleString())}</p>
               </div>
             </InfoCard>
 
@@ -787,17 +787,17 @@ export default function AdminPage({
               <div className="ml-auto flex w-full flex-col gap-[4px] font-sf-medium text-[10px]">
                 <p className="flex justify-between text-[#626262]">
                   <span>{tr('Collected', 'সংগৃহীত')}</span>
-                  <span className="font-sf-bold text-black">৳ {fixedCollected.toLocaleString()}</span>
+                  <span className="font-sf-bold text-black">৳ {n(fixedCollected.toLocaleString())}</span>
                 </p>
                 <p className="flex justify-between text-[#626262]">
                   <span>{tr('To be collected', 'বাকি সংগ্রহ')}</span>
                   <span>
-                    ৳ <b className="text-red-600">{fixedToBeCollected.toLocaleString()}</b>
+                    ৳ <b className="text-red-600">{n(fixedToBeCollected.toLocaleString())}</b>
                   </span>
                 </p>
                 <p className="flex justify-between border-t border-[#d6d6d6]/60 pt-1">
                   <span>{tr('Target', 'লক্ষ্যমাত্রা')}</span>
-                  <span className="font-sf-bold text-black">৳ {totalFixedCosts.toLocaleString()}</span>
+                  <span className="font-sf-bold text-black">৳ {n(totalFixedCosts.toLocaleString())}</span>
                 </p>
               </div>
             </InfoCard>
@@ -810,7 +810,7 @@ export default function AdminPage({
                 {fixedCosts.slice(0, 4).map((fc) => (
                   <p key={fc.id} className="flex justify-between">
                     <span>{fc.category}</span>
-                    <span className="font-sf-bold text-black">৳ {Number(fc.amount).toLocaleString()}</span>
+                    <span className="font-sf-bold text-black">৳ {n(Number(fc.amount).toLocaleString())}</span>
                   </p>
                 ))}
                 {fixedCosts.length === 0 && (
@@ -869,7 +869,7 @@ export default function AdminPage({
               <span className="font-sf-semibold text-[9px] text-[#626262]">
                 {tr('Total IN', 'মোট চালু (IN)')}
               </span>
-              <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{totalIn}</span>
+              <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{n(totalIn)}</span>
             </button>
             <button
               type="button"
@@ -881,7 +881,7 @@ export default function AdminPage({
               <span className="font-sf-semibold text-[9px] text-[#626262]">
                 {tr('Total OUT', 'মোট বন্ধ (OUT)')}
               </span>
-              <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{totalOut}</span>
+              <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{n(totalOut)}</span>
             </button>
           </div>
         </section>
@@ -1013,7 +1013,7 @@ export default function AdminPage({
                 {tr('Paid by', 'পরিশোধকারী:')} <b className="text-black">{selectedExpenseDetail.person}</b> • {selectedExpenseDetail.dateFormatted}
               </p>
               <p className="font-sf-bold text-2xl text-red-600 mt-3">
-                ৳ {selectedExpenseDetail.amount.toLocaleString()}
+                ৳ {n(selectedExpenseDetail.amount.toLocaleString())}
               </p>
             </div>
             <div className="flex gap-2 pt-2">
@@ -1081,7 +1081,7 @@ export default function AdminPage({
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-sf-bold text-xs text-[#141414]">{item.title}</p>
                     <p className="truncate text-[9px] text-[#626262]">
-                      <span className="font-sf-bold text-black">{item.person}</span> • {item.category} • ৳{item.amount.toLocaleString()}
+                      <span className="font-sf-bold text-black">{item.person}</span> • {item.category} • ৳{n(item.amount.toLocaleString())}
                     </p>
                   </div>
                   <button

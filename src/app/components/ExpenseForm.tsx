@@ -33,7 +33,7 @@ export function ExpenseForm({
   currentExpenses = [],
   fixedCategories = [],
 }: Props) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const categories = ['Account', 'Meal', 'Grocery'];
 
   const [description, setDescription] = useState('');
@@ -62,7 +62,7 @@ export function ExpenseForm({
 
       const isDeposit = category === 'Account' || category === 'Meal';
       const verb = isDeposit ? tr('deposited', 'জমা দিয়েছেন') : tr('expended', 'খরচ করেছেন');
-      const message = `৳${parsedAmount} ${verb} (${paidBy} • ${category})`;
+      const message = `৳${n(parsedAmount)} ${verb} (${paidBy} • ${category})`;
 
       const newFeedback: FeedbackCapsule = {
         id: Date.now(),
@@ -169,7 +169,7 @@ export function ExpenseForm({
                   type="number"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
+                  placeholder={tr('0.00', '০.০০')}
                   step="0.01"
                   className="w-full pl-8 pr-3 py-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-bold text-sm text-[#141414] outline-none focus:border-red-500 transition-all placeholder-[#8e8e8e]"
                   required
@@ -250,7 +250,7 @@ export function ExpenseForm({
                   <div>
                     <p className="font-sf-bold text-xs text-[#141414]">{ex.description}</p>
                     <p className="font-sf-regular text-[9px] text-[#626262]">
-                      ৳{ex.amount} • {ex.paidBy} • {ex.category}
+                      ৳{n(ex.amount)} • {ex.paidBy} • {ex.category}
                     </p>
                   </div>
                   <button

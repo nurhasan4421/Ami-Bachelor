@@ -57,7 +57,7 @@ export default function MemberPage({
   isSuperAdmin = false,
   onOpenSuperAdmin,
 }: MemberPageProps) {
-  const { tr } = useLanguage();
+  const { tr, n, lang } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -126,8 +126,8 @@ export default function MemberPage({
   const recentExpenses = groceryExpenses.map((e) => [
     e.description,
     e.paidBy,
-    new Date(e.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-    `৳ ${Number(e.amount).toLocaleString()}`,
+    n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
+    `৳ ${n(Number(e.amount).toLocaleString())}`,
   ]);
 
   const monthGroceryTotal = expensesList
@@ -150,8 +150,8 @@ export default function MemberPage({
       id: 'notif-current',
       title: 'Notice from Manager',
       message: broadcastNotice,
-      dateStr: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-      timeStr: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      dateStr: n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
+      timeStr: n(new Date().toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' })),
       sender: 'Manager',
       category: 'Announcement',
       unread: true,
@@ -194,15 +194,15 @@ export default function MemberPage({
             </div>
           </div>
           <div className="flex flex-col items-end gap-[5px]">
-            <p className="font-sf-regular text-[6px] text-[#8e8e8e] uppercase">TOTAL PAID</p>
-            <p className="font-sf-regular text-[14px] text-[#8e8e8e]">+ {totalPaid.toLocaleString()}</p>
+            <p className="font-sf-regular text-[6px] text-[#8e8e8e] uppercase">{tr('TOTAL PAID', 'মোট জমা')}</p>
+            <p className="font-sf-regular text-[14px] text-[#8e8e8e]">+ {n(totalPaid.toLocaleString())}</p>
           </div>
           <div className="flex items-center justify-between">
             <span className="font-sf-regular text-[14px] text-[#8e8e8e]">{tr('Balance', 'ব্যালেন্স')}</span>
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
-                {balance > 0 ? `+${balance.toFixed(2)}` : balance.toFixed(2)}
+                {balance > 0 ? `+${n(balance.toFixed(2))}` : n(balance.toFixed(2))}
               </span>
             </span>
           </div>
@@ -242,10 +242,10 @@ export default function MemberPage({
               </div>
               <div className="ml-auto flex flex-col items-end">
                 <p className="font-sf-regular text-[9px] text-[#626262]">
-                  {tr('PAID', 'জমা')} <span className="text-[7.5px] align-super">৳</span>{totalPaid}
+                  {tr('PAID', 'জমা')} <span className="text-[7.5px] align-super">৳</span>{n(totalPaid)}
                 </p>
                 <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
-                  <span className="text-[17px] font-sf-medium mr-0.5">৳</span>{Math.abs(balance).toFixed(0)}
+                  <span className="text-[17px] font-sf-medium mr-0.5">৳</span>{n(Math.abs(balance).toFixed(0))}
                 </p>
               </div>
             </article>
@@ -278,14 +278,14 @@ export default function MemberPage({
               <div className="flex items-end justify-between">
                 <div>
                   <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">{tr('RATE', 'মিল রেট')}</p>
-                  <p className="font-sf-bold text-[11px] text-[#141414]">{costPerMeal}</p>
+                  <p className="font-sf-bold text-[11px] text-[#141414]">{n(costPerMeal)}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-sf-regular text-[9px] text-[#626262]">
-                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{Number(myMealCost).toFixed(0)}
+                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{n(Number(myMealCost).toFixed(0))}
                   </p>
                   <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
-                    {myMeals}
+                    {n(myMeals)}
                   </p>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default function MemberPage({
             </div>
             <div className="mt-auto flex justify-end gap-[16px] pr-[6px] pt-2 font-sf-semibold text-[12px] border-t border-[#d6d6d6]/60">
               <span className="text-[#626262]">{tr('Month total', 'মাসের মোট')}</span>
-              <span className="text-black font-sf-bold">৳ {monthGroceryTotal.toLocaleString()}</span>
+              <span className="text-black font-sf-bold">৳ {n(monthGroceryTotal.toLocaleString())}</span>
             </div>
           </div>
         </section>
@@ -347,9 +347,9 @@ export default function MemberPage({
           <div className="card-rail flex gap-[8px] overflow-x-auto pb-1">
             <InfoCard due={isDue} title={isDue ? tr('Due', 'বাকি') : tr('Balance', 'ব্যালেন্স')} width="130px">
               <div className="ml-auto flex w-full flex-col items-end gap-[4px] font-sf-medium">
-                <p className="font-sf-regular text-[8px] text-[#626262]">{tr('PAID', 'জমা')} ৳ {totalPaid.toLocaleString()}</p>
+                <p className="font-sf-regular text-[8px] text-[#626262]">{tr('PAID', 'জমা')} ৳ {n(totalPaid.toLocaleString())}</p>
                 <p className={`text-[20px] font-sf-bold ${isDue ? 'text-red-600' : 'text-emerald-600'}`}>
-                  ৳ {Math.abs(balance).toLocaleString()}
+                  ৳ {n(Math.abs(balance).toLocaleString())}
                 </p>
               </div>
             </InfoCard>
@@ -363,7 +363,7 @@ export default function MemberPage({
                     <p key={fc.id} className="flex justify-between">
                       <span>{fc.category}</span>
                       <span className="font-sf-semibold text-black">
-                        ৳ {Math.round(Number(fc.amount || 0) / roommateCount).toLocaleString()}
+                        ৳ {n(Math.round(Number(fc.amount || 0) / roommateCount).toLocaleString())}
                       </span>
                     </p>
                   ))
@@ -423,7 +423,7 @@ export default function MemberPage({
               <span className="font-sf-semibold text-[9px] text-[#626262]">
                 {tr('Total IN', 'মোট চালু (IN)')}
               </span>
-              <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{totalIn}</span>
+              <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{n(totalIn)}</span>
             </button>
             <button
               type="button"
@@ -435,7 +435,7 @@ export default function MemberPage({
               <span className="font-sf-semibold text-[9px] text-[#626262]">
                 {tr('Total OUT', 'মোট বন্ধ (OUT)')}
               </span>
-              <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{totalOut}</span>
+              <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{n(totalOut)}</span>
             </button>
           </div>
         </section>

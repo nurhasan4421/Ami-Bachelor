@@ -57,7 +57,7 @@ export function RoommateManager({
   onRenamed,
   onUpdated,
 }: Props) {
-  const { tr } = useLanguage();
+  const { tr, n } = useLanguage();
   const [newName, setNewName] = useState('');
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [editingReqId, setEditingReqId] = useState<string | null>(null);
@@ -589,7 +589,7 @@ export function RoommateManager({
                       {tr('Joined Date', 'যোগদানের তারিখ')}
                     </p>
                     <p className="font-sf-medium text-xs text-[#141414] truncate">
-                      {r.joined_date || tr('Unknown', 'অজানা')}
+                      {r.joined_date ? n(r.joined_date) : tr('Unknown', 'অজানা')}
                     </p>
                   </div>
                   <div>
