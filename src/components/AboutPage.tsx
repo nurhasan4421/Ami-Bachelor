@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, Globe, Send, Shield, Sparkles, Heart, ExternalLink, HelpCircle, FileText } from 'lucide-react';
+import { useLanguage } from '../lib/i18n';
 
 interface AboutPageProps {
   onBack?: () => void;
 }
 
 export function AboutPage({ onBack }: AboutPageProps) {
+  const { tr, lang } = useLanguage();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
 
   const socials = [
@@ -62,30 +64,33 @@ export function AboutPage({ onBack }: AboutPageProps) {
 
         {/* App Name & Meta */}
         <h2 className="font-sf-bold text-xl text-[#141414] tracking-tight mb-1">
-          Ami Bachelor
+          {tr('Ami Bachelor', 'আমি ব্যাচেলর')}
         </h2>
 
         <div className="space-y-0.5 text-xs font-sf-medium text-[#626262] mb-3">
-          <p><strong className="text-[#141414]">Version:</strong> 1.0.0</p>
-          <p><strong className="text-[#141414]">Build:</strong> 2026.11.21 (Production)</p>
-          <p><strong className="text-[#141414]">Developer:</strong> @nurhasan4421</p>
+          <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> 1.0.0</p>
+          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> 2026.11.21 ({tr('Production', 'প্রোডাকশন')})</p>
+          <p><strong className="text-[#141414]">{tr('Developer:', 'ডেভেলপার:')}</strong> @nurhasan4421</p>
         </div>
 
         <p className="font-sf-regular text-xs text-[#8e8e8e] mb-4">
-          Ami Bachelor • Copyright © 2026
+          {tr('Ami Bachelor • Copyright © 2026', 'আমি ব্যাচেলর • কপিরাইট © ২০২৬')}
         </p>
 
         {/* Short Story / Why App Was Made */}
         <div className="p-3.5 rounded-[16px] bg-[#f8f8f6] border border-[#e5e6e1] text-left text-xs font-sf-regular text-[#444] leading-relaxed mb-5">
           <p>
-            Designed & built for bachelors, roommates, and mess members to make shared living effortless. Track daily meals, split grocery and bazar costs fairly, manage individual food deposits, and view automated monthly calculations with zero paper hassle.
+            {tr(
+              'Designed & built for bachelors, roommates, and mess members to make shared living effortless. Track daily meals, split grocery and bazar costs fairly, manage individual food deposits, and view automated monthly calculations with zero paper hassle.',
+              'ব্যাচেলর, রুমমেট ও মেস সদস্যদের যৌথ বসবাস সহজ করতে তৈরি। প্রতিদিনের মিল, বাজারের খরচ ভাগাভাগি, ব্যক্তিগত জমা এবং মাসের স্বয়ংক্রিয় হিসাব রাখুন কোনো কাগজ-কলমের ঝামেলা ছাড়াই।'
+            )}
           </p>
         </div>
 
         {/* Social Media Link Icons */}
         <div className="w-full pt-4 border-t border-[#e5e6e1]">
           <p className="font-sf-bold text-[10px] text-[#8e8e8e] uppercase tracking-wider mb-3">
-            Connect with Developer
+            {tr('Connect with Developer', 'ডেভেলপারের সাথে যোগাযোগ')}
           </p>
           <div className="flex items-center justify-center gap-3.5 sm:gap-4">
             {socials.map((s) => (
@@ -112,17 +117,23 @@ export function AboutPage({ onBack }: AboutPageProps) {
           className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <span className="font-sf-semibold text-xs sm:text-[13px] text-[#141414]">
-            Why Ami Bachelor?
+            {tr('Why Ami Bachelor?', 'কেন আমি ব্যাচেলর?')}
           </span>
           <ChevronRight size={16} className={`text-[#8e8e8e] transition-transform ${activeDialog === 'why' ? 'rotate-90' : ''}`} />
         </button>
         {activeDialog === 'why' && (
           <div className="p-4 bg-[#f8f8f6] text-xs font-sf-regular text-[#4a4a4a] leading-relaxed space-y-2 text-left">
             <p>
-              In traditional messes across Bangladesh, monthly calculations are maintained on handwritten paper notebooks (khata). When paper gets lost or numbers don't add up, conflicts arise among roommates.
+              {tr(
+                "In traditional messes across Bangladesh, monthly calculations are maintained on handwritten paper notebooks (khata). When paper gets lost or numbers don't add up, conflicts arise among roommates.",
+                'বাংলাদেশের সাধারণ মেসগুলোতে মাসিক হিসাব হাতে লেখা খাতায় রাখা হয়। খাতা হারিয়ে গেলে বা হিসাবে গড়মিল হলে রুমমেটদের মধ্যে ভুল বোঝাবুঝি তৈরি হয়।'
+              )}
             </p>
             <p>
-              Ami Bachelor automates everything with live cloud sync: meal rates are dynamically calculated, bazar expenses are verified, and individual balances (credit/due) are generated transparently.
+              {tr(
+                'Ami Bachelor automates everything with live cloud sync: meal rates are dynamically calculated, bazar expenses are verified, and individual balances (credit/due) are generated transparently.',
+                'আমি ব্যাচেলর লাইভ ক্লাউড সিঙ্কের মাধ্যমে সবকিছু স্বয়ংক্রিয়ভাবে করে: মিল রেট নিজেই হিসাব হয়, বাজারের খরচ যাচাই থাকে এবং সবার জমা বা বাকি স্বচ্ছভাবে দেখা যায়।'
+              )}
             </p>
           </div>
         )}
@@ -133,17 +144,29 @@ export function AboutPage({ onBack }: AboutPageProps) {
           className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <span className="font-sf-semibold text-xs sm:text-[13px] text-[#141414]">
-            Core Platform Features
+            {tr('Core Platform Features', 'মূল ফিচারসমূহ')}
           </span>
           <ChevronRight size={16} className={`text-[#8e8e8e] transition-transform ${activeDialog === 'features' ? 'rotate-90' : ''}`} />
         </button>
         {activeDialog === 'features' && (
           <div className="p-4 bg-[#f8f8f6] text-xs font-sf-regular text-[#4a4a4a] leading-relaxed space-y-1.5 text-left">
-            <p>• <strong>Daily Bazar Checklist:</strong> Check off grocery items in real-time with purchase costs.</p>
-            <p>• <strong>Meal Spreadsheet:</strong> Breakfast, Lunch, and Dinner tracker with auto sums.</p>
-            <p>• <strong>Individual Accounts:</strong> One-click money receipt slips and due/credit statements.</p>
-            <p>• <strong>ManagerBro Bot:</strong> Add meals and expenses straight from Telegram.</p>
-            <p>• <strong>Offline PWA Support:</strong> Works full-screen on iPhone and Android with zero browser bars.</p>
+            {lang === 'bn' ? (
+              <>
+                <p>• <strong>দৈনিক বাজার তালিকা:</strong> খরচসহ রিয়েল-টাইম বাজার চেকলিস্ট।</p>
+                <p>• <strong>মিল স্প্রেডশিট:</strong> সবার প্রতিদিনের মিল ও স্বয়ংক্রিয় মোট হিসাব।</p>
+                <p>• <strong>ব্যক্তিগত হিসাব:</strong> এক ক্লিকেই রসিদ ও বাকি/জমার বিবরণী।</p>
+                <p>• <strong>ManagerBro বট:</strong> সরাসরি টেলিগ্রাম থেকেই মিল ও খরচ যোগ করুন।</p>
+                <p>• <strong>অফলাইন PWA সাপোর্ট:</strong> ব্রাউজার বার ছাড়াই অ্যাপের মতো ব্যবহার।</p>
+              </>
+            ) : (
+              <>
+                <p>• <strong>Daily Bazar Checklist:</strong> Check off grocery items in real-time with purchase costs.</p>
+                <p>• <strong>Meal Spreadsheet:</strong> Breakfast, Lunch, and Dinner tracker with auto sums.</p>
+                <p>• <strong>Individual Accounts:</strong> One-click money receipt slips and due/credit statements.</p>
+                <p>• <strong>ManagerBro Bot:</strong> Add meals and expenses straight from Telegram.</p>
+                <p>• <strong>Offline PWA Support:</strong> Works full-screen on iPhone and Android with zero browser bars.</p>
+              </>
+            )}
           </div>
         )}
 
@@ -153,17 +176,23 @@ export function AboutPage({ onBack }: AboutPageProps) {
           className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <span className="font-sf-semibold text-xs sm:text-[13px] text-[#141414]">
-            Privacy & Security
+            {tr('Privacy & Security', 'গোপনীয়তা ও নিরাপত্তা')}
           </span>
           <ChevronRight size={16} className={`text-[#8e8e8e] transition-transform ${activeDialog === 'privacy' ? 'rotate-90' : ''}`} />
         </button>
         {activeDialog === 'privacy' && (
           <div className="p-4 bg-[#f8f8f6] text-xs font-sf-regular text-[#4a4a4a] leading-relaxed space-y-2 text-left">
             <p>
-              Your hostel data is protected by Supabase Row-Level Security (RLS). Only approved members of your hostel can view your mess records.
+              {tr(
+                'Your hostel data is protected by Supabase Row-Level Security (RLS). Only approved members of your hostel can view your mess records.',
+                'আপনার হোস্টেলের ডেটা সুপাবেজ Row-Level Security (RLS) দ্বারা সুরক্ষিত। শুধুমাত্র অনুমোদিত সদস্যরাই আপনার মেসের হিসাব দেখতে পারবেন।'
+              )}
             </p>
             <p>
-              We do not track personal cookies, sell user metrics, or inject ads.
+              {tr(
+                'We do not track personal cookies, sell user metrics, or inject ads.',
+                'আমরা কোনো ব্যক্তিগত কুকি ট্র্যাক করি না, তথ্য বিক্রি করি না বা বিজ্ঞাপন দেখাই না।'
+              )}
             </p>
             <p>
               <a
@@ -172,7 +201,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-red-600 font-sf-bold hover:underline"
               >
-                Read Full Privacy Policy <ExternalLink size={12} />
+                {tr('Read Full Privacy Policy', 'সম্পূর্ণ প্রাইভেসি পলিসি পড়ুন')} <ExternalLink size={12} />
               </a>
             </p>
           </div>
@@ -184,14 +213,18 @@ export function AboutPage({ onBack }: AboutPageProps) {
           className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <span className="font-sf-semibold text-xs sm:text-[13px] text-[#141414]">
-            Community Standards & Support
+            {tr('Community Standards & Support', 'নীতিমালা ও সহায়তা')}
           </span>
           <ChevronRight size={16} className={`text-[#8e8e8e] transition-transform ${activeDialog === 'standards' ? 'rotate-90' : ''}`} />
         </button>
         {activeDialog === 'standards' && (
           <div className="p-4 bg-[#f8f8f6] text-xs font-sf-regular text-[#4a4a4a] leading-relaxed space-y-2 text-left">
             <p>
-              Managers are responsible for fair calculation rules and timely entries. If you encounter any bugs, feature requests, or need custom deployment, reach out directly on Telegram to <strong>@nurhasan4421</strong>.
+              {lang === 'bn' ? (
+                <>সঠিক হিসাব ও সময়মতো এন্ট্রির জন্য ম্যানেজার দায়িত্বশীল থাকবেন। কোনো বাগ, পরামর্শ বা সহায়তার প্রয়োজনে টেলিগ্রামে <strong>@nurhasan4421</strong>-এ যোগাযোগ করুন।</>
+              ) : (
+                <>Managers are responsible for fair calculation rules and timely entries. If you encounter any bugs, feature requests, or need custom deployment, reach out directly on Telegram to <strong>@nurhasan4421</strong>.</>
+              )}
             </p>
           </div>
         )}
@@ -199,7 +232,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
 
       {/* Footer Note */}
       <div className="text-center py-2 text-[11px] font-sf-medium text-[#8e8e8e]">
-        Made with ❤️ for Bangladeshi Bachelors
+        {tr('Made with ❤️ for Bangladeshi Bachelors', 'বাংলাদেশি ব্যাচেলরদের জন্য ❤️ দিয়ে তৈরি')}
       </div>
     </div>
   );

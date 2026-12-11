@@ -20,6 +20,7 @@ import {
   Eye,
   TrendingUp,
 } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 
 interface AdminPageProps {
   onNavigate: (view: DashboardView) => void;
@@ -84,6 +85,7 @@ export default function AdminPage({
   isSuperAdmin = false,
   onOpenSuperAdmin,
 }: AdminPageProps) {
+  const { tr } = useLanguage();
   const todayStr = new Date().toISOString().split('T')[0];
 
   // Notice Bar State
@@ -139,14 +141,14 @@ export default function AdminPage({
   // Handle Save Meal
   const handleSaveMeal = () => {
     if (!selectedMember) {
-      showToast?.('Please select a member', 'error');
+      showToast?.(tr('Please select a member', 'অনুগ্রহ করে একজন সদস্য নির্বাচন করুন'), 'error');
       return;
     }
     if (onAddDailyMeal) {
       onAddDailyMeal(selectedDate, selectedMember, mealCount);
-      showToast?.(`Logged ${mealCount} meal(s) for ${selectedMember}`, 'success');
+      showToast?.(tr(`Logged ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${mealCount}টি মিল যোগ হয়েছে`), 'success');
     } else {
-      showToast?.(`Saved ${mealCount} meal(s) for ${selectedMember}`);
+      showToast?.(tr(`Saved ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${mealCount}টি মিল সংরক্ষিত হয়েছে`));
     }
   };
 
@@ -156,33 +158,33 @@ export default function AdminPage({
   // - 'Grocery': individual random expense or meal group fund expense
   const handleSaveTransaction = async () => {
     if (!expenseAmount || Number(expenseAmount) <= 0) {
-      showToast?.('Please enter a valid amount', 'error');
+      showToast?.(tr('Please enter a valid amount', 'সঠিক টাকার পরিমাণ লিখুন'), 'error');
       return;
     }
 
     if (!expensePayer) {
-      showToast?.('Please select who paid', 'error');
+      showToast?.(tr('Please select who paid', 'কে পরিশোধ করেছেন তা নির্বাচন করুন'), 'error');
       return;
     }
 
     if (expenseCategory === 'Meal' && expensePayer === 'Meal') {
-      showToast?.('Meal fund cannot deposit to Meal fund. Select a member.', 'error');
+      showToast?.(tr('Meal fund cannot deposit to Meal fund. Select a member.', 'মিল ফান্ড থেকে মিল ফান্ডে জমা দেওয়া যাবে না। একজন সদস্য নির্বাচন করুন।'), 'error');
       return;
     }
 
     if (expenseCategory === 'Account' && expensePayer === 'Meal') {
-      showToast?.('Select a member for Account deposit', 'error');
+      showToast?.(tr('Select a member for Account deposit', 'অ্যাকাউন্ট জমার জন্য একজন সদস্য নির্বাচন করুন'), 'error');
       return;
     }
 
     if (expenseCategory === 'Meal') {
       if (onAddDeposit) {
         await onAddDeposit(expensePayer, parseFloat(expenseAmount), selectedDate);
-        showToast?.(`Meal deposit of ৳${expenseAmount} added for ${expensePayer}`, 'success');
+        showToast?.(tr(`Meal deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${expenseAmount} মিল জমা হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
-        showToast?.(`Saved meal deposit for ${expensePayer}`);
+        showToast?.(tr(`Saved meal deposit for ${expensePayer}`, `${expensePayer}-এর মিল জমা সংরক্ষিত হয়েছে`));
       }
     } else if (expenseCategory === 'Account') {
       if (onAddExpense) {
@@ -193,11 +195,11 @@ export default function AdminPage({
           category: 'Account',
           date: selectedDate,
         });
-        showToast?.(`Account deposit of ৳${expenseAmount} added for ${expensePayer}`, 'success');
+        showToast?.(tr(`Account deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${expenseAmount} অ্যাকাউন্ট জমা হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
-        showToast?.(`Saved account deposit for ${expensePayer}`);
+        showToast?.(tr(`Saved account deposit for ${expensePayer}`, `${expensePayer}-এর অ্যাকাউন্ট জমা সংরক্ষিত হয়েছে`));
       }
     } else {
       // Grocery category
@@ -209,11 +211,11 @@ export default function AdminPage({
           category: 'Grocery',
           date: selectedDate,
         });
-        showToast?.(`Grocery expense of ৳${expenseAmount} added`, 'success');
+        showToast?.(tr(`Grocery expense of ৳${expenseAmount} added`, `৳${expenseAmount} বাজার খরচ যোগ হয়েছে`), 'success');
         setExpenseAmount('');
         setExpenseDesc('');
       } else {
-        showToast?.(`Saved grocery expense of ৳${expenseAmount}`);
+        showToast?.(tr(`Saved grocery expense of ৳${expenseAmount}`, `৳${expenseAmount} বাজার খরচ সংরক্ষিত হয়েছে`));
       }
     }
   };
@@ -225,7 +227,7 @@ export default function AdminPage({
     if (onSendNotice) {
       onSendNotice(trimmed);
     } else {
-      showToast?.(`Notification sent to flatmates: "${trimmed}"`);
+      showToast?.(tr(`Notification sent to flatmates: "${trimmed}"`, `ফ্ল্যাটমেটদের কাছে নোটিশ পাঠানো হয়েছে: "${trimmed}"`));
     }
     setSentNotice(true);
     setTimeout(() => {
@@ -334,7 +336,7 @@ export default function AdminPage({
                     <span className="text-[10px] font-mono lowercase text-[#8e8e8e]">@{registeredUsername}</span>
                   )}
                   <span className="text-[9px] bg-red-600/80 px-1.5 py-0.5 rounded-full font-sf-bold text-white">
-                    Manager
+                    {tr('Manager', 'ম্যানেজার')}
                   </span>
                 </p>
                 <p className="text-[20px] leading-normal">{hostelName}</p>
@@ -348,7 +350,7 @@ export default function AdminPage({
 
           <div className="flex flex-col gap-[5px] text-right">
             <p className="font-sf-regular text-[6px] text-[#8e8e8e] uppercase">
-              TOTAL MEAL DEPOSITED
+              {tr('TOTAL MEAL DEPOSITED', 'মোট মিল জমা')}
             </p>
             <p className="font-sf-regular text-[14px] text-[#8e8e8e]">
               + {totalMealDeposited.toLocaleString()}
@@ -357,7 +359,7 @@ export default function AdminPage({
 
           <div className="flex items-center justify-between">
             <span className="font-sf-regular text-[14px] text-[#8e8e8e]">
-              Meal Balance
+              {tr('Meal Balance', 'মিল ব্যালেন্স')}
             </span>
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
@@ -370,7 +372,7 @@ export default function AdminPage({
 
         {/* Recent Expenses Section */}
         <section className="flex flex-col gap-2.5">
-          <SectionTitle>Recent Expenses</SectionTitle>
+          <SectionTitle>{tr('Recent Expenses', 'সাম্প্রতিক খরচ')}</SectionTitle>
 
           <div className="rounded-[20px] bg-[#e5e6e1] p-[16px] shadow-sm flex flex-col gap-[16px]">
             {/* Top controls: Deposit / Expense [+] | Meal Log [+] | ✏ | 📅 */}
@@ -384,7 +386,7 @@ export default function AdminPage({
                     : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
                 }`}
               >
-                <span>Deposit / Expense</span>
+                <span>{tr('Deposit / Expense', 'জমা / খরচ')}</span>
                 <span
                   className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
                     activeLogTab === 'expense' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
@@ -403,7 +405,7 @@ export default function AdminPage({
                     : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
                 }`}
               >
-                <span>Meal Log</span>
+                <span>{tr('Meal Log', 'মিল এন্ট্রি')}</span>
                 <span
                   className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
                     activeLogTab === 'meal' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
@@ -416,14 +418,14 @@ export default function AdminPage({
               <button
                 type="button"
                 onClick={() => setIsDeleteModalOpen(true)}
-                title="Delete Logged Entries"
+                title={tr('Delete Logged Entries', 'লিপিবদ্ধ এন্ট্রি মুছুন')}
                 className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors"
               >
                 <Edit2 size={13} />
               </button>
 
               <div
-                title={`Date: ${selectedDate}`}
+                title={`${tr('Date:', 'তারিখ:')} ${selectedDate}`}
                 className="relative flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 <CalendarIcon size={14} />
@@ -445,16 +447,16 @@ export default function AdminPage({
                 <div className="grid grid-cols-2 gap-x-[12px] gap-y-[12px]">
                   {/* Category: exactly 3 items: Account, Meal, Grocery */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Category</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Category', 'খাত')}</label>
                     <div className="relative">
                       <select
                         value={expenseCategory}
                         onChange={(e) => setExpenseCategory(e.target.value as any)}
                         className="h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 cursor-pointer font-sf-bold text-red-600"
                       >
-                        <option value="Account" className="text-black font-sf-medium">Account (Fixed Cost)</option>
-                        <option value="Meal" className="text-black font-sf-medium">Meal [ personal ]</option>
-                        <option value="Grocery" className="text-black font-sf-medium">Grocery</option>
+                        <option value="Account" className="text-black font-sf-medium">{tr('Account (Fixed Cost)', 'অ্যাকাউন্ট (ফিক্সড খরচ)')}</option>
+                        <option value="Meal" className="text-black font-sf-medium">{tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]')}</option>
+                        <option value="Grocery" className="text-black font-sf-medium">{tr('Grocery', 'বাজার')}</option>
                       </select>
                       <ChevronDown
                         size={14}
@@ -465,7 +467,7 @@ export default function AdminPage({
 
                   {/* Paid By */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Paid By</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Paid By', 'পরিশোধকারী')}</label>
                     <div className="relative">
                       <select
                         value={expensePayer}
@@ -479,7 +481,7 @@ export default function AdminPage({
                         ))}
                         {/* Only category 'Grocery' allows 'Meal' (fund) as paid by */}
                         {expenseCategory === 'Grocery' && (
-                          <option value="Meal">Meal (Group Fund)</option>
+                          <option value="Meal">{tr('Meal (Group Fund)', 'মিল (গ্রুপ ফান্ড)')}</option>
                         )}
                       </select>
                       <ChevronDown
@@ -491,7 +493,7 @@ export default function AdminPage({
 
                   {/* Amount */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Amount</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Amount', 'টাকা')}</label>
                     <input
                       type="number"
                       placeholder="500"
@@ -503,10 +505,10 @@ export default function AdminPage({
 
                   {/* Description */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Description</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Description', 'বিবরণ')}</label>
                     <input
                       type="text"
-                      placeholder="Potato, tomato,rice"
+                      placeholder={tr('Potato, tomato, rice', 'আলু, টমেটো, চাল')}
                       value={expenseDesc}
                       onChange={(e) => setExpenseDesc(e.target.value)}
                       className="h-[38px] w-full rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] placeholder:text-[#8e8e8e] outline-none border border-transparent focus:border-red-500"
@@ -519,7 +521,7 @@ export default function AdminPage({
                   onClick={handleSaveTransaction}
                   className="h-[40px] w-full rounded-[10px] bg-[#ff0000] font-sf-semibold text-[14px] text-white hover:bg-red-700 active:scale-[0.99] transition-all shadow-md shadow-red-600/20"
                 >
-                  Save
+                  {tr('Save', 'সংরক্ষণ করুন')}
                 </button>
               </div>
             ) : (
@@ -528,14 +530,14 @@ export default function AdminPage({
                 <div className="grid grid-cols-2 gap-[12px] items-end">
                   {/* Member */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Member</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Member', 'সদস্য')}</label>
                     <div className="relative">
                       <select
                         value={selectedMember}
                         onChange={(e) => setSelectedMember(e.target.value)}
                         className="h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 cursor-pointer"
                       >
-                        <option value="" disabled>Select Member...</option>
+                        <option value="" disabled>{tr('Select Member...', 'সদস্য নির্বাচন করুন...')}</option>
                         {roommates.map((r) => (
                           <option key={r} value={r}>
                             {r}
@@ -551,7 +553,7 @@ export default function AdminPage({
 
                   {/* Meal Count */}
                   <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">Meal Count</label>
+                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Meal Count', 'মিল সংখ্যা')}</label>
                     <div className="grid grid-cols-[38px_1fr_38px] gap-[8px]">
                       <button
                         type="button"
@@ -579,7 +581,7 @@ export default function AdminPage({
                   onClick={handleSaveMeal}
                   className="h-[40px] w-full rounded-[10px] bg-[#ff0000] font-sf-semibold text-[14px] text-white hover:bg-red-700 active:scale-[0.99] transition-all shadow-md shadow-red-600/20"
                 >
-                  Save
+                  {tr('Save', 'সংরক্ষণ করুন')}
                 </button>
               </div>
             )}
@@ -589,7 +591,7 @@ export default function AdminPage({
         {/* Meal Cards Rail (Figma Frame 141-3406) */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Meal</SectionTitle>
+            <SectionTitle>{tr('Meal', 'মিল')}</SectionTitle>
           </div>
           <div className="card-rail flex gap-[8px] overflow-x-auto pb-1">
             {/* Card 1: Count & Cost */}
@@ -605,16 +607,16 @@ export default function AdminPage({
                     ৳
                   </span>
                 </div>
-                <span className="font-sf-medium text-[13px] text-[#141414]">Count &amp; Cost</span>
+                <span className="font-sf-medium text-[13px] text-[#141414]">{tr('Count & Cost', 'মিল ও খরচ')}</span>
               </div>
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">RATE</p>
+                  <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">{tr('RATE', 'মিল রেট')}</p>
                   <p className="font-sf-bold text-[11px] text-[#141414]">{costPerMeal}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-sf-regular text-[9px] text-[#626262]">
-                    BILL <span className="text-[7.5px] align-super">৳</span>{Number(totalMealCost).toLocaleString()}
+                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{Number(totalMealCost).toLocaleString()}
                   </p>
                   <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
                     {totalMeals}
@@ -654,14 +656,14 @@ export default function AdminPage({
                       <rect x="7" y="14" width="3.5" height="2.2" rx="0.8" fill="white" />
                     </svg>
                   </div>
-                  <span className="font-sf-medium text-[13px] text-[#141414] whitespace-nowrap">Members Deposit</span>
+                  <span className="font-sf-medium text-[13px] text-[#141414] whitespace-nowrap">{tr('Members Deposit', 'সদস্যদের জমা')}</span>
                 </div>
               </div>
 
               {/* Sub-header & list */}
               <div className="flex flex-col gap-1">
                 <div className="flex justify-end text-[10px] font-sf-bold text-[#141414]">
-                  <span>TOTAL&nbsp;&nbsp;{totalDepositRailSum.toLocaleString()}</span>
+                  <span>{tr('TOTAL', 'মোট')}&nbsp;&nbsp;{totalDepositRailSum.toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col gap-[3px] text-[10px] font-sf-medium">
                   {memberDepositList.length > 0 ? (
@@ -676,7 +678,7 @@ export default function AdminPage({
                       </div>
                     ))
                   ) : (
-                    <span className="text-[#8e8e8e] text-[9px] py-1 text-center">No deposits yet</span>
+                    <span className="text-[#8e8e8e] text-[9px] py-1 text-center">{tr('No deposits yet', 'এখনো কোনো জমা নেই')}</span>
                   )}
                 </div>
               </div>
@@ -687,7 +689,7 @@ export default function AdminPage({
         {/* Expense History */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Expense History</SectionTitle>
+            <SectionTitle>{tr('Expense History', 'খরচের ইতিহাস')}</SectionTitle>
             <div className="flex items-center gap-[6px]">
               <button
                 type="button"
@@ -698,7 +700,7 @@ export default function AdminPage({
                     : 'bg-white text-[#626262] border border-[#d6d6d6] hover:bg-slate-50'
                 }`}
               >
-                All
+                {tr('All', 'সব')}
               </button>
               <button
                 type="button"
@@ -709,7 +711,7 @@ export default function AdminPage({
                     : 'bg-white text-[#626262] border border-[#d6d6d6] hover:bg-slate-50'
                 }`}
               >
-                Deposits
+                {tr('Deposits', 'জমা')}
               </button>
               <button
                 type="button"
@@ -720,7 +722,7 @@ export default function AdminPage({
                     : 'bg-white text-[#626262] border border-[#d6d6d6] hover:bg-slate-50'
                 }`}
               >
-                Grocery
+                {tr('Grocery', 'বাজার')}
               </button>
             </div>
           </div>
@@ -734,9 +736,9 @@ export default function AdminPage({
                   key={item.id + item.title}
                 >
                   <div className="min-w-0 font-sf-semibold">
-                    <p className="truncate text-[11px] text-[#141414]">{item.title}</p>
+                    <p className="truncate text-[11px] text-[#141414]">{item.title === 'Food Fund Deposit' ? tr('Food Fund Deposit', 'মিল ফান্ড জমা') : item.title}</p>
                     <p className="truncate text-[8px] text-[#6d6d6d]">
-                      <span className="text-black font-sf-bold">{item.person}</span> • {item.category} • {item.dateFormatted}
+                      <span className="text-black font-sf-bold">{item.person}</span> • {item.category === 'Grocery' ? tr('Grocery', 'বাজার') : item.category === 'Deposit' ? tr('Deposit', 'জমা') : item.category === 'Account' ? tr('Account', 'অ্যাকাউন্ট') : item.category === 'Meal' ? tr('Meal', 'মিল') : item.category} • {item.dateFormatted}
                     </p>
                   </div>
                   <span className="w-[74px] shrink-0 text-right font-sf-semibold text-[11px] text-black">
@@ -745,12 +747,12 @@ export default function AdminPage({
                 </div>
               ))}
               {displayedExpenses.length === 0 && (
-                <p className="py-6 text-center text-xs text-[#8e8e8e]">No records found for this filter.</p>
+                <p className="py-6 text-center text-xs text-[#8e8e8e]">{tr('No records found for this filter.', 'এই ফিল্টারে কোনো তথ্য পাওয়া যায়নি।')}</p>
               )}
             </div>
             <div className="mt-auto flex justify-end items-center pt-2 font-sf-semibold text-[12px] border-t border-[#d6d6d6]/60">
               <div className="flex gap-[16px] pr-[6px]">
-                <span className="text-[#626262]">Total</span>
+                <span className="text-[#626262]">{tr('Total', 'মোট')}</span>
                 <span className="text-black font-sf-bold">৳ {displayedTotalSum.toLocaleString()}</span>
               </div>
             </div>
@@ -760,47 +762,47 @@ export default function AdminPage({
         {/* Rent & Utilities */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Rent &amp; Utilities</SectionTitle>
+            <SectionTitle>{tr('Rent & Utilities', 'বাসা ভাড়া ও বিল')}</SectionTitle>
             <button
               onClick={() => onNavigate('fixed-costs')}
               className="text-[10px] font-sf-semibold text-red-600 hover:underline"
             >
-              Configure
+              {tr('Configure', 'পরিবর্তন করুন')}
             </button>
           </div>
           <div className="card-rail flex gap-[8px] overflow-x-auto pb-1">
-            <InfoCard due title="Due to Pay" width="130px">
+            <InfoCard due title={tr('Due to Pay', 'বাকি পরিশোধ')} width="130px">
               <div className="ml-auto flex w-full flex-col items-end font-sf-medium">
                 <p className="font-sf-regular text-[8px] text-[#626262]">
-                  TOTAL&nbsp;&nbsp;৳ {totalFixedCosts.toLocaleString()}
+                  {tr('TOTAL', 'মোট')}&nbsp;&nbsp;৳ {totalFixedCosts.toLocaleString()}
                 </p>
                 <p className="font-sf-regular text-[8px] text-[#626262]">
-                  PAID&nbsp;&nbsp;৳ {fixedExpensesPaid.toLocaleString()}
+                  {tr('PAID', 'পরিশোধিত')}&nbsp;&nbsp;৳ {fixedExpensesPaid.toLocaleString()}
                 </p>
                 <p className="mt-[4px] text-[20px] text-red-600 font-sf-bold">৳ {fixedDueToPay.toLocaleString()}</p>
               </div>
             </InfoCard>
 
-            <InfoCard title="Fund Collection" width="180px">
+            <InfoCard title={tr('Fund Collection', 'টাকা সংগ্রহ')} width="180px">
               <div className="ml-auto flex w-full flex-col gap-[4px] font-sf-medium text-[10px]">
                 <p className="flex justify-between text-[#626262]">
-                  <span>Collected</span>
+                  <span>{tr('Collected', 'সংগৃহীত')}</span>
                   <span className="font-sf-bold text-black">৳ {fixedCollected.toLocaleString()}</span>
                 </p>
                 <p className="flex justify-between text-[#626262]">
-                  <span>To be collected</span>
+                  <span>{tr('To be collected', 'বাকি সংগ্রহ')}</span>
                   <span>
                     ৳ <b className="text-red-600">{fixedToBeCollected.toLocaleString()}</b>
                   </span>
                 </p>
                 <p className="flex justify-between border-t border-[#d6d6d6]/60 pt-1">
-                  <span>Target</span>
+                  <span>{tr('Target', 'লক্ষ্যমাত্রা')}</span>
                   <span className="font-sf-bold text-black">৳ {totalFixedCosts.toLocaleString()}</span>
                 </p>
               </div>
             </InfoCard>
 
-            <InfoCard title="Fixed Costs" width="233px">
+            <InfoCard title={tr('Fixed Costs', 'ফিক্সড খরচ')} width="233px">
               <div
                 onClick={() => onNavigate('fixed-costs')}
                 className="ml-auto flex w-full flex-col gap-[4px] font-sf-medium text-[10px] text-[#626262] cursor-pointer"
@@ -812,7 +814,7 @@ export default function AdminPage({
                   </p>
                 ))}
                 {fixedCosts.length === 0 && (
-                  <p className="text-center py-2 text-[#8e8e8e]">Click to add fixed costs</p>
+                  <p className="text-center py-2 text-[#8e8e8e]">{tr('Click to add fixed costs', 'ফিক্সড খরচ যোগ করতে ক্লিক করুন')}</p>
                 )}
               </div>
             </InfoCard>
@@ -822,7 +824,7 @@ export default function AdminPage({
         {/* Member Availability */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Member Availability</SectionTitle>
+            <SectionTitle>{tr('Member Availability', 'সদস্যদের মিল অবস্থা')}</SectionTitle>
             <div className="flex items-center gap-[6px]">
               <button
                 type="button"
@@ -833,7 +835,7 @@ export default function AdminPage({
                     : 'bg-white text-[#141414] hover:bg-slate-50'
                 }`}
               >
-                I'm IN
+                {tr("I'm IN", "আমি আছি (IN)")}
               </button>
               <button
                 type="button"
@@ -844,13 +846,13 @@ export default function AdminPage({
                     : 'bg-white text-[#141414] hover:bg-slate-50'
                 }`}
               >
-                I'm OUT
+                {tr("I'm OUT", "বন্ধ (OUT)")}
               </button>
               <button
                 type="button"
                 onClick={() => setShowAvailabilityModal(true)}
                 className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors cursor-pointer"
-                title="View All Members"
+                title={tr('View All Members', 'সকল সদস্য দেখুন')}
               >
                 <Users size={13} />
               </button>
@@ -865,7 +867,7 @@ export default function AdminPage({
               }`}
             >
               <span className="font-sf-semibold text-[9px] text-[#626262]">
-                Total IN
+                {tr('Total IN', 'মোট চালু (IN)')}
               </span>
               <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{totalIn}</span>
             </button>
@@ -877,7 +879,7 @@ export default function AdminPage({
               }`}
             >
               <span className="font-sf-semibold text-[9px] text-[#626262]">
-                Total OUT
+                {tr('Total OUT', 'মোট বন্ধ (OUT)')}
               </span>
               <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{totalOut}</span>
             </button>
@@ -887,14 +889,14 @@ export default function AdminPage({
         {/* Meals To Cook */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Meals To Cook</SectionTitle>
-            <span className="text-[10px] text-[#8e8e8e] font-sf-medium">Tap meal to edit today's menu</span>
+            <SectionTitle>{tr('Meals To Cook', 'আজকের খাবারের মেনু')}</SectionTitle>
+            <span className="text-[10px] text-[#8e8e8e] font-sf-medium">{tr("Tap meal to edit today's menu", "মেনু পরিবর্তন করতে ট্যাপ করুন")}</span>
           </div>
           <div className="flex h-[76px] items-center justify-center gap-[24px] rounded-[16px] bg-[#e5e6e1] p-[10px]">
             {[
-              { type: 'breakfast' as const, label: 'BREAKFAST', value: mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : 'Roti + Dal' },
-              { type: 'lunch' as const, label: 'LUNCH', value: mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : 'Rice + Fish' },
-              { type: 'dinner' as const, label: 'DINNER', value: mealSchedule.dinner && mealSchedule.dinner !== '0' ? mealSchedule.dinner : 'Rice + Chicken' },
+              { type: 'breakfast' as const, label: tr('BREAKFAST', 'সকাল'), value: mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : tr('Roti + Dal', 'রুটি + ডাল') },
+              { type: 'lunch' as const, label: tr('LUNCH', 'দুপুর'), value: mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : tr('Rice + Fish', 'ভাত + মাছ') },
+              { type: 'dinner' as const, label: tr('DINNER', 'রাত'), value: mealSchedule.dinner && mealSchedule.dinner !== '0' ? mealSchedule.dinner : tr('Rice + Chicken', 'ভাত + মুরগি') },
             ].map(({ type, label, value }) => (
               <button
                 type="button"
@@ -932,7 +934,11 @@ export default function AdminPage({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-sf-bold text-base text-[#141414] uppercase">
-                Update {editingMealType} Menu
+                {editingMealType === 'breakfast'
+                  ? tr('Update Breakfast Menu', 'সকালের মেনু হালনাগাদ')
+                  : editingMealType === 'lunch'
+                  ? tr('Update Lunch Menu', 'দুপুরের মেনু হালনাগাদ')
+                  : tr('Update Dinner Menu', 'রাতের মেনু হালনাগাদ')}
               </h3>
               <button
                 type="button"
@@ -945,7 +951,7 @@ export default function AdminPage({
             <input
               type="text"
               autoFocus
-              placeholder="e.g. Khichuri + Egg, Rice + Fish..."
+              placeholder={tr('e.g. Khichuri + Egg, Rice + Fish...', 'যেমন: খিচুড়ি + ডিম, ভাত + মাছ...')}
               value={mealMenuInput}
               onChange={(e) => setMealMenuInput(e.target.value)}
               className="w-full px-4 py-2.5 rounded-[12px] border border-[#d6d6d6] text-sm font-sf-medium outline-none focus:border-red-500"
@@ -956,20 +962,20 @@ export default function AdminPage({
                 onClick={() => setEditingMealType(null)}
                 className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#626262] cursor-pointer hover:bg-slate-200"
               >
-                Cancel
+                {tr('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   if (onUpdateMealMenu && editingMealType) {
                     onUpdateMealMenu(editingMealType, mealMenuInput.trim() || 'Standard');
-                    showToast?.(`Updated ${editingMealType} menu`);
+                    showToast?.(tr(`Updated ${editingMealType} menu`, 'মেনু আপডেট হয়েছে'));
                   }
                   setEditingMealType(null);
                 }}
                 className="flex-1 py-2.5 rounded-[12px] bg-red-600 font-sf-semibold text-xs text-white shadow-md shadow-red-600/20 cursor-pointer hover:bg-red-700"
               >
-                Save
+                {tr('Save', 'সংরক্ষণ করুন')}
               </button>
             </div>
           </div>
@@ -1004,7 +1010,7 @@ export default function AdminPage({
             <div>
               <h3 className="font-sf-bold text-lg text-[#141414]">{selectedExpenseDetail.title}</h3>
               <p className="font-sf-regular text-xs text-[#626262] mt-1">
-                Paid by <b className="text-black">{selectedExpenseDetail.person}</b> on {selectedExpenseDetail.dateFormatted}
+                {tr('Paid by', 'পরিশোধকারী:')} <b className="text-black">{selectedExpenseDetail.person}</b> • {selectedExpenseDetail.dateFormatted}
               </p>
               <p className="font-sf-bold text-2xl text-red-600 mt-3">
                 ৳ {selectedExpenseDetail.amount.toLocaleString()}
@@ -1024,7 +1030,7 @@ export default function AdminPage({
                   }}
                   className="flex-1 py-2.5 rounded-[12px] bg-red-50 text-red-600 border border-red-200 font-sf-semibold text-xs hover:bg-red-100 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Trash2 size={14} /> Delete Entry
+                  <Trash2 size={14} /> {tr('Delete Entry', 'এন্ট্রি মুছুন')}
                 </button>
               )}
               <button
@@ -1032,7 +1038,7 @@ export default function AdminPage({
                 onClick={() => setSelectedExpenseDetail(null)}
                 className="flex-1 py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414] cursor-pointer hover:bg-slate-200"
               >
-                Close
+                {tr('Close', 'বন্ধ করুন')}
               </button>
             </div>
           </div>
@@ -1055,7 +1061,7 @@ export default function AdminPage({
             <div className="flex items-center justify-between pb-2 border-b border-[#d6d6d6]/60 shrink-0">
               <div className="flex items-center gap-2">
                 <Trash2 size={16} className="text-red-600" />
-                <h3 className="font-sf-bold text-sm text-[#141414]">Delete Logged Entries</h3>
+                <h3 className="font-sf-bold text-sm text-[#141414]">{tr('Delete Logged Entries', 'লিপিবদ্ধ এন্ট্রি মুছুন')}</h3>
               </div>
               <button
                 type="button"
@@ -1080,7 +1086,7 @@ export default function AdminPage({
                   </div>
                   <button
                     type="button"
-                    title="Delete this entry"
+                    title={tr('Delete this entry', 'এই এন্ট্রি মুছুন')}
                     onClick={async () => {
                       if (item.isDeposit) {
                         if (onDeleteDeposit) await onDeleteDeposit(item.id);
@@ -1095,7 +1101,7 @@ export default function AdminPage({
                 </div>
               ))}
               {allTransactionItems.length === 0 && (
-                <p className="py-8 text-center text-xs text-[#8e8e8e]">No logged entries found.</p>
+                <p className="py-8 text-center text-xs text-[#8e8e8e]">{tr('No logged entries found.', 'কোনো এন্ট্রি পাওয়া যায়নি।')}</p>
               )}
             </div>
 
@@ -1104,7 +1110,7 @@ export default function AdminPage({
               onClick={() => setIsDeleteModalOpen(false)}
               className="w-full py-2.5 rounded-[12px] bg-slate-100 font-sf-semibold text-xs text-[#141414] hover:bg-slate-200 transition-colors shrink-0 cursor-pointer"
             >
-              Done
+              {tr('Done', 'সম্পন্ন')}
             </button>
           </div>
         </div>
@@ -1126,13 +1132,13 @@ export default function AdminPage({
             <div className="flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Users size={18} className="text-red-600" />
-                <h3 className="font-sf-bold text-base text-[#141414]">Member Availability</h3>
+                <h3 className="font-sf-bold text-base text-[#141414]">{tr('Member Availability', 'সদস্যদের মিল অবস্থা')}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAvailabilityModal(false)}
                 className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
-                title="Close"
+                title={tr('Close', 'বন্ধ করুন')}
               >
                 <X size={18} />
               </button>
@@ -1151,7 +1157,7 @@ export default function AdminPage({
                     }`}
                   >
                     <span className="font-sf-semibold text-xs text-[#141414]">
-                      {name} {isMe && <b className="text-red-600 font-bold">(You)</b>}
+                      {name} {isMe && <b className="text-red-600 font-bold">{tr('(You)', '(আপনি)')}</b>}
                     </span>
                     <span
                       className={`px-3 py-1 rounded-full font-sf-bold text-[10px] uppercase ${
@@ -1160,7 +1166,7 @@ export default function AdminPage({
                           : 'bg-red-100 text-red-700'
                       }`}
                     >
-                      {status === 'in' ? 'IN' : 'OUT'}
+                      {status === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}
                     </span>
                   </div>
                 );
@@ -1174,7 +1180,7 @@ export default function AdminPage({
               }}
               className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20 shrink-0 cursor-pointer hover:bg-red-700 transition-colors"
             >
-              Open Full Availability Page
+              {tr('Open Full Availability Page', 'সম্পূর্ণ তালিকা দেখুন')}
             </button>
           </div>
         </div>

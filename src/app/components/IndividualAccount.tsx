@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { User, ChevronDown, ChevronUp, Download, Receipt, Settings2, History, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
+import { useLanguage } from '@/lib/i18n';
 
 interface Transaction {
   id: string;
@@ -33,6 +34,7 @@ export function IndividualAccount({
   transactions = [],
   onManualAdjustment,
 }: AccountProps) {
+  const { tr } = useLanguage();
   const [adjustAmount, setAdjustAmount] = useState('');
   const [showAdjustment, setShowAdjustment] = useState(false);
   const [isLocalExpanded, setIsLocalExpanded] = useState(false);
@@ -80,12 +82,12 @@ export function IndividualAccount({
         <div style="text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 20px;">
           <img src="${window.location.origin}/logo.png" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
           <h1 style="font-size: 20px; font-weight: 800; margin: 0 0 4px 0;">${hostelName}</h1>
-          <p style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 0;">Account Statement</p>
+          <p style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 0;">${tr('Account Statement', 'হিসাব বিবরণী')}</p>
           <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 0 0;">${date} • ${time}</p>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:18px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">
-          <span style="font-weight: 700; color: #64748b; font-size: 12px; text-transform: uppercase;">Member Name</span>
+          <span style="font-weight: 700; color: #64748b; font-size: 12px; text-transform: uppercase;">${tr('Member Name', 'সদস্যের নাম')}</span>
           <span style="font-size: 15px; font-weight: 800; text-transform: capitalize; color: #0f172a;">${name}</span>
         </div>
 
@@ -93,7 +95,7 @@ export function IndividualAccount({
 
         ${manualAdjustment !== 0 ? `
           <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;">
-            <span style="color:#64748b;">Manual Adjustment</span>
+            <span style="color:#64748b;">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
             <span style="font-family:monospace; font-size:14px; font-weight:700;">৳${manualAdjustment.toFixed(2)}</span>
           </div>
         ` : ''}
@@ -101,24 +103,24 @@ export function IndividualAccount({
         <div style="border-top: 1px solid #e2e8f0; margin: 16px 0;"></div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
-          <span style="font-weight: 700; color: #475569;">Total Bill</span>
+          <span style="font-weight: 700; color: #475569;">${tr('Total Bill', 'মোট বিল')}</span>
           <span style="font-family:monospace; font-size:15px; font-weight:700;">৳${totalExpenses.toFixed(2)}</span>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color: #16a34a;">
-          <span style="font-weight: 700;">Paid / Deposited</span>
+          <span style="font-weight: 700;">${tr('Paid / Deposited', 'পরিশোধিত / জমা')}</span>
           <span style="font-family:monospace; font-size:15px; font-weight:700;">- ৳${paid.toFixed(2)}</span>
         </div>
 
         <div style="border-top: 2px dashed #cbd5e1; margin: 16px 0;"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:16px;">
-          <span>FINAL BALANCE</span>
+          <span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span>
           <span style="color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#475569'}; font-size: 18px; font-family: monospace;">৳${Math.abs(totalDue).toFixed(2)}</span>
         </div>
 
         <div style="display:block; padding:8px; border-radius:10px; font-size:12px; font-weight:800; text-align:center; margin-top:20px; text-transform:uppercase; background: ${totalDue > 0 ? '#fee2e2' : totalDue < 0 ? '#dcfce7' : '#f1f5f9'}; color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#64748b'}; border: 1px solid ${totalDue > 0 ? '#fca5a5' : totalDue < 0 ? '#86efac' : '#e2e8f0'};">
-          ${totalDue > 0 ? 'PAYMENT DUE' : totalDue < 0 ? 'ACCOUNT IN CREDIT' : 'SETTLED'}
+          ${totalDue > 0 ? tr('PAYMENT DUE', 'বাকি আছে') : totalDue < 0 ? tr('ACCOUNT IN CREDIT', 'জমা রয়েছে') : tr('SETTLED', 'পরিশোধিত')}
         </div>
       </div>
     `;
@@ -158,7 +160,7 @@ export function IndividualAccount({
               </span>
             ) : (
               <span className="font-sf-bold text-[10px] text-[#626262] bg-[#dedfd9] px-2 py-0.5 rounded-md whitespace-nowrap">
-                SETTLED
+                {tr('SETTLED', 'পরিশোধিত')}
               </span>
             )}
           </div>
@@ -169,7 +171,7 @@ export function IndividualAccount({
           <button
             onClick={handleDownloadReceipt}
             className="p-1.5 text-[#626262] hover:text-red-600 hover:bg-black/5 rounded-full transition-colors cursor-pointer"
-            title="Download Statement"
+            title={tr('Download Statement', 'বিবরণী ডাউনলোড')}
           >
             <Download size={16} />
           </button>
@@ -177,7 +179,7 @@ export function IndividualAccount({
             <button
               onClick={() => setIsLocalExpanded(!isLocalExpanded)}
               className="p-1.5 text-[#626262] hover:text-[#141414] hover:bg-black/5 rounded-full transition-colors cursor-pointer"
-              title={isExpanded ? 'Collapse' : 'Expand'}
+              title={isExpanded ? tr('Collapse', 'সংকুচিত করুন') : tr('Expand', 'বিস্তারিত দেখুন')}
             >
               {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
@@ -201,7 +203,7 @@ export function IndividualAccount({
                     : 'bg-white text-[#141414] border-[#d6d6d6] hover:bg-slate-50'
                 }`}
               >
-                <Settings2 size={13} /> Adjust Balance
+                <Settings2 size={13} /> {tr('Adjust Balance', 'হিসাব সমন্বয়')}
               </button>
             </div>
           )}
@@ -209,7 +211,7 @@ export function IndividualAccount({
           {showAdjustment && isManager && (
             <div className="p-4 bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] rounded-[16px] text-white">
               <label className="block font-sf-medium text-[10px] text-[#8e8e8e] uppercase mb-2">
-                Apply Manual Adjustment
+                {tr('Apply Manual Adjustment', 'হাতে সমন্বয় যুক্ত করুন')}
               </label>
               <div className="flex gap-2">
                 <input
@@ -217,14 +219,14 @@ export function IndividualAccount({
                   step="0.01"
                   value={adjustAmount}
                   onChange={(e) => setAdjustAmount(e.target.value)}
-                  placeholder="Amount (+/- e.g. 100 or -50)"
+                  placeholder={tr('Amount (+/- e.g. 100 or -50)', 'টাকা (+/- যেমন: 100 বা -50)')}
                   className="flex-1 px-3 py-2 bg-white/10 border border-white/20 rounded-[10px] font-sf-medium text-xs text-white outline-none focus:border-red-500 placeholder-white/40"
                 />
                 <button
                   onClick={handleAddAdjustment}
                   className="bg-red-600 text-white px-4 py-2 rounded-[10px] font-sf-semibold text-xs hover:bg-red-700 transition-colors shadow-sm"
                 >
-                  Apply
+                  {tr('Apply', 'প্রয়োগ করুন')}
                 </button>
               </div>
             </div>
@@ -233,7 +235,7 @@ export function IndividualAccount({
           {/* Dynamic Expense Breakdown */}
           <div className="py-2 space-y-1.5 border-t border-[#d6d6d6]">
             <p className="font-sf-bold text-[10px] uppercase text-[#626262] tracking-wider mb-2">
-              Cost Share Breakdown
+              {tr('Cost Share Breakdown', 'খরচের বিভাজন')}
             </p>
             {Object.entries(expenses).map(([category, amount]) => (
               <div key={category} className="flex justify-between py-1 text-xs font-sf-medium border-b border-[#d6d6d6]/40 last:border-b-0">
@@ -243,7 +245,7 @@ export function IndividualAccount({
             ))}
             {manualAdjustment !== 0 && (
               <div className="flex justify-between items-center text-xs pt-1.5 border-t border-dashed border-[#d6d6d6]">
-                <span className="text-[#626262] font-sf-semibold">Manual Adjustment</span>
+                <span className="text-[#626262] font-sf-semibold">{tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
                 <span
                   className={`font-sf-bold ${
                     manualAdjustment > 0 ? 'text-red-600' : 'text-emerald-600'
@@ -258,7 +260,7 @@ export function IndividualAccount({
           <div className="space-y-2 pt-2 border-t border-[#d6d6d6]">
             <div className="flex justify-between items-center px-1">
               <span className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-                Total Generated Bill
+                {tr('Total Generated Bill', 'মোট বিল')}
               </span>
               <span className="font-sf-bold text-sm text-[#141414]">
                 ৳{totalExpenses.toFixed(2)}
@@ -266,7 +268,7 @@ export function IndividualAccount({
             </div>
             <div className="flex justify-between items-center px-1">
               <span className="font-sf-semibold text-[10px] text-emerald-700 uppercase tracking-wider">
-                Total Paid / Deposited
+                {tr('Total Paid / Deposited', 'মোট পরিশোধ / জমা')}
               </span>
               <span className="font-sf-bold text-sm text-emerald-700">
                 - ৳{paid.toFixed(2)}
@@ -282,7 +284,7 @@ export function IndividualAccount({
                     : 'text-[#626262]'
                 }`}
               >
-                {totalDue > 0 ? 'Remaining Due' : totalDue < 0 ? 'Account Credit' : 'Balance Settled'}
+                {totalDue > 0 ? tr('Remaining Due', 'বাকি আছে') : totalDue < 0 ? tr('Account Credit', 'অতিরিক্ত জমা') : tr('Balance Settled', 'হিসাব পরিশোধিত')}
               </span>
               <span
                 className={`font-sf-bold text-xl ${
@@ -307,7 +309,7 @@ export function IndividualAccount({
               <div className="flex items-center gap-2 text-[#626262]">
                 <History size={14} />
                 <span className="font-sf-semibold text-[10px] uppercase tracking-wider">
-                  Transaction History
+                  {tr('Transaction History', 'লেনদেনের ইতিহাস')}
                 </span>
               </div>
               {showTransactions ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -348,7 +350,7 @@ export function IndividualAccount({
                   ))
                 ) : (
                   <p className="text-center font-sf-regular text-xs text-[#8e8e8e] py-3">
-                    No transactions recorded.
+                    {tr('No transactions recorded.', 'কোনো লেনদেন পাওয়া যায়নি।')}
                   </p>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Banknote, Save, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
+import { useLanguage } from '../../lib/i18n';
 
 interface FixedCost {
   category: string;
@@ -22,6 +23,7 @@ export function FixedCostsManager({
   onUpdateFixedCosts,
   activeMonthId,
 }: Props) {
+  const { tr } = useLanguage();
   const [costs, setCosts] = useState<FixedCost[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -62,7 +64,10 @@ export function FixedCostsManager({
     if (count && count > 0) {
       if (
         !confirm(
-          `WARNING: Category "${catToDelete}" has ${count} expense entries. Deleting will remove these from calculations. Proceed?`
+          tr(
+            `WARNING: Category "${catToDelete}" has ${count} expense entries. Deleting will remove these from calculations. Proceed?`,
+            `সতর্কতা: "${catToDelete}" খাতে ${count}টি খরচের এন্ট্রি রয়েছে। মুছলে সেগুলো হিসাব থেকে বাদ যাবে। এগিয়ে যাবেন?`
+          )
         )
       )
         return;
@@ -86,9 +91,9 @@ export function FixedCostsManager({
             <Banknote size={20} />
           </div>
           <div>
-            <h3 className="font-sf-bold text-lg text-[#141414]">Fixed Monthly Cost</h3>
+            <h3 className="font-sf-bold text-lg text-[#141414]">{tr('Fixed Monthly Cost', 'মাসিক ফিক্সড খরচ')}</h3>
             <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-              Recurring Flat Expenses
+              {tr('Recurring Flat Expenses', 'নিয়মিত ফ্ল্যাট ও বাসা ভাড়ার খরচ')}
             </p>
           </div>
         </div>
@@ -102,7 +107,7 @@ export function FixedCostsManager({
                   ? 'bg-red-50 text-red-600 border-red-200'
                   : 'bg-[#e5e6e1] text-[#141414] hover:bg-[#dedfd9]'
               }`}
-              title={isEditing ? 'Cancel editing' : 'Edit fixed costs'}
+              title={isEditing ? tr('Cancel editing', 'সম্পাদনা বাতিল') : tr('Edit fixed costs', 'ফিক্সড খরচ সম্পাদনা')}
             >
               <Pencil size={16} />
             </button>
@@ -111,7 +116,7 @@ export function FixedCostsManager({
                 onClick={handleSave}
                 className="flex items-center gap-1.5 bg-red-600 text-white px-4 py-2 rounded-[30px] font-sf-semibold text-[11px] hover:bg-red-700 transition-colors shadow-md shadow-red-600/20"
               >
-                <Save size={14} /> Save
+                <Save size={14} /> {tr('Save', 'সংরক্ষণ')}
               </button>
             )}
           </div>
@@ -166,7 +171,7 @@ export function FixedCostsManager({
         {isEditing && (
           <div className="flex gap-2 mt-3">
             <input
-              placeholder="Add new category (e.g. Maid, Cleaner)..."
+              placeholder={tr('Add new category (e.g. Maid, Cleaner)...', 'নতুন খাত যোগ করুন (যেমন: বুয়া, ময়লা বিল)...')}
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
               className="flex-1 p-3 rounded-[12px] bg-white border border-dashed border-[#d6d6d6] font-sf-medium text-xs outline-none focus:border-red-500"
@@ -184,7 +189,7 @@ export function FixedCostsManager({
       {/* Footer Total */}
       <div className="mt-6 pt-5 border-t border-[#d6d6d6] flex justify-between items-center px-1">
         <span className="font-sf-regular text-xs text-[#626262] uppercase tracking-wider">
-          Total Fixed Cost
+          {tr('Total Fixed Cost', 'মোট ফিক্সড খরচ')}
         </span>
         <span className="font-sf-bold text-2xl text-[#141414]">৳{total.toFixed(2)}</span>
       </div>

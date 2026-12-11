@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../supabaseClient';
 import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut, AtSign, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
+import { useLanguage, LanguageDualSwitch } from '../../lib/i18n';
 
 interface HostelData { 
   id: number | string; 
@@ -42,6 +43,7 @@ export function HostelOnboarding({
   onLogout,
   onRefreshHostels
 }: HostelOnboardingProps) {
+  const { tr } = useLanguage();
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
@@ -136,12 +138,18 @@ export function HostelOnboarding({
   const handleDeleteWorkspace = async (h: HostelData, e: React.MouseEvent) => {
     e.stopPropagation();
     if (h.role === 'manager') {
-      if (window.confirm(`☢️ Are you sure you want to completely DELETE "${h.name}"? This removes ALL data for everyone and cannot be undone.`)) {
+      if (window.confirm(tr(
+        `☢️ Are you sure you want to completely DELETE "${h.name}"? This removes ALL data for everyone and cannot be undone.`,
+        `☢️ আপনি কি নিশ্চিত যে "${h.name}" সম্পূর্ণভাবে মুছে ফেলতে চান? এতে সবার সব ডেটা মুছে যাবে এবং এটি ফিরিয়ে আনা যাবে না।`
+      ))) {
         await supabase.from('hostels').delete().eq('id', h.id);
         if (onRefreshHostels) onRefreshHostels();
       }
     } else {
-      if (window.confirm(`🚪 Are you sure you want to LEAVE "${h.name}"? You will lose access until the manager re-approves you.`)) {
+      if (window.confirm(tr(
+        `🚪 Are you sure you want to LEAVE "${h.name}"? You will lose access until the manager re-approves you.`,
+        `🚪 আপনি কি নিশ্চিত যে "${h.name}" থেকে বের হয়ে যেতে চান? ম্যানেজার পুনরায় অনুমোদন না করা পর্যন্ত আপনি আর ঢুকতে পারবেন না।`
+      ))) {
         const { data: months } = await supabase.from('months').select('id').eq('hostel_id', h.id);
         if (months) {
           const monthIds = months.map(m => m.id);
@@ -155,18 +163,18 @@ export function HostelOnboarding({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canCreate) { setError(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`); return; }
+    if (!canCreate) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`, `আপনি সর্বোচ্চ ${MAX_HOSTELS}টি হোস্টেল পরিচালনার সীমায় পৌঁছে গেছেন।`)); return; }
     const cleanHostelName = hostelName.trim().replace(/\s+/g, ' ');
     const cleanManagerName = managerName.trim().replace(/\s+/g, ' ');
     const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
 
-    if (!cleanHostelName || !cleanManagerName) { setError("Please fill in both the hostel name and your name."); return; }
+    if (!cleanHostelName || !cleanManagerName) { setError(tr("Please fill in both the hostel name and your name.", "অনুগ্রহ করে হোস্টেলের নাম ও আপনার নাম উভয়ই লিখুন।")); return; }
     if (!/^[a-z0-9._]{3,24}$/.test(cleanUsername)) {
-      setError("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).");
+      setError(tr("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).", "ইউজারনেম ৩–২৪ অক্ষরের হতে হবে (ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, ডট বা আন্ডারস্কোর)।"));
       return;
     }
     if (usernameStatus === 'taken') {
-      setError(`Username "@${cleanUsername}" is already taken. Please choose another.`);
+      setError(tr(`Username "@${cleanUsername}" is already taken. Please choose another.`, `"@${cleanUsername}" ইউজারনেমটি আগেই নেওয়া হয়েছে। অন্য একটি বেছে নিন।`));
       return;
     }
 
@@ -178,22 +186,22 @@ export function HostelOnboarding({
       cleanPhone = paymentPhone.trim().replace(/[-\s]/g, '');
       const bdPhoneRegex = /^(?:\+?8801|01)[3-9]\d{8}$/;
       if (!cleanPhone || !bdPhoneRegex.test(cleanPhone)) {
-        setError("Phone number must follow Bangladeshi format (e.g. 01712345678 or +8801712345678).");
+        setError(tr("Phone number must follow Bangladeshi format (e.g. 01712345678 or +8801712345678).", "ফোন নম্বর বাংলাদেশের সঠিক ফরম্যাটে হতে হবে (যেমন: 01712345678)।"));
         return;
       }
 
       if (!paymentMethod) {
-        setError("Please select a payment method (bKash, Nagad, Rocket, or Bank).");
+        setError(tr("Please select a payment method (bKash, Nagad, Rocket, or Bank).", "অনুগ্রহ করে একটি পেমেন্ট মাধ্যম নির্বাচন করুন (bKash, Nagad, Rocket বা Bank)।"));
         return;
       }
 
       cleanTrx = transactionId.trim().toUpperCase();
       if (!cleanTrx) { 
-        setError("Please enter your payment Transaction ID (TrxID)."); 
+        setError(tr("Please enter your payment Transaction ID (TrxID).", "অনুগ্রহ করে আপনার পেমেন্ট ট্রানজেকশন আইডি (TrxID) লিখুন।")); 
         return; 
       }
       if (cleanTrx.length > 16) {
-        setError("Transaction ID must not be larger than 16 digits/characters.");
+        setError(tr("Transaction ID must not be larger than 16 digits/characters.", "ট্রানজেকশন আইডি ১৬ অক্ষরের বেশি হতে পারবে না।"));
         return;
       }
     }
@@ -206,7 +214,7 @@ export function HostelOnboarding({
       const { data: claimedUsername, error: userErr } = await supabase.rpc('claim_or_set_username', {
         p_username: cleanUsername,
       });
-      if (userErr) throw new Error(userErr.message || 'Could not claim username.');
+      if (userErr) throw new Error(userErr.message || tr('Could not claim username.', 'ইউজারনেম নেওয়া সম্ভব হয়নি।'));
       setSavedUsername(claimedUsername);
       if (onProfileUpdated) onProfileUpdated();
 
@@ -250,18 +258,18 @@ export function HostelOnboarding({
 
   const handleJoin = async (e: React.FormEvent, confirmedClaimId?: string) => {
     e.preventDefault();
-    if (!canJoin) { setError(`You have reached the maximum limit of ${MAX_HOSTELS} joined hostels.`); return; }
+    if (!canJoin) { setError(tr(`You have reached the maximum limit of ${MAX_HOSTELS} joined hostels.`, `আপনি সর্বোচ্চ ${MAX_HOSTELS}টি হোস্টেলে যুক্ত হওয়ার সীমায় পৌঁছে গেছেন।`)); return; }
     const cleanCode = securityCode.trim().toUpperCase();
     const cleanName = memberName.trim().replace(/\s+/g, ' ');
     const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
 
-    if (!cleanCode || !cleanName) { setError("Please fill in both your name and the code."); return; }
+    if (!cleanCode || !cleanName) { setError(tr("Please fill in both your name and the code.", "অনুগ্রহ করে আপনার নাম ও কোড উভয়ই লিখুন।")); return; }
     if (!/^[a-z0-9._]{3,24}$/.test(cleanUsername)) {
-      setError("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).");
+      setError(tr("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).", "ইউজারনেম ৩–২৪ অক্ষরের হতে হবে (ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, ডট বা আন্ডারস্কোর)।"));
       return;
     }
     if (usernameStatus === 'taken') {
-      setError(`Username "@${cleanUsername}" is already taken. Please choose another.`);
+      setError(tr(`Username "@${cleanUsername}" is already taken. Please choose another.`, `"@${cleanUsername}" ইউজারনেমটি আগেই নেওয়া হয়েছে। অন্য একটি বেছে নিন।`));
       return;
     }
 
@@ -269,10 +277,10 @@ export function HostelOnboarding({
     try {
       const { data: lookupData, error: lookupErr } = await supabase.rpc('lookup_hostel_by_security_code', { p_code: cleanCode });
       const hostel = lookupData && lookupData.length > 0 ? lookupData[0] : null;
-      if (lookupErr || !hostel) throw new Error("Invalid security code. Please check and try again.");
-      if (hostel.owner_id === session.user.id) throw new Error("You are the Manager of this hostel! Please select it from 'Your Hostels'.");
+      if (lookupErr || !hostel) throw new Error(tr("Invalid security code. Please check and try again.", "সিকিউরিটি কোডটি সঠিক নয়। আবার যাচাই করে চেষ্টা করুন।"));
+      if (hostel.owner_id === session.user.id) throw new Error(tr("You are the Manager of this hostel! Please select it from 'Your Hostels'.", "আপনি এই হোস্টেলের ম্যানেজার! অনুগ্রহ করে 'আপনার হোস্টেল' তালিকা থেকে এটি নির্বাচন করুন।"));
       const month = { id: hostel.latest_month_id };
-      if (!month.id) throw new Error("Hostel found, but no active months are available.");
+      if (!month.id) throw new Error(tr("Hostel found, but no active months are available.", "হোস্টেল পাওয়া গেছে, তবে কোনো সক্রিয় মাস পাওয়া যায়নি।"));
 
       // Check RLS-safe status for membership, pending requests, unclaimed profiles, and duplicate names
       const { data: nameStatus, error: statusErr } = await supabase.rpc('check_join_name_status', {
@@ -285,24 +293,24 @@ export function HostelOnboarding({
       if (nameStatus?.status === 'already_member') {
         const claimedName = nameStatus.existing_name;
         if (cleanName.toLowerCase() !== claimedName.toLowerCase()) {
-          throw new Error(`You are already a member of this hostel as "${claimedName}". Please enter "${claimedName}".`);
+          throw new Error(tr(`You are already a member of this hostel as "${claimedName}". Please enter "${claimedName}".`, `আপনি ইতোমধ্যেই "${claimedName}" নামে এই হোস্টেলের সদস্য। অনুগ্রহ করে "${claimedName}" লিখুন।`));
         }
         onJoined(month.id);
         return;
       }
 
       if (nameStatus?.status === 'pending_self') {
-        throw new Error(`You already have a pending request sent as "${nameStatus.existing_name}". Please ask the manager to approve you.`);
+        throw new Error(tr(`You already have a pending request sent as "${nameStatus.existing_name}". Please ask the manager to approve you.`, `"${nameStatus.existing_name}" নামে আপনার একটি রিকোয়েস্ট অপেক্ষমাণ রয়েছে। ম্যানেজারকে অনুমোদন করতে বলুন।`));
       }
 
       if (nameStatus?.status === 'taken') {
         setNameSuggestions(Array.isArray(nameStatus.suggestions) ? nameStatus.suggestions : []);
-        throw new Error(`The name "${nameStatus.existing_name}" is already taken by another member. Choose a suggestion below or add a nickname.`);
+        throw new Error(tr(`The name "${nameStatus.existing_name}" is already taken by another member. Choose a suggestion below or add a nickname.`, `"${nameStatus.existing_name}" নামটি ইতোমধ্যে অন্য একজন সদস্য নিয়েছেন। নিচের পরামর্শ থেকে বেছে নিন বা ডাকনাম যোগ করুন।`));
       }
 
       if (nameStatus?.status === 'pending_other') {
         setNameSuggestions(Array.isArray(nameStatus.suggestions) ? nameStatus.suggestions : []);
-        throw new Error(`The name "${nameStatus.existing_name}" is currently pending approval for another user. Choose a suggestion below or use another name.`);
+        throw new Error(tr(`The name "${nameStatus.existing_name}" is currently pending approval for another user. Choose a suggestion below or use another name.`, `"${nameStatus.existing_name}" নামটি অন্য একজনের অনুমোদনের জন্য অপেক্ষমাণ। নিচের পরামর্শ থেকে বেছে নিন বা অন্য নাম ব্যবহার করুন।`));
       }
 
       // If an unlinked manual flatmate profile matches this name, ask user to confirm claiming it
@@ -321,7 +329,7 @@ export function HostelOnboarding({
       const { data: claimedUsername, error: userErr } = await supabase.rpc('claim_or_set_username', {
         p_username: cleanUsername,
       });
-      if (userErr) throw new Error(userErr.message || 'Could not claim username.');
+      if (userErr) throw new Error(userErr.message || tr('Could not claim username.', 'ইউজারনেম নেওয়া সম্ভব হয়নি।'));
       setSavedUsername(claimedUsername);
       setIsEditingUsername(false);
       if (onProfileUpdated) onProfileUpdated();
@@ -345,8 +353,14 @@ export function HostelOnboarding({
 
       setJoinSuccessMsg(
         resolvedClaimId
-          ? `Claim request sent to "${hostel.name}" for "${cleanName}" (@${claimedUsername}). Once the manager approves, your existing records will link automatically.`
-          : `Request sent to "${hostel.name}" as ${cleanName} (@${claimedUsername}). The manager must approve you in their Flatmates tab before you can enter.`
+          ? tr(
+              `Claim request sent to "${hostel.name}" for "${cleanName}" (@${claimedUsername}). Once the manager approves, your existing records will link automatically.`,
+              `"${hostel.name}"-এ "${cleanName}" (@${claimedUsername}) প্রোফাইল ক্লেইমের রিকোয়েস্ট পাঠানো হয়েছে। ম্যানেজার অনুমোদন করলে আপনার পূর্বের হিসাব স্বয়ংক্রিয়ভাবে যুক্ত হবে।`
+            )
+          : tr(
+              `Request sent to "${hostel.name}" as ${cleanName} (@${claimedUsername}). The manager must approve you in their Flatmates tab before you can enter.`,
+              `"${hostel.name}"-এ ${cleanName} (@${claimedUsername}) হিসেবে রিকোয়েস্ট পাঠানো হয়েছে। ম্যানেজার ফ্ল্যাটমেটস ট্যাব থেকে অনুমোদন করলে আপনি প্রবেশ করতে পারবেন।`
+            )
       );
       setMemberName(''); setSecurityCode(''); setClaimCandidate(null); setNameSuggestions([]);
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
@@ -367,7 +381,7 @@ export function HostelOnboarding({
             <AtSign size={15} className="text-emerald-600 shrink-0" />
             <div className="min-w-0">
               <p className="font-mono font-bold text-slate-800 truncate">@{savedUsername}</p>
-              <p className="text-[9px] font-bold text-emerald-700">Saved Ami Bachelor username</p>
+              <p className="text-[9px] font-bold text-emerald-700">{tr('Saved Ami Bachelor username', 'সংরক্ষিত আমি ব্যাচেলর ইউজারনেম')}</p>
             </div>
           </div>
           <button
@@ -375,7 +389,7 @@ export function HostelOnboarding({
             onClick={() => setIsEditingUsername(true)}
             className="text-[10px] font-bold text-blue-600 hover:text-blue-800 px-2 py-1 rounded-lg hover:bg-blue-50 cursor-pointer shrink-0"
           >
-            Change
+            {tr('Change', 'পরিবর্তন')}
           </button>
         </div>
       );
@@ -389,7 +403,7 @@ export function HostelOnboarding({
           </div>
           <input
             type="text"
-            placeholder="Unique Username (e.g. nur.hasan)"
+            placeholder={tr('Unique Username (e.g. nur.hasan)', 'ইউনিক ইউজারনেম (যেমন: nur.hasan)')}
             value={username}
             onChange={(e) => handleUsernameInput(e.target.value)}
             maxLength={24}
@@ -412,17 +426,19 @@ export function HostelOnboarding({
         </div>
         {usernameStatus === 'available' && (
           <p className="text-[10px] font-bold text-emerald-700 pl-1">
-            {savedUsername === cleanUsernameVal ? `Your Ami Bachelor username (@${cleanUsernameVal})` : `@${cleanUsernameVal} is available`}
+            {savedUsername === cleanUsernameVal
+              ? tr(`Your Ami Bachelor username (@${cleanUsernameVal})`, `আপনার আমি ব্যাচেলর ইউজারনেম (@${cleanUsernameVal})`)
+              : tr(`@${cleanUsernameVal} is available`, `@${cleanUsernameVal} পাওয়া যাচ্ছে`)}
           </p>
         )}
         {usernameStatus === 'taken' && (
           <p className="text-[10px] font-bold text-red-600 pl-1">
-            @{cleanUsernameVal} is already taken. Try adding numbers or dots.
+            {tr(`@${cleanUsernameVal} is already taken. Try adding numbers or dots.`, `@${cleanUsernameVal} আগেই নেওয়া হয়েছে। সংখ্যা বা ডট যোগ করে দেখুন।`)}
           </p>
         )}
         {usernameStatus === 'invalid' && (
           <p className="text-[10px] font-bold text-amber-700 pl-1">
-            3–24 chars: lowercase letters, numbers, (.) or (_)
+            {tr('3–24 chars: lowercase letters, numbers, (.) or (_)', '৩–২৪ অক্ষর: ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, (.) বা (_)')}
           </p>
         )}
         {savedUsername && (
@@ -434,7 +450,7 @@ export function HostelOnboarding({
             }}
             className="text-[10px] font-bold text-slate-500 hover:text-slate-700 pl-1 cursor-pointer"
           >
-            Cancel change (keep @{savedUsername})
+            {tr(`Cancel change (keep @${savedUsername})`, `বাতিল করুন (@${savedUsername} রাখুন)`)}
           </button>
         )}
       </div>
@@ -452,7 +468,7 @@ export function HostelOnboarding({
                 onClick={onOpenSuperAdmin}
                 className="flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-sf-black rounded-[30px] transition-all cursor-pointer shadow-md shadow-amber-500/20 active:scale-95"
               >
-                <ShieldCheck size={18} /> Super Admin Panel
+                <ShieldCheck size={18} /> {tr('Super Admin Panel', 'সুপার অ্যাডমিন প্যানেল')}
               </button>
             ) : <div />}
             {onLogout && (
@@ -460,7 +476,7 @@ export function HostelOnboarding({
                 onClick={onLogout}
                 className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 text-xs font-sf-bold rounded-[30px] border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
               >
-                <LogOut size={16} /> Logout
+                <LogOut size={16} /> {tr('Logout', 'লগআউট')}
               </button>
             )}
           </>
@@ -470,7 +486,7 @@ export function HostelOnboarding({
               onClick={() => { setMode('select'); setError(''); setJoinSuccessMsg(''); setNameSuggestions([]); setClaimCandidate(null); }} 
               className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer py-1 px-1 -ml-1"
             >
-              <ArrowLeft size={16} /> <span>Back</span>
+              <ArrowLeft size={16} /> <span>{tr('Back', 'পিছনে')}</span>
             </button>
             <div />
           </>
@@ -482,6 +498,9 @@ export function HostelOnboarding({
           <div className="text-center mb-4">
             <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
             <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
+            <div className="flex justify-center mt-1">
+              <LanguageDualSwitch />
+            </div>
           </div>
 
           <div className="w-full relative flex flex-col justify-center">
@@ -490,7 +509,7 @@ export function HostelOnboarding({
                 <motion.div key="select" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-5">
                   {(managedHostels.length > 0 || joinedHostels.length > 0) && (
                     <div className="space-y-2.5">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-left pl-1 mb-2">Your Hostels</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-left pl-1 mb-2">{tr('Your Hostels', 'আপনার হোস্টেলসমূহ')}</p>
                       {managedHostels.map(h => {
                         const isPending = h.status === 'pending';
                         const isRejected = h.status === 'rejected';
@@ -525,21 +544,21 @@ export function HostelOnboarding({
                                   <p className="font-black text-xs text-slate-800 truncate">{h.name}</p>
                                   {isPending && (
                                     <span className="text-[8px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 animate-pulse shrink-0">
-                                      Pending
+                                      {tr('Pending', 'অপেক্ষমাণ')}
                                     </span>
                                   )}
                                   {isRejected && (
                                     <span className="text-[8px] font-black uppercase px-1.5 py-0.2 rounded bg-red-200 text-red-800 shrink-0">
-                                      Rejected
+                                      {tr('Rejected', 'বাতিল')}
                                     </span>
                                   )}
                                 </div>
                                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider truncate">
-                                  {isPending ? 'Awaiting Approval' : isRejected ? (h.rejection_reason || 'Rejected') : 'Manager'}
+                                  {isPending ? tr('Awaiting Approval', 'অনুমোদনের অপেক্ষায়') : isRejected ? (h.rejection_reason || tr('Rejected', 'বাতিল')) : tr('Manager', 'ম্যানেজার')}
                                 </p>
                               </div>
                             </button>
-                            <button onClick={(e) => handleDeleteWorkspace(h, e)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer" title="Delete Hostel"><Trash2 size={14} /></button>
+                            <button onClick={(e) => handleDeleteWorkspace(h, e)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer" title={tr('Delete Hostel', 'হোস্টেল মুছুন')}><Trash2 size={14} /></button>
                           </div>
                         );
                       })}
@@ -547,9 +566,9 @@ export function HostelOnboarding({
                         <div key={h.id} className="w-full flex items-center justify-between p-2 pl-3 pr-2 bg-white hover:bg-emerald-50 rounded-xl transition-all border border-slate-200 hover:border-emerald-200 group">
                           <button onClick={() => onJoined(h.latestMonthId)} className="flex items-center gap-2.5 flex-1 text-left cursor-pointer">
                             <div className="bg-emerald-100 text-emerald-600 p-1.5 rounded-lg"><Eye size={16} /></div>
-                            <div><p className="font-black text-xs text-slate-800">{h.name}</p><p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Member</p></div>
+                            <div><p className="font-black text-xs text-slate-800">{h.name}</p><p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{tr('Member', 'সদস্য')}</p></div>
                           </button>
-                          <button onClick={(e) => handleDeleteWorkspace(h, e)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer" title="Leave Hostel"><Trash2 size={14} /></button>
+                          <button onClick={(e) => handleDeleteWorkspace(h, e)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer" title={tr('Leave Hostel', 'হোস্টেল ছাড়ুন')}><Trash2 size={14} /></button>
                         </div>
                       ))}
                       <div className="w-full h-px bg-slate-200 my-3"></div>
@@ -562,11 +581,11 @@ export function HostelOnboarding({
                       disabled={!canJoin} 
                       className="w-full max-w-[280px] mx-auto py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-md shadow-red-600/20 active:scale-98 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      Join Hostel
+                      {tr('Join Hostel', 'হোস্টেলে যুক্ত হোন')}
                     </button>
                     <div className="text-center">
                       <button onClick={() => { setMode('create'); setError(''); }} disabled={!canCreate} className="text-xs font-black text-blue-600 hover:text-blue-800 transition-colors disabled:opacity-50 cursor-pointer">
-                        {canCreate ? 'Create New Hostel' : `Create limit reached (${MAX_HOSTELS})`}
+                        {canCreate ? tr('Create New Hostel', 'নতুন হোস্টেল তৈরি করুন') : tr(`Create limit reached (${MAX_HOSTELS})`, `তৈরির সীমা পূর্ণ (${MAX_HOSTELS})`)}
                       </button>
                     </div>
                   </div>
@@ -577,7 +596,7 @@ export function HostelOnboarding({
               <motion.div key="create" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 {!createdData ? (
                   <>
-                    <h2 className="text-xl font-black mb-4 text-slate-800 text-center">Create New Hostel</h2>
+                    <h2 className="text-xl font-black mb-4 text-slate-800 text-center">{tr('Create New Hostel', 'নতুন হোস্টেল তৈরি করুন')}</h2>
 
                     <form onSubmit={handleCreate} className="space-y-3">
                       {/* Field 1: Hostel Name */}
@@ -585,7 +604,7 @@ export function HostelOnboarding({
                         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><Building className="text-slate-400" size={16} /></div>
                         <input 
                           type="text" 
-                          placeholder="Hostel Name" 
+                          placeholder={tr('Hostel Name', 'হোস্টেল / মেসের নাম')} 
                           value={hostelName} 
                           onChange={(e) => setHostelName(e.target.value)} 
                           className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-bold text-slate-800 outline-none capitalize text-xs" 
@@ -598,7 +617,7 @@ export function HostelOnboarding({
                         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><UserCircle className="text-slate-400" size={16} /></div>
                         <input 
                           type="text" 
-                          placeholder="Your Name (Manager)" 
+                          placeholder={tr('Your Name (Manager)', 'আপনার নাম (ম্যানেজার)')} 
                           value={managerName} 
                           onChange={(e) => setManagerName(e.target.value)} 
                           className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all font-bold text-slate-800 outline-none capitalize text-xs" 
@@ -617,7 +636,7 @@ export function HostelOnboarding({
                           <div className="relative">
                             <input 
                               type="tel" 
-                              placeholder="Number (e.g. 01712345678)" 
+                              placeholder={tr('Number (e.g. 01712345678)', 'নম্বর (যেমন: 01712345678)')} 
                               value={paymentPhone} 
                               maxLength={15}
                               onChange={(e) => setPaymentPhone(e.target.value.replace(/[^0-9+\s-]/g, ''))} 
@@ -630,7 +649,7 @@ export function HostelOnboarding({
                             <div className="relative flex-1">
                               <input 
                                 type="text" 
-                                placeholder="Transaction ID (TrxID) *" 
+                                placeholder={tr('Transaction ID (TrxID) *', 'ট্রানজেকশন আইডি (TrxID) *')} 
                                 value={transactionId} 
                                 maxLength={16}
                                 onChange={(e) => setTransactionId(e.target.value.toUpperCase().slice(0, 16))} 
@@ -643,7 +662,7 @@ export function HostelOnboarding({
                                 onChange={(e) => setPaymentMethod(e.target.value)}
                                 className="h-full px-2 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs text-slate-800 outline-none cursor-pointer focus:border-blue-400"
                               >
-                                <option value="" disabled>Select</option>
+                                <option value="" disabled>{tr('Select', 'নির্বাচন')}</option>
                                 <option value="bKash">bKash</option>
                                 <option value="Nagad">Nagad</option>
                                 <option value="Rocket">Rocket</option>
@@ -661,29 +680,29 @@ export function HostelOnboarding({
                         disabled={!hostelName.trim() || !managerName.trim() || !isUsernameValid || (SHOW_PAYMENT_FIELDS && (!paymentPhone.trim() || !transactionId.trim() || !paymentMethod)) || loading} 
                         className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/20 active:scale-98"
                       >
-                        {loading ? <Loader2 className="animate-spin" size={16} /> : 'Create Hostel'}
+                        {loading ? <Loader2 className="animate-spin" size={16} /> : tr('Create Hostel', 'হোস্টেল তৈরি করুন')}
                       </button>
                     </form>
                   </>
                 ) : (
                   <div className="text-center py-3">
                     <div className="bg-amber-100 text-amber-700 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 animate-pulse"><Clock size={28} strokeWidth={2.5} /></div>
-                    <h2 className="text-xl font-black text-slate-800 mb-1.5">Submitted for Verification!</h2>
-                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-3">Awaiting Super Admin Approval</p>
+                    <h2 className="text-xl font-black text-slate-800 mb-1.5">{tr('Submitted for Verification!', 'যাচাইয়ের জন্য পাঠানো হয়েছে!')}</h2>
+                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-3">{tr('Awaiting Super Admin Approval', 'সুপার অ্যাডমিন অনুমোদনের অপেক্ষায়')}</p>
                     <div className="bg-white border border-slate-200 rounded-xl p-3.5 mb-4 text-xs text-slate-600 space-y-1.5 text-left">
-                      <p><strong>Hostel:</strong> {hostelName}</p>
-                      <p><strong>Username:</strong> <span className="font-mono font-bold text-slate-800">@{cleanUsernameVal}</span></p>
-                      {SHOW_PAYMENT_FIELDS && paymentMethod && <p><strong>Method:</strong> <span className="font-bold text-slate-800">{paymentMethod}</span></p>}
-                      {SHOW_PAYMENT_FIELDS && paymentPhone && <p><strong>Number:</strong> {paymentPhone}</p>}
-                      {SHOW_PAYMENT_FIELDS && transactionId && <p><strong>Transaction ID:</strong> <span className="font-mono text-blue-600 font-bold">{transactionId}</span></p>}
-                      <p><strong>Security Code:</strong> <span className="font-mono font-bold">{createdData.code}</span></p>
+                      <p><strong>{tr('Hostel:', 'হোস্টেল:')}</strong> {hostelName}</p>
+                      <p><strong>{tr('Username:', 'ইউজারনেম:')}</strong> <span className="font-mono font-bold text-slate-800">@{cleanUsernameVal}</span></p>
+                      {SHOW_PAYMENT_FIELDS && paymentMethod && <p><strong>{tr('Method:', 'মাধ্যম:')}</strong> <span className="font-bold text-slate-800">{paymentMethod}</span></p>}
+                      {SHOW_PAYMENT_FIELDS && paymentPhone && <p><strong>{tr('Number:', 'নম্বর:')}</strong> {paymentPhone}</p>}
+                      {SHOW_PAYMENT_FIELDS && transactionId && <p><strong>{tr('Transaction ID:', 'ট্রানজেকশন আইডি:')}</strong> <span className="font-mono text-blue-600 font-bold">{transactionId}</span></p>}
+                      <p><strong>{tr('Security Code:', 'সিকিউরিটি কোড:')}</strong> <span className="font-mono font-bold">{createdData.code}</span></p>
                       <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
                         {SHOW_PAYMENT_FIELDS
-                          ? 'The Super Admin will check the transaction statement and activate your hostel soon.'
-                          : 'The Super Admin will review your request and activate your hostel soon.'}
+                          ? tr('The Super Admin will check the transaction statement and activate your hostel soon.', 'সুপার অ্যাডমিন পেমেন্ট যাচাই করে শীঘ্রই আপনার হোস্টেল চালু করবেন।')
+                          : tr('The Super Admin will review your request and activate your hostel soon.', 'সুপার অ্যাডমিন আপনার আবেদনটি পর্যালোচনা করে শীঘ্রই আপনার হোস্টেল চালু করবেন।')}
                       </p>
                     </div>
-                    <button onClick={() => { setCreatedData(null); setMode('select'); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs shadow-md shadow-slate-900/10 transition-all active:scale-95 cursor-pointer">Back to Setup</button>
+                    <button onClick={() => { setCreatedData(null); setMode('select'); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs shadow-md shadow-slate-900/10 transition-all active:scale-95 cursor-pointer">{tr('Back to Setup', 'সেটআপে ফিরে যান')}</button>
                   </div>
                 )}
               </motion.div>
@@ -691,13 +710,13 @@ export function HostelOnboarding({
 
             {mode === 'join' && (
               <motion.div key="join" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                <h2 className="text-xl font-black mb-4 text-slate-800 text-center">Join Your Room</h2>
+                <h2 className="text-xl font-black mb-4 text-slate-800 text-center">{tr('Join Your Room', 'হোস্টেলে যুক্ত হোন')}</h2>
                 {joinSuccessMsg ? (
                   <div className="text-center py-3 animate-in zoom-in duration-300">
                     <div className="bg-emerald-100 text-emerald-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 shadow-inner"><Clock size={28} strokeWidth={2.5} /></div>
-                    <h3 className="text-base font-black text-slate-800 mb-1.5">Request Sent!</h3>
+                    <h3 className="text-base font-black text-slate-800 mb-1.5">{tr('Request Sent!', 'রিকোয়েস্ট পাঠানো হয়েছে!')}</h3>
                     <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4 bg-white p-3 rounded-xl border border-slate-200">{joinSuccessMsg}</p>
-                    <button onClick={() => { setMode('select'); setJoinSuccessMsg(''); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs transition-all">Return Home</button>
+                    <button onClick={() => { setMode('select'); setJoinSuccessMsg(''); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs transition-all">{tr('Return Home', 'হোমে ফিরে যান')}</button>
                   </div>
                 ) : (
                   <form onSubmit={(e) => handleJoin(e)} className="space-y-3">
@@ -705,7 +724,7 @@ export function HostelOnboarding({
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><UserCircle className="text-slate-400" size={16} /></div>
                       <input
                         type="text"
-                        placeholder="Your Display Name"
+                        placeholder={tr('Your Display Name', 'আপনার নাম')}
                         value={memberName}
                         onChange={(e) => {
                           setMemberName(e.target.value);
@@ -722,13 +741,13 @@ export function HostelOnboarding({
 
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><KeyRound className="text-slate-400" size={16} /></div>
-                      <input type="text" placeholder="6-DIGIT CODE" value={securityCode} onChange={(e) => { setSecurityCode(e.target.value.toUpperCase()); setError(''); setClaimCandidate(null); setNameSuggestions([]); }} maxLength={6} className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-black text-center text-lg tracking-[0.3em] text-slate-800 outline-none uppercase placeholder:tracking-normal placeholder:font-medium placeholder:text-left text-xs" />
+                      <input type="text" placeholder={tr('6-DIGIT CODE', '৬-অক্ষরের কোড')} value={securityCode} onChange={(e) => { setSecurityCode(e.target.value.toUpperCase()); setError(''); setClaimCandidate(null); setNameSuggestions([]); }} maxLength={6} className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-black text-center text-lg tracking-[0.3em] text-slate-800 outline-none uppercase placeholder:tracking-normal placeholder:font-medium placeholder:text-left text-xs" />
                     </div>
 
                     {nameSuggestions.length > 0 && (
                       <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">
                         <p className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                          <Sparkles size={12} className="text-blue-500" /> Available names you can use:
+                          <Sparkles size={12} className="text-blue-500" /> {tr('Available names you can use:', 'ব্যবহারযোগ্য নাম:')}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {nameSuggestions.map((sug) => (
@@ -752,7 +771,10 @@ export function HostelOnboarding({
                     {claimCandidate && (
                       <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-2 text-left">
                         <p className="text-[11px] font-bold text-blue-900 leading-snug">
-                          An unlinked flatmate profile <strong>"{claimCandidate.name}"</strong> was added by the manager. Is this you?
+                          {tr(
+                            `An unlinked flatmate profile "${claimCandidate.name}" was added by the manager. Is this you?`,
+                            `ম্যানেজার পূর্বে "${claimCandidate.name}" নামে একটি প্রোফাইল তৈরি করে রেখেছেন। এটি কি আপনি?`
+                          )}
                         </p>
                         <div className="flex gap-2">
                           <button
@@ -761,14 +783,14 @@ export function HostelOnboarding({
                             onClick={(e) => handleJoin(e as any, claimCandidate.id)}
                             className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[11px] cursor-pointer transition-all disabled:opacity-50"
                           >
-                            Confirm & Claim Profile
+                            {tr('Confirm & Claim Profile', 'নিশ্চিত করে প্রোফাইল নিন')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setClaimCandidate(null)}
                             className="px-3 py-2 bg-white border border-blue-200 text-slate-600 rounded-lg font-bold text-[11px] cursor-pointer hover:bg-slate-50"
                           >
-                            Change Name
+                            {tr('Change Name', 'নাম পরিবর্তন')}
                           </button>
                         </div>
                       </div>
@@ -781,7 +803,7 @@ export function HostelOnboarding({
                         disabled={securityCode.length < 4 || !memberName.trim() || !isUsernameValid || loading}
                         className="w-full py-3 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-slate-900/10 active:scale-95"
                       >
-                        {loading ? <Loader2 className="animate-spin" size={16} /> : 'Request Access'}
+                        {loading ? <Loader2 className="animate-spin" size={16} /> : tr('Request Access', 'যুক্ত হওয়ার রিকোয়েস্ট দিন')}
                       </button>
                     </div>
                   </form>

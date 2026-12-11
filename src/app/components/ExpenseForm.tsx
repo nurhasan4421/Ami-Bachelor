@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Receipt, Plus, Calendar, CheckCircle2, Edit3, Trash2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '../../lib/i18n';
 
 interface ExpenseData {
   id?: string;
@@ -32,6 +33,7 @@ export function ExpenseForm({
   currentExpenses = [],
   fixedCategories = [],
 }: Props) {
+  const { tr } = useLanguage();
   const categories = ['Account', 'Meal', 'Grocery'];
 
   const [description, setDescription] = useState('');
@@ -59,8 +61,8 @@ export function ExpenseForm({
       onAddExpense({ description, amount: parsedAmount, category, paidBy, date });
 
       const isDeposit = category === 'Account' || category === 'Meal';
-      const verb = isDeposit ? 'deposited' : 'expended';
-      const message = `৳${parsedAmount} ${verb} by ${paidBy} on ${category}`;
+      const verb = isDeposit ? tr('deposited', 'জমা দিয়েছেন') : tr('expended', 'খরচ করেছেন');
+      const message = `৳${parsedAmount} ${verb} (${paidBy} • ${category})`;
 
       const newFeedback: FeedbackCapsule = {
         id: Date.now(),
@@ -84,9 +86,9 @@ export function ExpenseForm({
             <Receipt size={20} />
           </div>
           <div>
-            <h3 className="font-sf-bold text-base text-[#141414]">Log Expense / Deposit</h3>
+            <h3 className="font-sf-bold text-base text-[#141414]">{tr('Log Expense / Deposit', 'খরচ / জমা যোগ করুন')}</h3>
             <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-              Quick Transaction Entry
+              {tr('Quick Transaction Entry', 'দ্রুত লেনদেন এন্ট্রি')}
             </p>
           </div>
         </div>
@@ -118,7 +120,7 @@ export function ExpenseForm({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                Category
+                {tr('Category', 'খাত')}
               </label>
               <select
                 value={category}
@@ -127,14 +129,14 @@ export function ExpenseForm({
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
-                    {c === 'Meal' ? 'Meal [ personal ]' : c}
+                    {c === 'Meal' ? tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]') : c === 'Account' ? tr('Account', 'অ্যাকাউন্ট') : tr('Grocery', 'বাজার')}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                Paid By
+                {tr('Paid By', 'পরিশোধকারী')}
               </label>
               <select
                 value={paidBy}
@@ -143,7 +145,7 @@ export function ExpenseForm({
                 required
               >
                 <option value="" disabled>
-                  Select flatmate...
+                  {tr('Select flatmate...', 'ফ্ল্যাটমেট নির্বাচন করুন...')}
                 </option>
                 {availablePayers.map((r) => (
                   <option key={r} value={r}>
@@ -157,7 +159,7 @@ export function ExpenseForm({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                Amount (BDT)
+                {tr('Amount (BDT)', 'টাকা (BDT)')}
               </label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center font-sf-bold text-xs text-[#626262] pointer-events-none">
@@ -177,13 +179,13 @@ export function ExpenseForm({
 
             <div>
               <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                Description
+                {tr('Description', 'বিবরণ')}
               </label>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Potato, rice"
+                placeholder={tr('e.g. Potato, rice', 'যেমন: আলু, চাল')}
                 className="w-full p-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500 transition-all placeholder-[#8e8e8e]"
                 required
               />
@@ -197,7 +199,7 @@ export function ExpenseForm({
             disabled={!description || !amount || !paidBy}
             className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-[30px] font-sf-semibold text-xs tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all shadow-md shadow-red-600/20 active:scale-[0.98] disabled:opacity-40"
           >
-            <Plus size={16} strokeWidth={2.5} /> Save Expense
+            <Plus size={16} strokeWidth={2.5} /> {tr('Save Expense', 'খরচ সংরক্ষণ')}
           </button>
 
           <div className="absolute top-full left-0 right-0 flex flex-col items-center mt-3 gap-2 pointer-events-none z-50">
@@ -230,7 +232,7 @@ export function ExpenseForm({
             className="absolute inset-0 z-50 bg-[#f3f3f1] p-5 rounded-[20px] overflow-hidden flex flex-col border border-[#d6d6d6]"
           >
             <div className="flex justify-between items-center mb-4">
-              <h4 className="font-sf-bold text-[#141414] text-base">Edit Logged Entries</h4>
+              <h4 className="font-sf-bold text-[#141414] text-base">{tr('Edit Logged Entries', 'লিপিবদ্ধ এন্ট্রি সম্পাদনা')}</h4>
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}

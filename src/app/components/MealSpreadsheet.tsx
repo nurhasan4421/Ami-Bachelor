@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Utensils, Edit3, Save } from 'lucide-react';
+import { useLanguage } from '../../lib/i18n';
 
 interface DailyMeal {
   id?: string;
@@ -25,6 +26,7 @@ export function MealSpreadsheet({
   isManager,
   onSaveMeals,
 }: Props) {
+  const { tr } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [draftMeals, setDraftMeals] = useState<DailyMeal[]>(dailyMeals);
 
@@ -72,9 +74,9 @@ export function MealSpreadsheet({
             <Utensils size={20} />
           </div>
           <div>
-            <h2 className="font-sf-bold text-lg text-[#141414]">Daily Meal Sheet</h2>
+            <h2 className="font-sf-bold text-lg text-[#141414]">{tr('Daily Meal Sheet', 'দৈনিক মিল শিট')}</h2>
             <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-              {totalMeals} Total Meals • ৳{costPerMeal.toFixed(2)} / Meal
+              {totalMeals} {tr('Total Meals', 'মোট মিল')} • ৳{costPerMeal.toFixed(2)} / {tr('Meal', 'মিল')}
             </p>
           </div>
         </div>
@@ -88,7 +90,7 @@ export function MealSpreadsheet({
                   ? 'bg-red-50 text-red-600 border-red-200'
                   : 'bg-[#e5e6e1] text-[#141414] hover:bg-[#dedfd9]'
               }`}
-              title={isEditing ? 'Cancel Edit' : 'Edit Meal Cells'}
+              title={isEditing ? tr('Cancel Edit', 'সম্পাদনা বাতিল') : tr('Edit Meal Cells', 'মিল সম্পাদনা')}
             >
               <Edit3 size={16} />
             </button>
@@ -97,7 +99,7 @@ export function MealSpreadsheet({
                 onClick={handleSave}
                 className="flex items-center gap-1.5 bg-red-600 text-white px-4 py-2 rounded-[30px] font-sf-semibold text-[11px] hover:bg-red-700 transition-colors shadow-md shadow-red-600/20 cursor-pointer"
               >
-                <Save size={14} /> Save Changes
+                <Save size={14} /> {tr('Save Changes', 'সংরক্ষণ করুন')}
               </button>
             )}
           </div>
@@ -110,7 +112,7 @@ export function MealSpreadsheet({
           <thead>
             <tr className="border-b border-[#d6d6d6] bg-black/5">
               <th className="p-3 font-sf-bold text-[#626262] uppercase text-[10px] tracking-wider sticky left-0 bg-[#dedfd9]">
-                Date
+                {tr('Date', 'তারিখ')}
               </th>
               {roommates.map((r) => (
                 <th
@@ -121,7 +123,7 @@ export function MealSpreadsheet({
                 </th>
               ))}
               <th className="p-3 font-sf-bold text-red-600 text-center uppercase text-[10px] tracking-wider">
-                Total
+                {tr('Total', 'মোট')}
               </th>
             </tr>
           </thead>
@@ -132,7 +134,7 @@ export function MealSpreadsheet({
                   colSpan={roommates.length + 2}
                   className="p-6 text-center text-[#626262] font-sf-regular"
                 >
-                  No meals recorded yet.
+                  {tr('No meals recorded yet.', 'এখনো কোনো মিল যোগ করা হয়নি।')}
                 </td>
               </tr>
             ) : (
@@ -192,7 +194,7 @@ export function MealSpreadsheet({
           <tfoot>
             <tr className="border-t-2 border-[#d6d6d6] bg-black/5 font-sf-bold">
               <td className="p-3 uppercase text-[10px] text-[#626262] sticky left-0 bg-[#dedfd9]">
-                Total Meals
+                {tr('Total Meals', 'মোট মিল')}
               </td>
               {roommates.map((r) => (
                 <td key={r} className="p-3 text-center text-[#141414] font-sf-bold text-sm">

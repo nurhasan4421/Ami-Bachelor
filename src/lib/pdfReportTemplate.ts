@@ -13,6 +13,10 @@ export function generatePrintableDoc({
   contentHtml: string;
 }): string {
   const cleanDefault = defaultFilename.endsWith('.pdf') ? defaultFilename : `${defaultFilename}.pdf`;
+  let isBn = false;
+  try {
+    isBn = typeof window !== 'undefined' && localStorage.getItem('ami_lang') === 'bn';
+  } catch {}
 
   return `<!DOCTYPE html>
 <html>
@@ -154,14 +158,14 @@ export function generatePrintableDoc({
 <body>
   <div class="no-print tb-bar">
     <div class="tb-row">
-      <button type="button" onclick="goBack()" class="tb-btn tb-back">← Back</button>
+      <button type="button" onclick="goBack()" class="tb-btn tb-back">${isBn ? '← ফিরে যান' : '← Back'}</button>
       <div class="tb-name-box">
-        <span class="tb-tag">File:</span>
-        <input type="text" id="pdfNameInput" value="${cleanDefault}" placeholder="Enter file name" oninput="document.title=this.value" />
+        <span class="tb-tag">${isBn ? 'ফাইল:' : 'File:'}</span>
+        <input type="text" id="pdfNameInput" value="${cleanDefault}" placeholder="${isBn ? 'ফাইলের নাম লিখুন' : 'Enter file name'}" oninput="document.title=this.value" />
       </div>
       <div class="tb-btns">
-        <button type="button" id="btnSavePDF" onclick="handleSavePDF()" class="tb-btn tb-save">📥 Save / Download</button>
-        <button type="button" onclick="window.print()" class="tb-btn tb-print">🖨️ Print</button>
+        <button type="button" id="btnSavePDF" onclick="handleSavePDF()" class="tb-btn tb-save">📥 ${isBn ? 'সেভ / ডাউনলোড' : 'Save / Download'}</button>
+        <button type="button" onclick="window.print()" class="tb-btn tb-print">🖨️ ${isBn ? 'প্রিন্ট' : 'Print'}</button>
       </div>
     </div>
   </div>

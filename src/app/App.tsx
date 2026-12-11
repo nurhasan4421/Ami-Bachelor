@@ -18,6 +18,7 @@ import SuperAdminPage from '@/components/SuperAdminPage';
 import { AboutPage } from '@/components/AboutPage';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
+import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
 
 import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
 
@@ -47,11 +48,13 @@ interface MemberAvail { id: number; user_id: string; name: string; status: 'in'|
 
 type ViewState = 'dashboard' | 'timeline' | 'fixed-costs' | 'meals' | 'expenses' | 'accounts' | 'manage-hostel' | 'settings' | 'availability' | 'super-admin' | 'about';
 const StatusBadge = ({ balance }: { balance: number }) => {
-  if (Math.abs(balance) < 1) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">Paid</span>;
-  if (balance > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">CR ৳{balance.toFixed(0)}</span>;
-  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">Due ৳{Math.abs(balance).toFixed(0)}</span>;
+  const { tr } = useLanguage();
+  if (Math.abs(balance) < 1) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Paid', 'পরিশোধিত')}</span>;
+  if (balance > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{balance.toFixed(0)}</span>;
+  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{Math.abs(balance).toFixed(0)}</span>;
 };
 export default function App() {
+  const { tr, lang } = useLanguage();
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [months, setMonths] = useState<MonthSheet[]>([]);
@@ -231,24 +234,27 @@ export default function App() {
     e.preventDefault();
     const clean = claimInput.trim().replace(/^@+/, '').toLowerCase();
     if (!/^[a-z0-9._]{3,24}$/.test(clean)) {
-      setClaimError('Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).');
+      setClaimError(tr(
+        'Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).',
+        'ইউজারনেম ৩–২৪ অক্ষরের হতে হবে (ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, ডট বা আন্ডারস্কোর)।'
+      ));
       return;
     }
     if (claimStatus === 'taken') {
-      setClaimError(`@${clean} is already taken. Please choose another.`);
+      setClaimError(tr(`@${clean} is already taken. Please choose another.`, `@${clean} আগেই নেওয়া হয়েছে। অন্য একটি বেছে নিন।`));
       return;
     }
     setClaimingUsername(true);
     setClaimError('');
     try {
       const { error: claimErr } = await supabase.rpc('claim_or_set_username', { p_username: clean });
-      if (claimErr) throw new Error(claimErr.message || 'Could not claim username.');
+      if (claimErr) throw new Error(claimErr.message || tr('Could not claim username.', 'ইউজারনেম নেওয়া সম্ভব হয়নি।'));
       await fetchUserProfile();
       await fetchSheetData();
       setClaimInput('');
-      showToast(`Username @${clean} claimed!`);
+      showToast(tr(`Username @${clean} claimed!`, `ইউজারনেম @${clean} সংরক্ষণ হয়েছে!`));
     } catch (err: any) {
-      setClaimError(err?.message || 'Could not claim username.');
+      setClaimError(err?.message || tr('Could not claim username.', 'ইউজারনেম নেওয়া সম্ভব হয়নি।'));
     } finally {
       setClaimingUsername(false);
     }
@@ -520,19 +526,19 @@ export default function App() {
   const handleConfirmActiveMonthRedirect = () => {
     if (hostelActiveMonth) {
       setActiveMonthId(hostelActiveMonth.id);
-      showToast(`Switched to active month: ${hostelActiveMonth.name}`);
+      showToast(tr(`Switched to active month: ${hostelActiveMonth.name}`, `চলতি মাসে যাওয়া হয়েছে: ${hostelActiveMonth.name}`));
     }
     setShowActiveMonthRedirectDialog(false);
   };
 
   const handleWaitActiveMonthRedirect = () => {
     setShowActiveMonthRedirectDialog(false);
-    showToast("Waiting 3 minutes before auto-switching to active month", "info");
+    showToast(tr("Waiting 3 minutes before auto-switching to active month", "৩ মিনিট পর স্বয়ংক্রিয়ভাবে চলতি মাসে নেওয়া হবে"), "info");
     if (activeMonthGraceTimerRef.current) clearTimeout(activeMonthGraceTimerRef.current);
     activeMonthGraceTimerRef.current = setTimeout(() => {
       if (hostelActiveMonth) {
         setActiveMonthId(hostelActiveMonth.id);
-        showToast(`Auto-switched to active month (${hostelActiveMonth.name})`);
+        showToast(tr(`Auto-switched to active month (${hostelActiveMonth.name})`, `স্বয়ংক্রিয়ভাবে চলতি মাসে নেওয়া হয়েছে (${hostelActiveMonth.name})`));
       }
     }, 3 * 60 * 1000);
   };
@@ -607,7 +613,7 @@ export default function App() {
       if (syncTimer) clearTimeout(syncTimer);
       syncTimer = setTimeout(() => {
         fetchSheetData();
-        showToast(msg || "Data updated live", "info");
+        showToast(msg || tr("Data updated live", "ডেটা লাইভ আপডেট হয়েছে"), "info");
       }, 350);
     };
 
@@ -628,34 +634,34 @@ export default function App() {
           // Check if it's meant for everyone or specifically for current user
           if (!newNoti.target_member_id || newNoti.target_member_id === session?.user?.id) {
             setBroadcastNotice(newNoti.message);
-            showToast(`New Announcement: ${newNoti.message}`);
-            showPhonePushNotification('Ami Bachelor - Notice', newNoti.message);
+            showToast(tr(`New Announcement: ${newNoti.message}`, `নতুন ঘোষণা: ${newNoti.message}`));
+            showPhonePushNotification(tr('Ami Bachelor - Notice', 'আমি ব্যাচেলর - নোটিশ'), newNoti.message);
           }
         }
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'roommates', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Flatmates updated live");
+        triggerSilentSync(tr("Flatmates updated live", "ফ্ল্যাটমেট তথ্য আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Expenses updated live");
+        triggerSilentSync(tr("Expenses updated live", "খরচের হিসাব আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_meals', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Meals updated live");
+        triggerSilentSync(tr("Meals updated live", "মিলের হিসাব আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'food_deposits', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Deposits updated live");
+        triggerSilentSync(tr("Deposits updated live", "জমার হিসাব আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fixed_costs', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Fixed costs updated live");
+        triggerSilentSync(tr("Fixed costs updated live", "ফিক্সড খরচ আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bazar_list', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Bazar list updated live");
+        triggerSilentSync(tr("Bazar list updated live", "বাজার তালিকা আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_schedules', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Meal schedule updated live");
+        triggerSilentSync(tr("Meal schedule updated live", "খাবারের মেনু আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'months', filter: `id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync("Month updated live");
+        triggerSilentSync(tr("Month updated live", "মাসের তথ্য আপডেট হয়েছে"));
       })
       .subscribe();
 
@@ -717,20 +723,20 @@ export default function App() {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
-        <h1 style="margin: 0; font-size: 22px;">Master Transaction Register</h1>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.hostels?.name || 'Hostel Workspace'} • ${currentMonthObj?.name || 'Current Month'}</p>
-        <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">Total Logged: <b>৳${totalExp.toLocaleString()}</b> across ${expenses.length} records</p>
+        <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস')} • ${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')}</p>
+        <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${totalExp.toLocaleString()}</b> (${expenses.length} ${tr('records', 'টি রেকর্ড')})</p>
       </div>
 
-      <h2>Transaction Details</h2>
+      <h2>${tr('Transaction Details', 'লেনদেনের বিবরণ')}</h2>
       <table>
         <thead>
           <tr>
-            <th style="width: 100px;">Date</th>
-            <th>Description</th>
-            <th>Category</th>
-            <th>Paid By</th>
-            <th class="text-right" style="width: 120px;">Amount</th>
+            <th style="width: 100px;">${tr('Date', 'তারিখ')}</th>
+            <th>${tr('Description', 'বিবরণ')}</th>
+            <th>${tr('Category', 'খাত')}</th>
+            <th>${tr('Paid By', 'পরিশোধকারী')}</th>
+            <th class="text-right" style="width: 120px;">${tr('Amount', 'টাকা')}</th>
           </tr>
         </thead>
         <tbody>
@@ -746,7 +752,7 @@ export default function App() {
         </tbody>
         <tfoot>
           <tr style="background: #f8fafc; font-weight: bold;">
-            <td colspan="4" class="text-right">TOTAL EXPENSES:</td>
+            <td colspan="4" class="text-right">${tr('TOTAL EXPENSES:', 'মোট খরচ:')}</td>
             <td class="text-right font-mono" style="color: #ff0000; font-size: 15px;">৳${totalExp.toFixed(2)}</td>
           </tr>
         </tfoot>
@@ -786,22 +792,22 @@ export default function App() {
       );
 
       logAction(`Set "${targetMonth.name}" as current active month for all members`);
-      showToast(`Set "${targetMonth.name}" as active month for all members!`);
+      showToast(tr(`Set "${targetMonth.name}" as active month for all members!`, `সকল সদস্যের জন্য "${targetMonth.name}" সক্রিয় মাস হিসেবে নির্ধারিত হয়েছে!`));
       await fetchMonthsAndHostels();
     } catch (err) {
       console.error('Failed setting active month:', err);
-      showToast('Failed to set active month', 'error');
+      showToast(tr('Failed to set active month', 'সক্রিয় মাস নির্ধারণ ব্যর্থ হয়েছে'), 'error');
     }
   };
 
   // 🌟 NEW: Custom Modal Handlers
   const handleRenameMonth = (m: MonthSheet) => {
-    setDialog({ isOpen: true, type: 'prompt', title: 'Rename Month', defaultValue: m.name, onConfirm: async (newName: string | undefined) => {
+    setDialog({ isOpen: true, type: 'prompt', title: tr('Rename Month', 'মাসের নাম পরিবর্তন'), defaultValue: m.name, onConfirm: async (newName: string | undefined) => {
       if (!newName || newName === m.name) return;
       await supabase.from('months').update({ name: newName }).eq('id', m.id);
       setMonths(months.map(mon => mon.id === m.id ? { ...mon, name: newName } : mon));
       logAction(`Renamed month to: ${newName}`);
-      showToast("Month renamed successfully");
+      showToast(tr("Month renamed successfully", "মাসের নাম সফলভাবে পরিবর্তিত হয়েছে"));
     }});
   };
 
@@ -815,7 +821,7 @@ export default function App() {
   };
 
   const handleCloneMonth = (m: MonthSheet) => {
-    setDialog({ isOpen: true, type: 'prompt', title: 'Clone Month', defaultValue: `${m.name} (Copy)`, onConfirm: async (newName: string | undefined) => {
+    setDialog({ isOpen: true, type: 'prompt', title: tr('Clone Month', 'মাস ক্লোন করুন'), defaultValue: `${m.name} (Copy)`, onConfirm: async (newName: string | undefined) => {
       if (!newName) return;
       const { data: newMonth } = await supabase.from('months').insert([{ name: newName, owner_id: session?.user.id, hostel_id: m.hostel_id, security_code: m.security_code }]).select('*, hostels(id, name, security_code)');
       if (newMonth) { 
@@ -841,13 +847,13 @@ export default function App() {
         if (oldFixed) await supabase.from('fixed_costs').insert(oldFixed.map(f => ({ category: f.category, amount: f.amount, month_id: newMonth[0].id })));
         copyMemberPlansToMonth(m.id, newMonth[0].id);
         setMonths([...months, newMonth[0]]); setActiveMonthId(newMonth[0].id); logAction(`Cloned month: ${newName}`); 
-        showToast("Month cloned successfully");
+        showToast(tr("Month cloned successfully", "মাস সফলভাবে ক্লোন করা হয়েছে"));
       }
     }});
   };
 
   const handleAddMonth = () => {
-    setDialog({ isOpen: true, type: 'prompt', title: 'New Month', placeholder: 'e.g., May 2026', onConfirm: async (name: string | undefined) => {
+    setDialog({ isOpen: true, type: 'prompt', title: tr('New Month', 'নতুন মাস'), placeholder: tr('e.g., May 2026', 'যেমন: মে ২০২৬'), onConfirm: async (name: string | undefined) => {
       if (!name) return;
       const currentHostel = months.find(m => m.id === activeMonthId);
       const { data: oldRooms } = await supabase.from('roommates').select('*').eq('month_id', activeMonthId);
@@ -869,7 +875,7 @@ export default function App() {
         await supabase.from('roommates').insert(roomsToInsert);
         if (activeMonthId) copyMemberPlansToMonth(activeMonthId, newMonth[0].id);
         setMonths([...months, newMonth[0]]); setActiveMonthId(newMonth[0].id); logAction(`Added new month: ${name}`); 
-        showToast("New month created!");
+        showToast(tr("New month created!", "নতুন মাস তৈরি হয়েছে!"));
       }
     }});
   };
@@ -889,7 +895,7 @@ export default function App() {
     if (claimRoommateId) {
       const target = roommatesData.find((r) => r.id === claimRoommateId);
       if (!target || target.user_id !== null) {
-        showToast('This flatmate profile is already linked to an account. Rename or reject this request.', 'error');
+        showToast(tr('This flatmate profile is already linked to an account. Rename or reject this request.', 'এই ফ্ল্যাটমেট প্রোফাইলটি ইতোমধ্যে অন্য অ্যাকাউন্টের সাথে যুক্ত। রিকোয়েস্টটির নাম বদলান বা বাতিল করুন।'), 'error');
         return false;
       }
       const { data: claimedRow, error: claimErr } = await supabase
@@ -905,7 +911,7 @@ export default function App() {
         .select('id')
         .maybeSingle();
       if (claimErr || !claimedRow) {
-        showToast(claimErr?.message || 'Failed to link flatmate profile', 'error');
+        showToast(claimErr?.message || tr('Failed to link flatmate profile', 'ফ্ল্যাটমেট প্রোফাইল যুক্ত করা যায়নি'), 'error');
         return false;
       }
       if (target && target.name.trim().toLowerCase() !== cleanName.toLowerCase()) {
@@ -918,12 +924,12 @@ export default function App() {
       if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
       logAction(`Linked account to flatmate: ${cleanName}${username ? ` (@${username})` : ''}`);
       fetchSheetData();
-      showToast(`Profile linked for ${cleanName}`);
+      showToast(tr(`Profile linked for ${cleanName}`, `${cleanName}-এর প্রোফাইল যুক্ত হয়েছে`));
       return true;
     }
 
     if (roommates.map((r) => r.trim().toLowerCase()).includes(cleanName.toLowerCase())) {
-      showToast(`"${cleanName}" already exists in this month! Edit the name before approving.`, 'error');
+      showToast(tr(`"${cleanName}" already exists in this month! Edit the name before approving.`, `এই মাসে "${cleanName}" ইতোমধ্যেই আছেন! অনুমোদনের আগে নাম সম্পাদনা করুন।`), 'error');
       return false;
     }
 
@@ -939,13 +945,13 @@ export default function App() {
       },
     ]);
     if (insErr) {
-      showToast(insErr.message || 'Could not add flatmate', 'error');
+      showToast(insErr.message || tr('Could not add flatmate', 'ফ্ল্যাটমেট যোগ করা যায়নি'), 'error');
       return false;
     }
     if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
     logAction(`Added flatmate: ${cleanName}${username ? ` (@${username})` : ''}`);
     fetchSheetData();
-    showToast('Flatmate added');
+    showToast(tr('Flatmate added', 'ফ্ল্যাটমেট যোগ হয়েছে'));
     return true;
   };
 
@@ -954,21 +960,21 @@ export default function App() {
     await supabase.from('roommates').delete().eq('name', n).eq('month_id', activeMonthId);
     logAction(`Removed flatmate: ${n}`);
     fetchSheetData();
-    showToast('Flatmate removed');
+    showToast(tr('Flatmate removed', 'ফ্ল্যাটমেট সরানো হয়েছে'));
   };
 
   const handleRenamedRoommate = (oldName: string, newName: string) => {
     logAction(`Renamed flatmate: ${oldName} → ${newName}`);
     fetchSheetData();
-    showToast(`Renamed ${oldName} to ${newName}`);
+    showToast(tr(`Renamed ${oldName} to ${newName}`, `${oldName}-এর নাম ${newName} করা হয়েছে`));
   };
 
   const handleDeleteTimelineMonth = (mId: string) => {
     const monthToDelete = months.find(m => m.id === mId);
     const remainingInHostel = months.filter(m => m.hostels?.id === monthToDelete?.hostels?.id);
-    if (remainingInHostel.length <= 1) { showToast("Cannot delete the last remaining month! Create a new one first.", "error"); return; }
+    if (remainingInHostel.length <= 1) { showToast(tr("Cannot delete the last remaining month! Create a new one first.", "সর্বশেষ অবশিষ্ট মাসটি মুছা যাবে না! আগে নতুন একটি তৈরি করুন।"), "error"); return; }
     
-    setDialog({ isOpen: true, type: 'confirm', title: 'Delete Month', message: `Are you sure you want to permanently delete "${monthToDelete?.name}"?`, isDanger: true, onConfirm: async () => {
+    setDialog({ isOpen: true, type: 'confirm', title: tr('Delete Month', 'মাস মুছুন'), message: tr(`Are you sure you want to permanently delete "${monthToDelete?.name}"?`, `আপনি কি নিশ্চিত যে "${monthToDelete?.name}" স্থায়ীভাবে মুছে ফেলতে চান?`), isDanger: true, onConfirm: async () => {
       const { error } = await supabase.from('months').delete().eq('id', mId);
       if (!error) {
         const updated = months.filter(m => m.id !== mId);
@@ -977,7 +983,7 @@ export default function App() {
           const freshRemaining = updated.filter(m => m.hostels?.id === monthToDelete?.hostels?.id);
           setActiveMonthId(freshRemaining[freshRemaining.length - 1].id); 
         }
-        showToast("Month deleted permanently");
+        showToast(tr("Month deleted permanently", "মাস স্থায়ীভাবে মুছে ফেলা হয়েছে"));
       }
     }});
   };
@@ -986,32 +992,32 @@ export default function App() {
     if (!activeMonthId) return;
     const currentMonth = months.find(m => m.id === activeMonthId);
     const remainingInHostel = months.filter(m => m.hostels?.id === currentMonth?.hostels?.id);
-    if (remainingInHostel.length <= 1) { showToast("Cannot delete the last remaining month! Create a new one first.", "error"); return; }
+    if (remainingInHostel.length <= 1) { showToast(tr("Cannot delete the last remaining month! Create a new one first.", "সর্বশেষ অবশিষ্ট মাসটি মুছা যাবে না! আগে নতুন একটি তৈরি করুন।"), "error"); return; }
     
-    setDialog({ isOpen: true, type: 'confirm', title: 'Delete Month', message: `Delete "${currentMonth?.name}"?`, isDanger: true, onConfirm: async () => {
+    setDialog({ isOpen: true, type: 'confirm', title: tr('Delete Month', 'মাস মুছুন'), message: tr(`Delete "${currentMonth?.name}"?`, `"${currentMonth?.name}" মুছে ফেলবেন?`), isDanger: true, onConfirm: async () => {
       const { error } = await supabase.from('months').delete().eq('id', activeMonthId);
       if (!error) {
         const updated = months.filter(m => m.id !== activeMonthId);
         setMonths(updated); const freshRemaining = updated.filter(m => m.hostels?.id === currentMonth?.hostels?.id);
         setActiveMonthId(freshRemaining[freshRemaining.length - 1].id); setIsMenuOpen(false);
-        showToast("Month deleted");
+        showToast(tr("Month deleted", "মাস মুছে ফেলা হয়েছে"));
       }
     }});
   };
 
   const handleDeleteHostel = () => {
     const correctCode = currentMonthObj?.hostels?.security_code;
-    setDialog({ isOpen: true, type: 'confirm', title: 'DELETE WORKSPACE?', message: 'This cannot be undone. Are you absolutely sure?', isDanger: true, onConfirm: () => {
+    setDialog({ isOpen: true, type: 'confirm', title: tr('DELETE WORKSPACE?', 'হোস্টেল মুছে ফেলবেন?'), message: tr('This cannot be undone. Are you absolutely sure?', 'এটি আর ফিরিয়ে আনা যাবে না। আপনি কি পুরোপুরি নিশ্চিত?'), isDanger: true, onConfirm: () => {
        setTimeout(() => {
-         setDialog({ isOpen: true, type: 'prompt', title: 'Confirm Deletion', message: `Enter Code (${correctCode}) to confirm:`, isDanger: true, onConfirm: async (val: string | undefined) => {
-           if (val !== correctCode) { showToast("Incorrect code.", "error"); return; }
+         setDialog({ isOpen: true, type: 'prompt', title: tr('Confirm Deletion', 'মুছে ফেলা নিশ্চিত করুন'), message: tr(`Enter Code (${correctCode}) to confirm:`, `নিশ্চিত করতে কোড (${correctCode}) লিখুন:`), isDanger: true, onConfirm: async (val: string | undefined) => {
+           if (val !== correctCode) { showToast(tr("Incorrect code.", "ভুল কোড।"), "error"); return; }
            try {
               setLoadingAuth(true);
               await supabase.from('months').delete().eq('owner_id', session?.user?.id).eq('hostel_id', currentMonthObj?.hostel_id);
               if (currentMonthObj?.hostel_id) await supabase.from('hostels').delete().eq('id', currentMonthObj.hostel_id);
               setActiveMonthId(null); await fetchMonthsAndHostels(); setLoadingAuth(false);
-              showToast("Workspace deleted");
-           } catch (e: any) { showToast("Failed: " + e.message, "error"); setLoadingAuth(false); }
+              showToast(tr("Workspace deleted", "হোস্টেল মুছে ফেলা হয়েছে"));
+           } catch (e: any) { showToast(tr("Failed: ", "ব্যর্থ: ") + e.message, "error"); setLoadingAuth(false); }
          }});
        }, 300);
     }});
@@ -1019,23 +1025,23 @@ export default function App() {
 
   const handleResetData = () => {
     if (!activeMonthId) return;
-    setDialog({ isOpen: true, type: 'confirm', title: 'Reset Month Data', message: 'WARNING: Will delete all expenses/meals/deposits for this month. Proceed?', isDanger: true, onConfirm: async () => {
+    setDialog({ isOpen: true, type: 'confirm', title: tr('Reset Month Data', 'মাসের ডেটা রিসেট করুন'), message: tr('WARNING: Will delete all expenses/meals/deposits for this month. Proceed?', 'সতর্কতা: এই মাসের সকল খরচ/মিল/জমা মুছে যাবে। এগিয়ে যাবেন?'), isDanger: true, onConfirm: async () => {
       try {
         await Promise.all(['expenses', 'daily_meals', 'food_deposits', 'manual_adjustments', 'fixed_costs', 'history_logs', 'bazar_list', 'meal_schedules', 'member_availability'].map(t => supabase.from(t).delete().eq('month_id', activeMonthId)));
         fetchSheetData(); setIsMenuOpen(false);
-        showToast("Sheet data reset to zero");
+        showToast(tr("Sheet data reset to zero", "এই মাসের হিসাব শূন্য করা হয়েছে"));
       } catch (e) { console.error(e); }
     }});
   };
 
   const handleCopyCode = () => {
     const code = currentMonthObj?.hostels?.security_code || '';
-    if (code) { navigator.clipboard.writeText(code); setCopiedCode(true); setTimeout(() => setCopiedCode(false), 2000); showToast("Code Copied!"); }
+    if (code) { navigator.clipboard.writeText(code); setCopiedCode(true); setTimeout(() => setCopiedCode(false), 2000); showToast(tr("Code Copied!", "কোড কপি হয়েছে!")); }
   };
 
   const handleCopyTelegramCode = () => {
     const code = currentMonthObj?.hostels?.telegram_link_code || '';
-    if (code) { navigator.clipboard.writeText(`/link ${code}`); setCopiedTelegramCode(true); setTimeout(() => setCopiedTelegramCode(false), 2000); showToast("Telegram command copied! Paste into bot"); }
+    if (code) { navigator.clipboard.writeText(`/link ${code}`); setCopiedTelegramCode(true); setTimeout(() => setCopiedTelegramCode(false), 2000); showToast(tr("Telegram command copied! Paste into bot", "টেলিগ্রাম কমান্ড কপি হয়েছে! বটে পেস্ট করুন")); }
   };
 
   const handleRegenerateTelegramCode = async () => {
@@ -1061,11 +1067,11 @@ export default function App() {
         .delete()
         .eq('hostel_id', hostelId);
 
-      showToast("Telegram Connect Code regenerated! Previous bot connections disconnected.");
+      showToast(tr("Telegram Connect Code regenerated! Previous bot connections disconnected.", "নতুন টেলিগ্রাম কানেক্ট কোড তৈরি হয়েছে! আগের বট সংযোগগুলো বিচ্ছিন্ন হয়েছে।"));
       fetchMonthsAndHostels();
     } catch (e: any) {
       console.error(e);
-      showToast("Failed to regenerate code", "error");
+      showToast(tr("Failed to regenerate code", "কোড পরিবর্তন ব্যর্থ হয়েছে"), "error");
     } finally {
       setRegeneratingTelegram(false);
     }
@@ -1078,7 +1084,7 @@ export default function App() {
       setExpenses(prev => [{ ...data[0], amount: Number(data[0].amount) }, ...prev]); 
       logAction(`Logged expense: ${ed.description} (৳${ed.amount})`); 
       fetchSheetData();
-      showToast("Saved successfully");
+      showToast(tr("Saved successfully", "সফলভাবে সংরক্ষিত হয়েছে"));
     }
   };
   const handleDeleteExpense = async (id: string) => {
@@ -1092,10 +1098,10 @@ export default function App() {
       if (!error) {
         setExpenses((prev) => prev.filter((ex) => ex.id !== id));
         fetchSheetData();
-        showToast("Entry deleted successfully");
+        showToast(tr("Entry deleted successfully", "এন্ট্রি সফলভাবে মুছে ফেলা হয়েছে"));
       } else {
         console.error("Error deleting:", error.message);
-        showToast("Failed to delete entry", "error");
+        showToast(tr("Failed to delete entry", "এন্ট্রি মোছা যায়নি"), "error");
       }
     } catch (e) {
       console.error("Error:", e);
@@ -1113,10 +1119,10 @@ export default function App() {
       if (!error) {
         setFoodDeposits((prev) => prev.filter((d) => d.id !== id));
         fetchSheetData();
-        showToast("Deposit deleted successfully");
+        showToast(tr("Deposit deleted successfully", "জমা সফলভাবে মুছে ফেলা হয়েছে"));
       } else {
         console.error("Error deleting deposit:", error.message);
-        showToast("Failed to delete deposit", "error");
+        showToast(tr("Failed to delete deposit", "জমা মোছা যায়নি"), "error");
       }
     } catch (e) {
       console.error("Error:", e);
@@ -1132,7 +1138,7 @@ export default function App() {
       await supabase.from('daily_meals').insert([{ date, meals: { [person]: meals }, month_id: activeMonthId }]);
     }
     logAction(`Logged ${meals} meal(s) for ${person}`); fetchSheetData();
-    showToast("Meal added!");
+    showToast(tr("Meal added!", "মিল যোগ হয়েছে!"));
   };
 
   const [broadcastNotice, setBroadcastNotice] = useState<string>(() => {
@@ -1145,7 +1151,7 @@ export default function App() {
     setBroadcastNotice(trimmed);
     localStorage.setItem('ami_hostel_notice', trimmed);
     logAction(`Notice sent: ${trimmed}`);
-    showToast(`Notification sent to flatmates!`);
+    showToast(tr(`Notification sent to flatmates!`, `ফ্ল্যাটমেটদের কাছে নোটিশ পাঠানো হয়েছে!`));
 
     if (activeMonthId) {
       try {
@@ -1169,9 +1175,9 @@ export default function App() {
       setFoodDeposits(prev => [...prev, { ...data[0], amount: Number(data[0].amount) }]);
       logAction(`Logged deposit: ৳${amount} for ${person}`);
       fetchSheetData();
-      showToast(`Deposit of ৳${amount} saved for ${person}`);
+      showToast(tr(`Deposit of ৳${amount} saved for ${person}`, `${person}-এর জন্য ৳${amount} জমা হয়েছে`));
     } else if (error) {
-      showToast(`Failed to save deposit: ${error.message}`, 'error');
+      showToast(tr(`Failed to save deposit: ${error.message}`, `জমা সংরক্ষণ ব্যর্থ: ${error.message}`), 'error');
     }
   };
 
@@ -1179,18 +1185,18 @@ export default function App() {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
         <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
-        <h1 style="margin: 0; font-size: 22px;">Workspace Summary Report: ${currentMonthObj?.hostels?.name || 'Hostel Mess'}</h1>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.name || 'Current Month'} • Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+        <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস')}</h1>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${currentMonthObj?.name || tr('Current Month', 'চলতি মাস')} • ${tr('Generated', 'তৈরি')} ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
       </div>
 
-      <h2>1. Members Account Summary</h2>
+      <h2>${tr('1. Members Account Summary', '১. সদস্যদের হিসাবের সারসংক্ষেপ')}</h2>
       <table>
         <thead>
           <tr>
-            <th>Member Name</th>
-            <th class="text-right">Total Bill</th>
-            <th class="text-right">Total Paid</th>
-            <th class="text-right">Net Balance</th>
+            <th>${tr('Member Name', 'সদস্যের নাম')}</th>
+            <th class="text-right">${tr('Total Bill', 'মোট বিল')}</th>
+            <th class="text-right">${tr('Total Paid', 'মোট জমা')}</th>
+            <th class="text-right">${tr('Net Balance', 'নিট ব্যালেন্স')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1202,20 +1208,20 @@ export default function App() {
                 <td><b>${a.name}</b></td>
                 <td class="text-right font-mono">৳${totalBill.toFixed(2)}</td>
                 <td class="text-right font-mono">৳${a.paid.toFixed(2)}</td>
-                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? 'DUE ৳'+bal.toFixed(2) : 'CR ৳'+Math.abs(bal).toFixed(2)}</td>
+                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+bal.toFixed(2) : tr('CR', 'জমা') + ' ৳'+Math.abs(bal).toFixed(2)}</td>
               </tr>
             `;
           }).join('')}
         </tbody>
       </table>
 
-      <h2>2. Fixed Costs</h2>
+      <h2>${tr('2. Fixed Costs', '২. ফিক্সড খরচ')}</h2>
       <table>
         <thead>
           <tr>
-            <th>Category</th>
-            <th class="text-right">Total Amount</th>
-            <th class="text-right">Per Person (${roommates.length})</th>
+            <th>${tr('Category', 'খাত')}</th>
+            <th class="text-right">${tr('Total Amount', 'মোট টাকা')}</th>
+            <th class="text-right">${tr('Per Person', 'জনপ্রতি')} (${roommates.length})</th>
           </tr>
         </thead>
         <tbody>
@@ -1229,15 +1235,15 @@ export default function App() {
         </tbody>
       </table>
 
-      <h2>3. Expense History</h2>
+      <h2>${tr('3. Expense History', '৩. খরচের তালিকা')}</h2>
       <table>
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Category</th>
-            <th>Paid By</th>
-            <th class="text-right">Amount</th>
+            <th>${tr('Date', 'তারিখ')}</th>
+            <th>${tr('Description', 'বিবরণ')}</th>
+            <th>${tr('Category', 'খাত')}</th>
+            <th>${tr('Paid By', 'পরিশোধকারী')}</th>
+            <th class="text-right">${tr('Amount', 'টাকা')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1253,12 +1259,12 @@ export default function App() {
         </tbody>
       </table>
 
-      <h2>4. Member Meal Count</h2>
+      <h2>${tr('4. Member Meal Count', '৪. সদস্যদের মিল সংখ্যা')}</h2>
       <table>
         <thead>
           <tr>
-            <th>Member Name</th>
-            <th class="text-right">Total Meals Consumed</th>
+            <th>${tr('Member Name', 'সদস্যের নাম')}</th>
+            <th class="text-right">${tr('Total Meals Consumed', 'মোট মিল')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1449,20 +1455,20 @@ export default function App() {
     <div class="header">
       <img src="${window.location.origin}/logo.png" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
       <h1 class="hostel-name">${hostelName}</h1>
-      <p class="meta">Official Account Statement</p>
+      <p class="meta">${tr('Official Account Statement', 'অফিশিয়াল হিসাব বিবরণী')}</p>
     </div>
     <div class="row" style="margin-bottom: 24px;">
-      <span class="label" style="font-weight: bold; text-transform: uppercase; font-size: 12px;">Member Name</span>
+      <span class="label" style="font-weight: bold; text-transform: uppercase; font-size: 12px;">${tr('Member Name', 'সদস্যের নাম')}</span>
       <span class="value" style="font-family: inherit; font-size: 16px; text-transform: capitalize;">${acc.name}</span>
     </div>
     ${expenseRows}
-    ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">Manual Adjustment</span><span class="value"><span class="bengali-font">৳</span>${acc.manualAdjustment.toFixed(2)}</span></div>` : ''}
+    ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${acc.manualAdjustment.toFixed(2)}</span></div>` : ''}
     <div class="divider"></div>
-    <div class="row"><span class="label" style="font-weight: 700;">Total Generated Bill</span><span class="value"><span class="bengali-font">৳</span>${totalBill.toFixed(2)}</span></div>
-    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">Amount Paid/Deposited</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${acc.paid.toFixed(2)}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700;">${tr('Total Generated Bill', 'মোট বিল')}</span><span class="value"><span class="bengali-font">৳</span>${totalBill.toFixed(2)}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">${tr('Amount Paid/Deposited', 'পরিশোধিত / জমা')}</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${acc.paid.toFixed(2)}</span></div>
     <div class="divider" style="border-top: 2px dashed #cbd5e1;"></div>
-    <div class="total-row"><span>FINAL BALANCE</span><span><span class="bengali-font">৳</span>${Math.abs(totalDue).toFixed(2)}</span></div>
-    <div class="status-badge ${totalDue > 0 ? 'status-due' : totalDue < 0 ? 'status-credit' : 'status-settled'}">${totalDue > 0 ? 'PAYMENT DUE' : totalDue < 0 ? 'ACCOUNT IN CREDIT' : 'ACCOUNT SETTLED'}</div>
+    <div class="total-row"><span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span><span><span class="bengali-font">৳</span>${Math.abs(totalDue).toFixed(2)}</span></div>
+    <div class="status-badge ${totalDue > 0 ? 'status-due' : totalDue < 0 ? 'status-credit' : 'status-settled'}">${totalDue > 0 ? tr('PAYMENT DUE', 'বাকি আছে') : totalDue < 0 ? tr('ACCOUNT IN CREDIT', 'জমা রয়েছে') : tr('ACCOUNT SETTLED', 'হিসাব পরিশোধিত')}</div>
   </div>`;
 }).join('');
 
@@ -1474,7 +1480,7 @@ export default function App() {
     openPrintableWindow(fullHTML);
   };
 
-  if (loadingAuth) return <div className="min-h-dvh bg-slate-50 flex items-center justify-center font-black text-slate-400">LOADING...</div>;
+  if (loadingAuth) return <div className="min-h-dvh bg-slate-50 flex items-center justify-center font-black text-slate-400">{tr('LOADING...', 'লোড হচ্ছে...')}</div>;
 
   if (!session) {
     const handleGoogleSignIn = async () => {
@@ -1515,7 +1521,7 @@ export default function App() {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
             </svg>
-            <span>Sign in with Google</span>
+            <span>{tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}</span>
           </button>
 
           {/* Mini checkbox & text under sign in with Google */}
@@ -1537,7 +1543,7 @@ export default function App() {
               htmlFor="staySignedIn"
               className="text-[11px] font-sf-regular text-[#8e8e8e] hover:text-[#141414] transition-colors cursor-pointer select-none"
             >
-              Stay signed in
+              {tr('Stay signed in', 'সাইন ইন অবস্থায় থাকুন')}
             </label>
           </div>
         </div>
@@ -1579,7 +1585,7 @@ export default function App() {
                   onClick={() => setDialog(null)}
                   className="flex-1 py-4 text-sm font-bold text-slate-500 hover:bg-slate-100/50 transition-colors border-r border-slate-200/60 active:bg-slate-200/50"
                 >
-                  Cancel
+                  {tr('Cancel', 'বাতিল')}
                 </button>
                 <button 
                   onClick={() => {
@@ -1589,7 +1595,7 @@ export default function App() {
                   }}
                   className={`flex-1 py-4 text-sm font-black transition-colors hover:bg-slate-100/50 active:bg-slate-200/50 ${dialog.isDanger ? 'text-red-600' : 'text-blue-600'}`}
                 >
-                  OK
+                  {tr('OK', 'ঠিক আছে')}
                 </button>
               </div>
             </motion.div>
@@ -1612,9 +1618,12 @@ export default function App() {
                 <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
                   <Clock size={24} />
                 </div>
-                <h3 className="text-lg font-black text-slate-800 tracking-tight">Return to Active Month?</h3>
+                <h3 className="text-lg font-black text-slate-800 tracking-tight">{tr('Return to Active Month?', 'চলতি মাসে ফিরে যাবেন?')}</h3>
                 <p className="text-xs font-medium text-slate-600 mt-2 leading-relaxed">
-                  The hostel manager has set <strong>"{hostelActiveMonth.name}"</strong> as the active month. Would you like to switch to it now?
+                  {tr(
+                    `The hostel manager has set "${hostelActiveMonth.name}" as the active month. Would you like to switch to it now?`,
+                    `হোস্টেল ম্যানেজার "${hostelActiveMonth.name}"-কে চলতি মাস হিসেবে নির্ধারণ করেছেন। এখনই সেখানে যেতে চান?`
+                  )}
                 </p>
               </div>
               
@@ -1623,13 +1632,13 @@ export default function App() {
                   onClick={handleWaitActiveMonthRedirect}
                   className="flex-1 py-3.5 text-xs font-bold text-slate-600 hover:bg-slate-100/50 transition-colors border-r border-slate-200/60 active:bg-slate-200/50 cursor-pointer"
                 >
-                  Wait (3 min)
+                  {tr('Wait (3 min)', 'অপেক্ষা (৩ মিনিট)')}
                 </button>
                 <button 
                   onClick={handleConfirmActiveMonthRedirect}
                   className="flex-1 py-3.5 text-xs font-black text-red-600 hover:bg-red-50/50 transition-colors active:bg-red-100/50 cursor-pointer"
                 >
-                  Yes, Switch
+                  {tr('Yes, Switch', 'হ্যাঁ, যান')}
                 </button>
               </div>
             </motion.div>
@@ -1651,10 +1660,13 @@ export default function App() {
                 <AtSign size={22} />
               </div>
               <h3 className="text-lg font-black text-[#141414] tracking-tight">
-                Claim Your @Username
+                {tr('Claim Your @Username', 'আপনার @ইউজারনেম নির্বাচন করুন')}
               </h3>
               <p className="text-xs font-medium text-[#626262] leading-relaxed">
-                Choose a unique username for your Ami Bachelor account. This also creates your permanent 8-character User ID across all hostels.
+                {tr(
+                  'Choose a unique username for your Ami Bachelor account. This also creates your permanent 8-character User ID across all hostels.',
+                  'আপনার আমি ব্যাচেলর অ্যাকাউন্টের জন্য একটি ইউনিক ইউজারনেম দিন। এতে সব হোস্টেলের জন্য আপনার স্থায়ী ৮-অক্ষরের ইউজার আইডিও তৈরি হবে।'
+                )}
               </p>
             </div>
 
@@ -1666,7 +1678,7 @@ export default function App() {
                   </div>
                   <input
                     type="text"
-                    placeholder="e.g. nur.hasan"
+                    placeholder={tr('e.g. nur.hasan', 'যেমন: nur.hasan')}
                     value={claimInput}
                     onChange={(e) => {
                       const sanitized = e.target.value.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '').slice(0, 24);
@@ -1695,17 +1707,17 @@ export default function App() {
 
                 {claimStatus === 'available' && (
                   <p className="text-[10px] font-bold text-emerald-700 pl-1">
-                    @{claimInput} is available
+                    {tr(`@${claimInput} is available`, `@${claimInput} ব্যবহারযোগ্য`)}
                   </p>
                 )}
                 {claimStatus === 'taken' && (
                   <p className="text-[10px] font-bold text-red-600 pl-1">
-                    @{claimInput} is already taken. Try adding numbers or dots.
+                    {tr(`@${claimInput} is already taken. Try adding numbers or dots.`, `@${claimInput} আগেই নেওয়া হয়েছে। সংখ্যা বা ডট যোগ করে দেখুন।`)}
                   </p>
                 )}
                 {claimStatus === 'invalid' && (
                   <p className="text-[10px] font-bold text-amber-700 pl-1">
-                    3–24 chars: lowercase letters, numbers, (.) or (_)
+                    {tr('3–24 chars: lowercase letters, numbers, (.) or (_)', '৩–২৪ অক্ষর: ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, (.) বা (_)')}
                   </p>
                 )}
               </div>
@@ -1721,7 +1733,7 @@ export default function App() {
                 disabled={claimingUsername || !/^[a-z0-9._]{3,24}$/.test(claimInput) || claimStatus === 'taken' || claimStatus === 'checking'}
                 className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all cursor-pointer shadow-md shadow-red-600/20 active:scale-95"
               >
-                {claimingUsername ? 'Claiming...' : 'Claim & Continue'}
+                {claimingUsername ? tr('Claiming...', 'সংরক্ষণ হচ্ছে...') : tr('Claim & Continue', 'নিশ্চিত করে এগিয়ে যান')}
               </button>
             </form>
 
@@ -1731,7 +1743,7 @@ export default function App() {
                 onClick={handleLogout}
                 className="text-[11px] font-bold text-[#8e8e8e] hover:text-red-600 transition-colors cursor-pointer"
               >
-                Switch account (Logout)
+                {tr('Switch account (Logout)', 'অ্যাকাউন্ট পরিবর্তন (লগআউট)')}
               </button>
             </div>
           </div>
@@ -1775,7 +1787,7 @@ export default function App() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100 flex flex-col max-h-[85dvh]">
             <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50/50 shrink-0">
-              <h2 className="text-lg font-black text-slate-800 tracking-tight flex items-center gap-2"><Users size={20} className="text-blue-500"/> Manage Flatmates</h2>
+              <h2 className="text-lg font-black text-slate-800 tracking-tight flex items-center gap-2"><Users size={20} className="text-blue-500"/> {tr('Manage Flatmates', 'ফ্ল্যাটমেট পরিচালনা')}</h2>
               <button onClick={() => setShowFlatmatesModal(false)} className="p-2 bg-white text-slate-400 hover:text-slate-700 rounded-full shadow-sm"><X size={18} /></button>
             </div>
             <div className="p-6 overflow-y-auto flex-1">
@@ -1783,7 +1795,7 @@ export default function App() {
                 roommates={roommatesData} isManager={effectiveIsManager} hostelId={activeHostelId} currentUserId={session?.user?.id}
                 onUpdated={() => {
                   fetchSheetData();
-                  showToast("Flatmate details updated");
+                  showToast(tr("Flatmate details updated", "ফ্ল্যাটমেট তথ্য আপডেট হয়েছে"));
                 }}
                 onRenamed={handleRenamedRoommate}
                 onAddRoommate={handleAddRoommate}
@@ -1799,7 +1811,7 @@ export default function App() {
         <div className="min-h-dvh bg-[#f3f3f1] flex items-center justify-center font-sf-medium text-xs text-[#8e8e8e]">
           <div className="flex flex-col items-center gap-3">
             <img src="/logo.png" alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
-            <span>Loading workspace...</span>
+            <span>{tr('Loading workspace...', 'হোস্টেল লোড হচ্ছে...')}</span>
           </div>
         </div>
       ) : activeView === 'super-admin' ? (
@@ -1852,25 +1864,31 @@ export default function App() {
 
             <h2 className="font-sf-black text-2xl text-slate-900 tracking-tight">
               {currentHostelStatus === 'deactivated' 
-                ? 'Hostel Deactivated' 
+                ? tr('Hostel Deactivated', 'হোস্টেল নিষ্ক্রিয় করা হয়েছে') 
                 : currentHostelStatus === 'rejected'
-                ? 'Request Rejected'
-                : 'Verification Pending'}
+                ? tr('Request Rejected', 'আবেদন বাতিল হয়েছে')
+                : tr('Verification Pending', 'যাচাই প্রক্রিয়াধীন')}
             </h2>
 
             <p className="font-sf-medium text-xs text-slate-500 leading-relaxed">
               {currentHostelStatus === 'deactivated' ? (
                 <span>
-                  <strong>"{currentHostel?.name}"</strong> has been temporarily suspended by the Super Admin. Please contact support or renew verification to restore access.
+                  {tr(
+                    `"${currentHostel?.name}" has been temporarily suspended by the Super Admin. Please contact support or renew verification to restore access.`,
+                    `"${currentHostel?.name}" সাময়িকভাবে সুপার অ্যাডমিন কর্তৃক স্থগিত করা হয়েছে। পুনরায় চালু করতে সাপোর্টে যোগাযোগ করুন।`
+                  )}
                 </span>
               ) : currentHostelStatus === 'rejected' ? (
                 <span>
-                  Your request for <strong>"{currentHostel?.name}"</strong> was rejected: <br />
-                  <span className="text-red-600 font-bold mt-1 block">{(currentHostel as any)?.rejection_reason || 'Invalid Transaction ID'}</span>
+                  {tr(`Your request for "${currentHostel?.name}" was rejected:`, `"${currentHostel?.name}"-এর জন্য আপনার আবেদনটি বাতিল করা হয়েছে:`)} <br />
+                  <span className="text-red-600 font-bold mt-1 block">{(currentHostel as any)?.rejection_reason || tr('Invalid Transaction ID', 'ভুল ট্রানজেকশন আইডি')}</span>
                 </span>
               ) : (
                 <span>
-                  <strong>"{currentHostel?.name}"</strong> is currently pending manual transaction verification by the Super Admin. You will gain access as soon as it is approved.
+                  {tr(
+                    `"${currentHostel?.name}" is currently pending manual transaction verification by the Super Admin. You will gain access as soon as it is approved.`,
+                    `"${currentHostel?.name}" সুপার অ্যাডমিন কর্তৃক অনুমোদনের অপেক্ষায় রয়েছে। অনুমোদন পেলেই আপনি প্রবেশ করতে পারবেন।`
+                  )}
                 </span>
               )}
             </p>
@@ -1885,7 +1903,7 @@ export default function App() {
                 }}
                 className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-sf-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg active:scale-95"
               >
-                Back to Setup
+                {tr('Back to Setup', 'সেটআপে ফিরে যান')}
               </button>
 
               {isSuperAdmin && (
@@ -1894,7 +1912,7 @@ export default function App() {
                   onClick={() => setActiveView('super-admin')}
                   className="w-full py-3 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl font-sf-bold text-xs transition-all cursor-pointer border border-amber-200"
                 >
-                  Open Super Admin Panel
+                  {tr('Open Super Admin Panel', 'সুপার অ্যাডমিন প্যানেল খুলুন')}
                 </button>
               )}
             </div>
@@ -1982,7 +2000,7 @@ export default function App() {
                 <section className="relative rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] p-[20px] text-[#e5e6e1] shadow-xl">
                   <div className="flex flex-col gap-2.5 pr-14 text-left">
                     <h2 className="font-sf-bold text-2xl text-white">
-                      {currentMonthObj?.name || 'Current Month'}
+                      {currentMonthObj?.name || tr('Current Month', 'চলতি মাস')}
                     </h2>
                     {effectiveIsManager && (
                       <div>
@@ -1990,7 +2008,7 @@ export default function App() {
                           onClick={handleAddMonth}
                           className="inline-flex h-[28px] items-center rounded-full px-[12px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs bg-white text-[#141414] hover:bg-slate-100 cursor-pointer"
                         >
-                          <span>New Month</span>
+                          <span>{tr('New Month', 'নতুন মাস')}</span>
                           <span className="ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none bg-[#ff0000] text-white">
                             +
                           </span>
@@ -2003,7 +2021,7 @@ export default function App() {
                     <button
                       onClick={handleExportMonthPDF}
                       className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-white text-[#141414] hover:bg-slate-100 transition-colors cursor-pointer shadow-md"
-                      title="Export Month PDF"
+                      title={tr('Export Month PDF', 'মাসের পিডিএফ ডাউনলোড')}
                     >
                       <Download size={18} />
                     </button>
@@ -2017,7 +2035,7 @@ export default function App() {
                     .map((year) => (
                       <div key={year} className="space-y-3">
                         <h4 className="font-sf-bold text-base text-[#141414] border-b border-[#d6d6d6] pb-2 text-left">
-                          Year {year}
+                          {tr(`Year ${year}`, `সাল ${year}`)}
                         </h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {monthsByYear[year].map((m: MonthSheet) => {
@@ -2035,10 +2053,10 @@ export default function App() {
                                 <div
                                   onClick={() => {
                                     setActiveMonthId(m.id);
-                                    showToast(`Viewing data for ${m.name}`);
+                                    showToast(tr(`Viewing data for ${m.name}`, `${m.name}-এর হিসাব দেখানো হচ্ছে`));
                                   }}
                                   className="flex items-center gap-2.5 sm:gap-3 cursor-pointer flex-1 min-w-0"
-                                  title="Click to view this month's data"
+                                  title={tr("Click to view this month's data", "এই মাসের হিসাব দেখতে ক্লিক করুন")}
                                 >
                                   <div
                                     className={`p-2 rounded-[10px] shrink-0 ${
@@ -2058,19 +2076,19 @@ export default function App() {
                                       </p>
                                       {isHostelActive && (
                                         <span className="text-[8px] bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded-full uppercase tracking-wider font-sf-bold shrink-0">
-                                          Active
+                                          {tr('Active', 'চলমান')}
                                         </span>
                                       )}
                                     </div>
                                     <div className="flex items-center gap-2 mt-0.5">
                                       {isSelected && (
                                         <span className="font-sf-bold text-[9px] uppercase tracking-wider text-emerald-600">
-                                          ● Viewing Data
+                                          ● {tr('Viewing Data', 'দেখছেন')}
                                         </span>
                                       )}
                                       {!isSelected && (
                                         <span className="text-[9px] text-[#8e8e8e]">
-                                          Click to preview
+                                          {tr('Click to preview', 'দেখতে ক্লিক করুন')}
                                         </span>
                                       )}
                                     </div>
@@ -2086,9 +2104,9 @@ export default function App() {
                                           handleSetGlobalActiveMonth(m);
                                         }}
                                         className="px-2.5 py-1 text-[10px] font-sf-bold bg-white text-red-600 border border-red-200 hover:bg-red-50 rounded-[8px] transition-colors shadow-xs cursor-pointer shrink-0"
-                                        title="Set as current active month for all members"
+                                        title={tr("Set as current active month for all members", "সকল সদস্যের জন্য এটি সক্রিয় মাস হিসেবে সেট করুন")}
                                       >
-                                        Set Active
+                                        {tr('Set Active', 'সক্রিয় করুন')}
                                       </button>
                                     )}
                                     <div className="relative timeline-menu-container">
@@ -2113,7 +2131,7 @@ export default function App() {
                                               }}
                                               className="text-left px-3 py-1.5 text-xs font-sf-bold text-red-600 hover:bg-red-50 rounded-[6px] cursor-pointer"
                                             >
-                                              Set as Active for Members
+                                              {tr('Set as Active for Members', 'সদস্যদের জন্য সক্রিয় করুন')}
                                             </button>
                                           )}
                                           <button
@@ -2124,7 +2142,7 @@ export default function App() {
                                             }}
                                             className="text-left px-3 py-1.5 text-xs font-sf-medium text-[#141414] hover:bg-[#f3f3f1] rounded-[6px] cursor-pointer"
                                           >
-                                            Rename
+                                            {tr('Rename', 'নাম পরিবর্তন')}
                                           </button>
                                           <button
                                             onMouseDown={(e) => {
@@ -2134,7 +2152,7 @@ export default function App() {
                                             }}
                                             className="text-left px-3 py-1.5 text-xs font-sf-medium text-[#141414] hover:bg-[#f3f3f1] rounded-[6px] cursor-pointer"
                                           >
-                                            Clone Month
+                                            {tr('Clone Month', 'মাস ক্লোন করুন')}
                                           </button>
                                           <button
                                             onMouseDown={(e) => {
@@ -2144,7 +2162,7 @@ export default function App() {
                                             }}
                                             className="text-left px-3 py-1.5 text-xs font-sf-medium text-red-600 hover:bg-red-50 rounded-[6px] cursor-pointer"
                                           >
-                                            Delete
+                                            {tr('Delete', 'মুছুন')}
                                           </button>
                                         </div>
                                       )}
@@ -2168,7 +2186,7 @@ export default function App() {
                 <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
                   <div>
                     <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                      Total Monthly Fixed Costs
+                      {tr('Total Monthly Fixed Costs', 'মোট মাসিক ফিক্সড খরচ')}
                     </span>
                     <h2 className="font-sf-bold text-3xl text-white mt-1">
                       ৳{fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0).toLocaleString()}
@@ -2176,7 +2194,7 @@ export default function App() {
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      Equal split among {roommates.length} flatmates
+                      {tr(`Equal split among ${roommates.length} flatmates`, `${roommates.length} জন ফ্ল্যাটমেটের মধ্যে সমান ভাগ`)}
                     </span>
                     <span className="font-sf-bold text-base text-red-500">
                       ৳
@@ -2185,7 +2203,7 @@ export default function App() {
                           ? fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0) / roommates.length
                           : 0
                       ).toFixed(0)}{' '}
-                      / person
+                      / {tr('person', 'জন')}
                     </span>
                   </div>
                 </section>
@@ -2244,10 +2262,10 @@ export default function App() {
                         localStorage.setItem(`ami_fixed_costs_${activeMonthId}`, JSON.stringify(normalizedCosts));
                         setFixedCosts(normalizedCosts);
                         await fetchSheetData();
-                        showToast('Fixed costs saved successfully');
+                        showToast(tr('Fixed costs saved successfully', 'ফিক্সড খরচ সফলভাবে সংরক্ষিত হয়েছে'));
                       } catch (err) {
                         console.error('Failed saving fixed costs:', err);
-                        showToast('Failed to save fixed costs', 'error');
+                        showToast(tr('Failed to save fixed costs', 'ফিক্সড খরচ সংরক্ষণ ব্যর্থ হয়েছে'), 'error');
                       }
                     }}
                   />
@@ -2263,7 +2281,7 @@ export default function App() {
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                        Cost per meal
+                        {tr('Cost per meal', 'মিল প্রতি খরচ')}
                       </span>
                       <h2 className="font-sf-bold text-3xl text-white mt-1">
                         ৳{calculations.costPerMeal.toFixed(2)}
@@ -2271,7 +2289,7 @@ export default function App() {
                     </div>
                     <div className="text-right">
                       <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                        Total meal
+                        {tr('Total meal', 'মোট মিল')}
                       </span>
                       <p className="font-sf-bold text-2xl text-red-500 mt-1">
                         {calculations.totalMeals}
@@ -2280,10 +2298,10 @@ export default function App() {
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      grocery spent: ৳{(expenses.filter(e => e.category === 'Meal').reduce((s, e) => s + Number(e.amount || 0), 0) || Math.round((Number(calculations?.costPerMeal) || 0) * (Number(calculations?.totalMeals) || 0))).toLocaleString()}
+                      {tr('grocery spent:', 'মোট বাজার খরচ:')} ৳{(expenses.filter(e => e.category === 'Meal').reduce((s, e) => s + Number(e.amount || 0), 0) || Math.round((Number(calculations?.costPerMeal) || 0) * (Number(calculations?.totalMeals) || 0))).toLocaleString()}
                     </span>
                     <span className="font-sf-bold text-sm text-white">
-                      Group Fund: ৳{Number(calculations?.groupFundBalance || 0).toLocaleString()}
+                      {tr('Group Fund:', 'গ্রুপ ফান্ড:')} ৳{Number(calculations?.groupFundBalance || 0).toLocaleString()}
                     </span>
                   </div>
                 </section>
@@ -2320,11 +2338,11 @@ export default function App() {
                               .insert([{ date: day.date, meals: day.meals, month_id: activeMonthId }]);
                           }
                         }
-                        showToast('Meal sheet updated!');
+                        showToast(tr('Meal sheet updated!', 'মিল শিট আপডেট হয়েছে!'));
                         fetchSheetData();
                       } catch (err) {
                         console.error(err);
-                        showToast('Failed to save meals', 'error');
+                        showToast(tr('Failed to save meals', 'মিল সংরক্ষণ ব্যর্থ হয়েছে'), 'error');
                       }
                     }}
                   />
@@ -2340,7 +2358,7 @@ export default function App() {
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                        Total Expenses This Month
+                        {tr('Total Expenses This Month', 'এই মাসের মোট খরচ')}
                       </span>
                       <h2 className="font-sf-bold text-3xl text-white mt-1">
                         ৳{expenses.reduce((s, e) => s + Number(e.amount || 0), 0).toLocaleString()}
@@ -2350,15 +2368,15 @@ export default function App() {
                       onClick={handlePrintMasterTransaction}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-[30px] font-sf-semibold text-[11px] transition-colors"
                     >
-                      <Download size={13} /> PDF Report
+                      <Download size={13} /> {tr('PDF Report', 'পিডিএফ রিপোর্ট')}
                     </button>
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {expenses.length} Records Logged
+                      {tr(`${expenses.length} Records Logged`, `${expenses.length}টি রেকর্ড লিপিবদ্ধ`)}
                     </span>
                     <span className="font-sf-bold text-sm text-red-500">
-                      Grocery & Shared Bills
+                      {tr('Grocery & Shared Bills', 'বাজার ও সম্মিলিত বিল')}
                     </span>
                   </div>
                 </section>
@@ -2368,9 +2386,9 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex flex-col text-left">
                       <p className="font-sf-medium text-[11px] text-[#626262]">
-                        {new Date(scheduleDate).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(scheduleDate).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
-                      <h3 className="font-sf-bold text-base text-[#141414]">Todays grocery</h3>
+                      <h3 className="font-sf-bold text-base text-[#141414]">{tr('Todays grocery', 'আজকের বাজার')}</h3>
                     </div>
                   </div>
 
@@ -2379,7 +2397,7 @@ export default function App() {
                       type="text"
                       value={newBazarItem}
                       onChange={(e) => setNewBazarItem(e.target.value)}
-                      placeholder="Add grocery item to buy..."
+                      placeholder={tr('Add grocery item to buy...', 'কেনার বাজারের জিনিস লিখুন...')}
                       className="flex-1 h-[34px] px-3 py-1 bg-white border border-[#d6d6d6] rounded-xl font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500 transition-all placeholder-[#8e8e8e]"
                     />
                     <button
@@ -2387,7 +2405,7 @@ export default function App() {
                       disabled={!newBazarItem.trim()}
                       className="h-[34px] bg-red-600 text-white px-3.5 rounded-xl font-sf-semibold text-xs hover:bg-red-700 disabled:opacity-40 transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <Plus size={14} /> <span>Add</span>
+                      <Plus size={14} /> <span>{tr('Add', 'যোগ')}</span>
                     </button>
                   </form>
 
@@ -2439,7 +2457,7 @@ export default function App() {
                       ))
                     ) : (
                       <p className="text-center font-sf-regular text-xs text-[#8e8e8e] py-6">
-                        No bazar items for this date.
+                        {tr('No bazar items for this date.', 'এই তারিখে কোনো বাজারের তালিকা নেই।')}
                       </p>
                     )}
                   </div>
@@ -2447,7 +2465,7 @@ export default function App() {
 
                 {/* Recent Expense History List */}
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3">
-                  <h3 className="font-sf-bold text-base text-[#141414]">Transaction History</h3>
+                  <h3 className="font-sf-bold text-base text-[#141414]">{tr('Transaction History', 'লেনদেনের ইতিহাস')}</h3>
                   <div className="flex flex-col">
                     {expenses.length > 0 ? (
                       expenses.map((exp, idx) => (
@@ -2478,7 +2496,7 @@ export default function App() {
                       ))
                     ) : (
                       <p className="text-center font-sf-regular text-xs text-[#8e8e8e] py-6">
-                        No expenses logged yet.
+                        {tr('No expenses logged yet.', 'এখনো কোনো খরচ যোগ করা হয়নি।')}
                       </p>
                     )}
                   </div>
@@ -2493,17 +2511,17 @@ export default function App() {
                 <section className="flex items-center justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[20px] text-[#e5e6e1] shadow-xl">
                   <div>
                     <h2 className="font-sf-bold text-2xl text-white">
-                      All accounts
+                      {tr('All accounts', 'সকল হিসাব')}
                     </h2>
                     <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
-                      {displayedAccounts.length} accounts
+                      {displayedAccounts.length} {tr('accounts', 'টি অ্যাকাউন্ট')}
                     </p>
                   </div>
                   {effectiveIsManager && (
                     <button
                       onClick={handleDownloadAllReceipts}
                       className="flex h-10 w-10 items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors cursor-pointer"
-                      title="Download All Statements"
+                      title={tr('Download All Statements', 'সকল বিবরণী ডাউনলোড করুন')}
                     >
                       <Download size={18} />
                     </button>
@@ -2540,7 +2558,7 @@ export default function App() {
                             .insert([{ person: acc.name, amount: cur + amt, month_id: activeMonthId }]);
                         logAction(`Manual Adjustment: ${amt > 0 ? '+' : ''}${amt} for ${acc.name}`);
                         fetchSheetData();
-                        showToast('Adjustment applied');
+                        showToast(tr('Adjustment applied', 'হিসাব সমন্বয় করা হয়েছে'));
                       }}
                     />
                   ))}
@@ -2555,7 +2573,7 @@ export default function App() {
                 <div className="grid grid-cols-2 gap-3 h-[90px]">
                   <div className="bg-white rounded-[20px] border border-[#d6d6d6] flex flex-col items-center justify-center">
                     <span className="font-sf-semibold text-[9px] text-[#626262] uppercase tracking-wider">
-                      Total IN
+                      {tr('Total IN', 'মোট চালু (IN)')}
                     </span>
                     <span className="font-sf-bold text-3xl text-emerald-600 mt-0.5">
                       {totalIn}
@@ -2563,7 +2581,7 @@ export default function App() {
                   </div>
                   <div className="bg-[#ebebeb] rounded-[20px] border border-[#d6d6d6] flex flex-col items-center justify-center">
                     <span className="font-sf-semibold text-[9px] text-[#626262] uppercase tracking-wider">
-                      Total OUT
+                      {tr('Total OUT', 'মোট বন্ধ (OUT)')}
                     </span>
                     <span className="font-sf-bold text-3xl text-red-600 mt-0.5">
                       {totalOut}
@@ -2575,9 +2593,13 @@ export default function App() {
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-sf-bold text-base text-[#141414]">My status</h3>
+                      <h3 className="font-sf-bold text-base text-[#141414]">{tr('My status', 'আমার অবস্থা')}</h3>
                       <p className="font-sf-regular text-[10px] text-[#626262] leading-tight">
-                        Choose whether you are<br />having meal today
+                        {lang === 'bn' ? (
+                          <>আজ মিল খাবেন কি না<br />নির্বাচন করুন</>
+                        ) : (
+                          <>Choose whether you are<br />having meal today</>
+                        )}
                       </p>
                     </div>
                     <div className="flex items-center gap-[6px]">
@@ -2589,7 +2611,7 @@ export default function App() {
                             : 'bg-white text-[#141414] border border-[#d6d6d6] hover:bg-slate-50'
                         }`}
                       >
-                        I'm IN
+                        {tr("I'm IN", "আমি আছি (IN)")}
                       </button>
                       <button
                         onClick={() => handleToggleAvailability('out')}
@@ -2599,14 +2621,14 @@ export default function App() {
                             : 'bg-white text-[#141414] border border-[#d6d6d6] hover:bg-slate-50'
                         }`}
                       >
-                        I'm OUT
+                        {tr("I'm OUT", "বন্ধ (OUT)")}
                       </button>
                     </div>
                   </div>
 
                   <div className="pt-4 border-t border-[#d6d6d6]">
                     <p className="font-sf-bold text-[10px] uppercase tracking-wider text-[#626262] mb-2 px-1">
-                      Flatmates Status
+                      {tr('Flatmates Status', 'ফ্ল্যাটমেটদের অবস্থা')}
                     </p>
                     <div className="flex flex-col">
                       {roommatesData.map((r, idx) => {
@@ -2638,7 +2660,7 @@ export default function App() {
                                   : 'bg-red-50 text-red-600'
                               }`}
                             >
-                              {st}
+                              {st === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}
                             </span>
                           </div>
                         );
@@ -2656,7 +2678,7 @@ export default function App() {
                 {(managedHostels.length > 0 || joinedHostels.length > 0) && (
                   <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3">
                     <p className="font-sf-bold text-[10px] text-[#626262] uppercase tracking-wider">
-                      Switch Workspaces
+                      {tr('Switch Workspaces', 'হোস্টেল পরিবর্তন করুন')}
                     </p>
                     <div className="space-y-2">
                       {managedHostels.map((h) => (
@@ -2689,7 +2711,7 @@ export default function App() {
                     currentUserId={session?.user?.id}
                     onUpdated={() => {
                       fetchSheetData();
-                      showToast("Flatmate details updated");
+                      showToast(tr("Flatmate details updated", "ফ্ল্যাটমেট তথ্য আপডেট হয়েছে"));
                     }}
                     onRenamed={handleRenamedRoommate}
                     onAddRoommate={handleAddRoommate}
@@ -2706,7 +2728,7 @@ export default function App() {
                 <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
                   <div>
                     <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                      Workspace Invite Security Code
+                      {tr('Workspace Invite Security Code', 'হোস্টেল ইনভাইট সিকিউরিটি কোড')}
                     </span>
                     <div className="flex items-center gap-3 mt-1">
                       <span className="font-sf-bold text-3xl text-white tracking-[0.2em]">
@@ -2715,7 +2737,7 @@ export default function App() {
                       <button
                         onClick={handleCopyCode}
                         className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-[10px] transition-colors"
-                        title="Copy Code"
+                        title={tr('Copy Code', 'কোড কপি করুন')}
                       >
                         {copiedCode ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
                       </button>
@@ -2723,10 +2745,10 @@ export default function App() {
                   </div>
                   <div className="flex items-center justify-between border-t border-white/10 pt-3">
                     <span className="font-sf-regular text-xs text-[#8e8e8e]">
-                      {roommates.length} Total Flatmates Joined
+                      {tr(`${roommates.length} Total Flatmates Joined`, `মোট ${roommates.length} জন ফ্ল্যাটমেট যুক্ত`)}
                     </span>
                     <span className="font-sf-bold text-sm text-red-500">
-                      {effectiveIsManager ? 'Manager Controls' : 'Directory'}
+                      {effectiveIsManager ? tr('Manager Controls', 'ম্যানেজার কন্ট্রোল') : tr('Directory', 'তালিকা')}
                     </span>
                   </div>
                 </section>
@@ -2746,7 +2768,7 @@ export default function App() {
                               ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
                               : 'bg-slate-200 text-slate-600 border border-slate-300'
                           }`}>
-                            {currentMonthObj?.hostels?.bot_enabled ? 'Active' : 'Locked'}
+                            {currentMonthObj?.hostels?.bot_enabled ? tr('Active', 'চালু') : tr('Locked', 'লকড')}
                           </span>
                         </h4>
                       </div>
@@ -2757,7 +2779,7 @@ export default function App() {
                       type="button"
                       onClick={() => setShowTelegramInfoOverlay(!showTelegramInfoOverlay)}
                       className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-[#d6d6d6] text-[#626262] flex items-center justify-center transition-colors shadow-xs cursor-pointer"
-                      title="ManagerBro info"
+                      title={tr('ManagerBro info', 'ManagerBro তথ্য')}
                     >
                       <Info size={15} />
                     </button>
@@ -2768,15 +2790,19 @@ export default function App() {
                     <div className="relative rounded-[16px] overflow-hidden p-4 bg-white/50 border border-dashed border-[#c4c4c4]">
                       <div className="opacity-40 filter blur-[1px] pointer-events-none select-none flex items-center justify-between">
                         <div>
-                          <span className="text-[10px] text-[#8e8e8e] block uppercase">Connect Code</span>
+                          <span className="text-[10px] text-[#8e8e8e] block uppercase">{tr('Connect Code', 'কানেক্ট কোড')}</span>
                           <span className="font-mono text-base font-bold text-slate-600">TG-XXXXXX</span>
                         </div>
-                        <button className="px-3 py-1.5 bg-[#229ED9] text-white rounded-lg text-xs font-bold">Copy /link</button>
+                        <button className="px-3 py-1.5 bg-[#229ED9] text-white rounded-lg text-xs font-bold">{tr('Copy /link', 'কপি /link')}</button>
                       </div>
 
                       <div className="mt-3 pt-2.5 border-t border-slate-200 text-center">
                         <p className="text-xs font-sf-bold text-slate-700">
-                          Contact <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a> to unlock ManagerBro
+                          {lang === 'bn' ? (
+                            <>ManagerBro চালু করতে <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a>-এ যোগাযোগ করুন</>
+                          ) : (
+                            <>Contact <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a> to unlock ManagerBro</>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -2791,13 +2817,13 @@ export default function App() {
                         className="absolute top-3.5 right-3.5 px-2.5 py-1 bg-[#229ED9]/15 hover:bg-[#229ED9]/25 text-[#229ED9] border border-[#229ED9]/30 rounded-[8px] text-[11px] font-sf-bold transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <Bot size={13} />
-                        <span>Bot</span>
+                        <span>{tr('Bot', 'বট')}</span>
                         <ArrowRight size={10} className="-rotate-45" />
                       </a>
 
                       <div>
                         <span className="font-sf-regular text-[9px] text-[#626262] uppercase tracking-wider block mb-1">
-                          Bot Connect Code
+                          {tr('Bot Connect Code', 'বট কানেক্ট কোড')}
                         </span>
                         <div className="flex items-center gap-2">
                           <span className="font-sf-bold text-lg text-[#229ED9] tracking-[0.12em] font-mono">
@@ -2806,7 +2832,7 @@ export default function App() {
                           <button
                             onClick={handleCopyTelegramCode}
                             className="p-1.5 bg-[#229ED9]/10 hover:bg-[#229ED9]/20 text-[#229ED9] rounded-[8px] transition-all cursor-pointer"
-                            title="Copy code"
+                            title={tr('Copy code', 'কোড কপি করুন')}
                           >
                             {copiedTelegramCode ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                           </button>
@@ -2817,10 +2843,10 @@ export default function App() {
                             onClick={handleRegenerateTelegramCode}
                             disabled={regeneratingTelegram}
                             className="flex items-center gap-1.5 text-[11px] font-sf-medium text-slate-500 hover:text-slate-800 transition-colors mt-2.5 cursor-pointer disabled:opacity-50"
-                            title="Generate new connect code"
+                            title={tr('Generate new connect code', 'নতুন কানেক্ট কোড তৈরি করুন')}
                           >
                             <RotateCcw size={12} className={regeneratingTelegram ? 'animate-spin' : ''} />
-                            <span>New Code</span>
+                            <span>{tr('New Code', 'নতুন কোড')}</span>
                           </button>
                         )}
                       </div>
@@ -2837,7 +2863,7 @@ export default function App() {
                       <div className="absolute right-4 top-14 z-50 w-[290px] rounded-[18px] bg-white p-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 text-[#141414]">
                         <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2.5">
                           <h5 className="font-sf-bold text-xs flex items-center gap-1.5">
-                            <Bot size={14} className="text-[#229ED9]" /> What ManagerBro Does
+                            <Bot size={14} className="text-[#229ED9]" /> {tr('What ManagerBro Does', 'ManagerBro যা করে')}
                           </h5>
                           <button
                             type="button"
@@ -2850,19 +2876,23 @@ export default function App() {
                         <div className="space-y-2 text-[11px] text-[#4a4a4a] text-left">
                           <p className="flex items-start gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#229ED9] mt-1 shrink-0"></span>
-                            <span><strong>1. Connect:</strong> Open <a href="https://t.me/Amibachelorbot" target="_blank" rel="noreferrer" className="text-[#229ED9] font-bold underline">@Amibachelorbot</a> and send <code>/link &lt;CODE&gt;</code></span>
+                            <span><strong>1. {tr('Connect:', 'সংযুক্ত করুন:')}</strong> {lang === 'bn' ? (
+                              <><a href="https://t.me/Amibachelorbot" target="_blank" rel="noreferrer" className="text-[#229ED9] font-bold underline">@Amibachelorbot</a> খুলে <code>/link &lt;CODE&gt;</code> পাঠান</>
+                            ) : (
+                              <>Open <a href="https://t.me/Amibachelorbot" target="_blank" rel="noreferrer" className="text-[#229ED9] font-bold underline">@Amibachelorbot</a> and send <code>/link &lt;CODE&gt;</code></>
+                            )}</span>
                           </p>
                           <p className="flex items-start gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
-                            <span><strong>2. Meals:</strong> Send e.g. <i>"5 traikh nur 1 meal, ajmain 2, baki 0"</i></span>
+                            <span><strong>2. {tr('Meals:', 'মিল:')}</strong> {tr('Send e.g.', 'যেমন পাঠান')} <i>"5 traikh nur 1 meal, ajmain 2, baki 0"</i></span>
                           </p>
                           <p className="flex items-start gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1 shrink-0"></span>
-                            <span><strong>3. Deposit / Bazar:</strong> Send multi-line items. The bot checks totals, verifies sums, and updates the sheet upon button click!</span>
+                            <span><strong>3. {tr('Deposit / Bazar:', 'জমা / বাজার:')}</strong> {tr('Send multi-line items. The bot checks totals, verifies sums, and updates the sheet upon button click!', 'একাধিক লাইনের বাজার/জমা পাঠান। বট হিসাব মিলিয়ে বাটন ক্লিকেই শিটে যুক্ত করে!')}</span>
                           </p>
                         </div>
                         <p className="mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-500 text-center">
-                          Tap anywhere outside to close
+                          {tr('Tap anywhere outside to close', 'বন্ধ করতে বাইরে যেকোনো জায়গায় ট্যাপ করুন')}
                         </p>
                       </div>
                     </>
@@ -2871,11 +2901,14 @@ export default function App() {
 
                 {/* Account & Mode Control Card */}
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3.5">
-                  <h3 className="font-sf-bold text-base text-[#141414] text-left">Account & Mode Control</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-sf-bold text-base text-[#141414] text-left">{tr('Account & Mode Control', 'অ্যাকাউন্ট ও মোড নিয়ন্ত্রণ')}</h3>
+                    <LanguageDualSwitch />
+                  </div>
                   <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] space-y-2.5 text-left">
                     <div>
                       <p className="font-sf-regular text-[9px] text-[#626262] uppercase tracking-wider">
-                        Signed In User
+                        {tr('Signed In User', 'লগইন করা ইউজার')}
                       </p>
                       <p className="font-sf-medium text-xs text-[#141414] truncate">
                         {session?.user?.email || 'nurhasan@gmail.com'}
@@ -2890,7 +2923,7 @@ export default function App() {
                             : 'bg-[#f3f3f1] text-[#626262] border border-[#d6d6d6]'
                         }`}
                       >
-                        Admin Mode
+                        {tr('Admin Mode', 'অ্যাডমিন মোড')}
                       </button>
                       <button
                         onClick={() => setViewMode('member')}
@@ -2900,7 +2933,7 @@ export default function App() {
                             : 'bg-[#f3f3f1] text-[#626262] border border-[#d6d6d6]'
                         }`}
                       >
-                        Member Mode
+                        {tr('Member Mode', 'সদস্য মোড')}
                       </button>
                     </div>
                   </div>
@@ -2915,7 +2948,7 @@ export default function App() {
                     className="w-full py-2.5 bg-white hover:bg-slate-50 text-[#141414] border border-[#d6d6d6] rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
                   >
                     <RotateCcw size={14} className="text-[#626262]" />
-                    <span>Back to Setup</span>
+                    <span>{tr('Back to Setup', 'সেটআপে ফিরে যান')}</span>
                   </button>
 
                   {/* Logout Account button */}
@@ -2925,7 +2958,7 @@ export default function App() {
                     className="w-full py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
                   >
                     <LogOut size={14} className="text-red-600" />
-                    <span>Logout Account</span>
+                    <span>{tr('Logout Account', 'লগআউট')}</span>
                   </button>
                 </div>
 
@@ -2934,7 +2967,7 @@ export default function App() {
                   <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3">
                     <div className="flex items-center gap-2 mb-1">
                       <ClipboardList size={18} className="text-red-600" />
-                      <h3 className="font-sf-bold text-base text-[#141414]">Audit Trail Logs</h3>
+                      <h3 className="font-sf-bold text-base text-[#141414]">{tr('Audit Trail Logs', 'অ্যাক্টিভিটি লগ')}</h3>
                     </div>
                     {auditLogs.length > 0 ? (
                       <div className="bg-white rounded-[16px] border border-[#d6d6d6] divide-y divide-[#d6d6d6]/60 overflow-hidden max-h-[300px] overflow-y-auto">
@@ -2945,7 +2978,7 @@ export default function App() {
                           >
                             <div className="pr-2 min-w-0">
                               <p className="font-sf-semibold text-xs text-[#141414] truncate">{log.action}</p>
-                              <p className="font-sf-regular text-[9px] text-[#626262]">By {log.person}</p>
+                              <p className="font-sf-regular text-[9px] text-[#626262]">{tr('By', 'দ্বারা:')} {log.person}</p>
                             </div>
                             <span className="font-sf-regular text-[9px] text-[#8e8e8e] shrink-0">
                               {new Date(log.created_at).toLocaleTimeString([], {
@@ -2959,7 +2992,7 @@ export default function App() {
                     ) : (
                       <div className="bg-white rounded-[16px] border border-[#d6d6d6] p-6 text-center">
                         <p className="font-sf-regular text-xs text-[#8e8e8e]">
-                          No audit logs recorded.
+                          {tr('No audit logs recorded.', 'কোনো লগ পাওয়া যায়নি।')}
                         </p>
                       </div>
                     )}
@@ -2974,7 +3007,7 @@ export default function App() {
                       onClick={() => setIsDangerZoneOpen(!isDangerZoneOpen)}
                       className="w-full flex items-center justify-between font-sf-bold text-base text-red-600 cursor-pointer"
                     >
-                      <span>Danger Zone</span>
+                      <span>{tr('Danger Zone', 'বিপজ্জনক এলাকা')}</span>
                       <ChevronDown
                         size={18}
                         className={`transition-transform duration-200 ${isDangerZoneOpen ? 'rotate-180' : ''}`}
@@ -2986,7 +3019,7 @@ export default function App() {
                           onClick={handleResetData}
                           className="w-full py-3 bg-white text-red-600 hover:bg-red-50 border border-red-200 rounded-[12px] font-sf-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer"
                         >
-                          <RotateCcw size={15} className="inline mr-2" /> Reset Month Data to Zero
+                          <RotateCcw size={15} className="inline mr-2" /> {tr('Reset Month Data to Zero', 'মাসের সব ডেটা শূন্য করুন')}
                         </button>
                         {session?.user?.id === currentMonthObj?.owner_id && (
                           <>
@@ -2994,13 +3027,13 @@ export default function App() {
                               onClick={handleDeleteCurrentMonth}
                               className="w-full py-3 bg-white text-red-600 hover:bg-red-50 border border-red-200 rounded-[12px] font-sf-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer"
                             >
-                              <Trash2 size={15} className="inline mr-2" /> Delete Entire Month
+                              <Trash2 size={15} className="inline mr-2" /> {tr('Delete Entire Month', 'পুরো মাস মুছে ফেলুন')}
                             </button>
                             <button
                               onClick={handleDeleteHostel}
                               className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-[12px] font-sf-bold text-xs uppercase tracking-wider shadow-md shadow-red-600/20 transition-all cursor-pointer"
                             >
-                              <X size={15} className="inline mr-2" /> Delete Hostel
+                              <X size={15} className="inline mr-2" /> {tr('Delete Hostel', 'হোস্টেল মুছে ফেলুন')}
                             </button>
                           </>
                         )}

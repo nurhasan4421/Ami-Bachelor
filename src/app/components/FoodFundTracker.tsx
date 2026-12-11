@@ -1,5 +1,6 @@
 import React from 'react';
 import { Utensils, ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { useLanguage } from '../../lib/i18n';
 
 interface MealStat {
   person: string;
@@ -27,6 +28,7 @@ export function FoodFundTracker({
   isManager,
   registeredName,
 }: Props) {
+  const { tr } = useLanguage();
   const visibleStats = mealStats;
 
   return (
@@ -38,9 +40,9 @@ export function FoodFundTracker({
             <Utensils size={20} />
           </div>
           <div>
-            <h2 className="font-sf-bold text-lg text-[#141414]">Meal Fund Tracker</h2>
+            <h2 className="font-sf-bold text-lg text-[#141414]">{tr('Meal Fund Tracker', 'মিল ফান্ড হিসাব')}</h2>
             <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-              Individual Food Balances
+              {tr('Individual Food Balances', 'সদস্যদের ব্যক্তিগত মিল ব্যালেন্স')}
             </p>
           </div>
         </div>
@@ -48,7 +50,7 @@ export function FoodFundTracker({
         {isManager && (
           <div className="bg-[#e5e6e1] px-4 py-2 rounded-[14px] border border-[#d6d6d6] flex sm:flex-col items-center sm:items-end justify-between">
             <p className="font-sf-regular text-[9px] text-[#626262] uppercase tracking-wider">
-              {totalRemainingDue < 0 ? 'Group Debt' : 'Fund Balance'}
+              {totalRemainingDue < 0 ? tr('Group Debt', 'গ্রুপ বাকি') : tr('Fund Balance', 'ফান্ড ব্যালেন্স')}
             </p>
             <p
               className={`font-sf-bold text-lg ${
@@ -80,12 +82,12 @@ export function FoodFundTracker({
                   {stat.person}
                   {isMe && (
                     <span className="bg-red-600 text-white text-[8px] font-sf-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                      You
+                      {tr('You', 'আপনি')}
                     </span>
                   )}
                 </span>
                 <span className="text-[11px] text-[#626262] font-sf-medium">
-                  {stat.meals} meals • ৳{stat.mealCost.toFixed(0)}
+                  {stat.meals} {tr('meals', 'মিল')} • ৳{stat.mealCost.toFixed(0)}
                 </span>
               </div>
 
@@ -93,7 +95,7 @@ export function FoodFundTracker({
               <div className="flex items-center justify-between sm:justify-end gap-5 text-xs">
                 <div className="text-left sm:text-right">
                   <span className="text-[9px] uppercase tracking-wider text-[#8e8e8e] block">
-                    Deposited
+                    {tr('Deposited', 'জমা')}
                   </span>
                   <span className="font-sf-bold text-[#141414]">
                     ৳{stat.totalContribution.toFixed(0)}

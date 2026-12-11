@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Share2, PlusSquare, MoreVertical, Download, X, Smartphone, Check, Sparkles } from 'lucide-react';
+import { useLanguage } from '../lib/i18n';
 
 interface InstallPwaPromptProps {
   onDismiss?: () => void;
@@ -8,6 +9,7 @@ interface InstallPwaPromptProps {
 }
 
 export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPromptProps) {
+  const { tr, lang } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
@@ -101,10 +103,10 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                 <img src="/logo.png" alt="Ami Bachelor" className="h-10 w-10 rounded-2xl object-contain shadow-xs bg-[#f3f3f1] p-1 border border-[#e5e6e1]" />
                 <div>
                   <h3 className="font-sf-bold text-base text-[#141414] flex items-center gap-1.5">
-                    Add to Home Screen <Sparkles size={14} className="text-red-600" />
+                    {tr('Add to Home Screen', 'হোম স্ক্রিনে যোগ করুন')} <Sparkles size={14} className="text-red-600" />
                   </h3>
                   <p className="font-sf-regular text-[11px] text-[#626262]">
-                    Use like a native mobile app without browser bar
+                    {tr('Use like a native mobile app without browser bar', 'ব্রাউজার বার ছাড়াই মোবাইল অ্যাপের মতো ব্যবহার করুন')}
                   </p>
                 </div>
               </div>
@@ -122,7 +124,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                 /* iOS Instructions */
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-red-50 text-red-600 rounded-full w-fit text-[11px] font-sf-bold">
-                    <Smartphone size={13} /> iPhone / iPad Setup
+                    <Smartphone size={13} /> {tr('iPhone / iPad Setup', 'আইফোন / আইপ্যাড সেটআপ')}
                   </div>
                   <ol className="space-y-2.5 text-xs text-[#333]">
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -130,7 +132,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         1
                       </span>
                       <span>
-                        Tap the <b>Share</b> button <Share2 size={14} className="inline mx-1 text-blue-600" /> at the bottom or top of Safari browser.
+                        {lang === 'bn' ? (
+                          <>সাফারি ব্রাউজারের নিচে বা উপরে <b>Share</b> বাটনে <Share2 size={14} className="inline mx-1 text-blue-600" /> ট্যাপ করুন।</>
+                        ) : (
+                          <>Tap the <b>Share</b> button <Share2 size={14} className="inline mx-1 text-blue-600" /> at the bottom or top of Safari browser.</>
+                        )}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -138,7 +144,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         2
                       </span>
                       <span>
-                        Scroll down and tap <b>Add to Home Screen</b> <PlusSquare size={14} className="inline mx-1 text-slate-700" />.
+                        {lang === 'bn' ? (
+                          <>নিচে স্ক্রল করে <b>Add to Home Screen</b> <PlusSquare size={14} className="inline mx-1 text-slate-700" />-এ ট্যাপ করুন।</>
+                        ) : (
+                          <>Scroll down and tap <b>Add to Home Screen</b> <PlusSquare size={14} className="inline mx-1 text-slate-700" />.</>
+                        )}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -146,7 +156,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         3
                       </span>
                       <span>
-                        Tap <b>Add</b> in top right corner. The app opens full-screen without address bar!
+                        {lang === 'bn' ? (
+                          <>ডানদিকের উপরে <b>Add</b>-এ ট্যাপ করুন। অ্যাপটি ফুল-স্ক্রিনে ওপেন হবে!</>
+                        ) : (
+                          <>Tap <b>Add</b> in top right corner. The app opens full-screen without address bar!</>
+                        )}
                       </span>
                     </li>
                   </ol>
@@ -155,23 +169,27 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                 /* Android 1-Click Install */
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full w-fit text-[11px] font-sf-bold">
-                    <Smartphone size={13} /> 1-Click Android App Install
+                    <Smartphone size={13} /> {tr('1-Click Android App Install', 'এক ক্লিকে অ্যান্ড্রয়েড ইনস্টল')}
                   </div>
                   <p className="text-xs text-[#626262] leading-relaxed">
-                    Install <b>Ami Bachelor</b> to your home screen. It takes 0 MB storage, works offline, and opens like a real Play Store app!
+                    {lang === 'bn' ? (
+                      <>আপনার হোম স্ক্রিনে <b>আমি ব্যাচেলর</b> ইনস্টল করুন। কোনো বাড়তি স্টোরেজ নেবে না এবং আসল অ্যাপের মতোই চলবে!</>
+                    ) : (
+                      <>Install <b>Ami Bachelor</b> to your home screen. It takes 0 MB storage, works offline, and opens like a real Play Store app!</>
+                    )}
                   </p>
                   <button
                     onClick={handleInstallClick}
                     className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-sf-bold text-sm rounded-[14px] transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/25 active:scale-[0.99] cursor-pointer"
                   >
-                    <Download size={16} /> Install App Now
+                    <Download size={16} /> {tr('Install App Now', 'এখনই অ্যাপ ইনস্টল করুন')}
                   </button>
                 </div>
               ) : (
                 /* Generic Android / Chrome / Browser instructions */
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-800 rounded-full w-fit text-[11px] font-sf-bold">
-                    <Smartphone size={13} /> Mobile Browser Setup
+                    <Smartphone size={13} /> {tr('Mobile Browser Setup', 'মোবাইল ব্রাউজার সেটআপ')}
                   </div>
                   <ol className="space-y-2.5 text-xs text-[#333]">
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -179,7 +197,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         1
                       </span>
                       <span>
-                        Tap the browser menu <b>(⋮ or ⋯)</b> <MoreVertical size={14} className="inline text-[#141414]" /> in the top/bottom corner.
+                        {lang === 'bn' ? (
+                          <>ব্রাউজারের কোণায় মেনু আইকন <b>(⋮ বা ⋯)</b> <MoreVertical size={14} className="inline text-[#141414]" /> ট্যাপ করুন।</>
+                        ) : (
+                          <>Tap the browser menu <b>(⋮ or ⋯)</b> <MoreVertical size={14} className="inline text-[#141414]" /> in the top/bottom corner.</>
+                        )}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -187,7 +209,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         2
                       </span>
                       <span>
-                        Tap <b>Install app</b> or <b>Add to Home screen</b>.
+                        {lang === 'bn' ? (
+                          <><b>Install app</b> বা <b>Add to Home screen</b>-এ ট্যাপ করুন।</>
+                        ) : (
+                          <>Tap <b>Install app</b> or <b>Add to Home screen</b>.</>
+                        )}
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5 bg-[#f9f9f8] p-3 rounded-[14px] border border-[#e5e6e1]">
@@ -195,7 +221,11 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
                         3
                       </span>
                       <span>
-                        Confirm <b>Install</b>. The app will launch directly from your home screen without URL bars!
+                        {lang === 'bn' ? (
+                          <><b>Install</b> নিশ্চিত করুন। সরাসরি হোম স্ক্রিন থেকেই অ্যাপটি চালু হবে!</>
+                        ) : (
+                          <>Confirm <b>Install</b>. The app will launch directly from your home screen without URL bars!</>
+                        )}
                       </span>
                     </li>
                   </ol>
@@ -206,13 +236,13 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
             {/* Bottom benefits strip */}
             <div className="pt-2 border-t border-[#e5e6e1] flex items-center justify-around text-[10px] font-sf-medium text-[#626262]">
               <span className="flex items-center gap-1">
-                <Check size={12} className="text-emerald-600" /> Full-Screen App
+                <Check size={12} className="text-emerald-600" /> {tr('Full-Screen App', 'ফুল-স্ক্রিন অ্যাপ')}
               </span>
               <span className="flex items-center gap-1">
-                <Check size={12} className="text-emerald-600" /> Ultra Fast
+                <Check size={12} className="text-emerald-600" /> {tr('Ultra Fast', 'সুপার ফাস্ট')}
               </span>
               <span className="flex items-center gap-1">
-                <Check size={12} className="text-emerald-600" /> Zero Storage
+                <Check size={12} className="text-emerald-600" /> {tr('Zero Storage', 'স্টোরেজ সাশ্রয়ী')}
               </span>
             </div>
 
@@ -220,7 +250,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
               onClick={handleClose}
               className="mt-4 w-full py-2.5 rounded-[12px] bg-[#f3f3f1] hover:bg-[#e5e6e1] font-sf-semibold text-xs text-[#141414] transition-colors cursor-pointer"
             >
-              Got it
+              {tr('Got it', 'বুঝেছি')}
             </button>
           </motion.div>
         </div>

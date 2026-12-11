@@ -31,6 +31,7 @@ import {
   Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '../lib/i18n';
 
 export type DashboardView =
   | 'dashboard'
@@ -161,6 +162,7 @@ export function SheetCard({
   roommates?: string[];
   dailyMeals?: Array<{ date: string; meals: Record<string, number> }>;
 }) {
+  const { tr } = useLanguage();
   const displayNames = roommates.slice(0, 5);
   const getInitial = (name: string) => {
     const parts = name.trim().split(/\s+/);
@@ -191,7 +193,7 @@ export function SheetCard({
             <rect x="7" y="14" width="3.5" height="2.2" rx="0.8" fill="white" />
           </svg>
         </div>
-        <span className="font-sf-medium text-[13px] text-[#141414]">Sheet</span>
+        <span className="font-sf-medium text-[13px] text-[#141414]">{tr('Sheet', 'মিল শিট')}</span>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -205,7 +207,7 @@ export function SheetCard({
             <div />
           )}
           <p className="font-sf-bold text-[10px] text-[#141414]">
-            TOTAL <span className="text-[#141414] font-sf-bold text-[11px]">{total}</span>
+            {tr('TOTAL', 'মোট')} <span className="text-[#141414] font-sf-bold text-[11px]">{total}</span>
           </p>
         </div>
         <div className="w-full text-[8.5px] font-sf-medium">
@@ -248,7 +250,7 @@ export function SheetCard({
             </>
           ) : (
             <div className="py-2 text-center text-[#8e8e8e] text-[9px]">
-              No members added
+              {tr('No members added', 'কোনো সদস্য যোগ করা হয়নি')}
             </div>
           )}
         </div>
@@ -289,6 +291,7 @@ export function DashboardHeader({
   isSuperAdmin = false,
   onOpenSuperAdmin
 }: DashboardHeaderProps) {
+  const { tr } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -424,7 +427,7 @@ export function DashboardHeader({
         <div
           onClick={() => onNavigate('dashboard')}
           className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
-          title="Home"
+          title={tr('Home', 'হোম')}
         >
           <img src="/logo.png" alt="Logo" className="h-[34px] w-auto object-contain" />
         </div>
@@ -443,8 +446,8 @@ export function DashboardHeader({
             type="button"
             onClick={onToggleRole}
             className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
-            title={current === 'admin' ? "Admin Mode Active (Tap to preview as Member)" : "Member Mode Active (Tap to switch to Admin)"}
-            aria-label="Toggle Admin/Member mode"
+            title={current === 'admin' ? tr("Admin Mode Active (Tap to preview as Member)", "অ্যাডমিন মোড চালু (সদস্য হিসেবে দেখতে ট্যাপ করুন)") : tr("Member Mode Active (Tap to switch to Admin)", "সদস্য মোড চালু (অ্যাডমিন মোডে যেতে ট্যাপ করুন)")}
+            aria-label={tr("Toggle Admin/Member mode", "অ্যাডমিন/সদস্য মোড পরিবর্তন")}
           >
             {current === 'admin' ? (
               <ShieldCheck size={22} className="text-red-600" />
@@ -458,8 +461,8 @@ export function DashboardHeader({
             type="button"
             onClick={handleBellClick}
             className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
-            title={current === 'admin' ? "Manager Notifications & Broadcast" : "Mess Notifications"}
-            aria-label="Notifications"
+            title={current === 'admin' ? tr("Manager Notifications & Broadcast", "ম্যানেজার নোটিফিকেশন ও ঘোষণা") : tr("Mess Notifications", "মেস নোটিফিকেশন")}
+            aria-label={tr("Notifications", "নোটিফিকেশন")}
           >
             <Bell size={22} className="text-current" />
             {hasUnreadNotice && (
@@ -471,9 +474,9 @@ export function DashboardHeader({
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label={tr("Toggle navigation menu", "মেনু খুলুন বা বন্ধ করুন")}
             className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
-            title="Navigation Menu"
+            title={tr("Navigation Menu", "নেভিগেশন মেনু")}
           >
             {isMenuOpen ? (
               <X size={22} className="text-red-600" />
@@ -487,14 +490,14 @@ export function DashboardHeader({
             <div className="absolute right-0 top-full mt-[8px] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto card-rail rounded-[20px] border border-[#d6d6d6] bg-[#f3f3f1] p-[8px] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="space-y-[4px]">
                 {[
-                  { view: 'timeline' as DashboardView, label: 'Timeline Months', icon: <Calendar size={16} /> },
-                  { view: 'fixed-costs' as DashboardView, label: 'Fixed Monthly Cost', icon: <Banknote size={16} /> },
-                  { view: 'meals' as DashboardView, label: 'Meal Details', icon: <Utensils size={16} /> },
-                  { view: 'expenses' as DashboardView, label: 'Recent Expenses', icon: <ReceiptText size={16} /> },
-                  { view: 'accounts' as DashboardView, label: 'Accounts', icon: <Wallet size={16} /> },
-                  { view: 'availability' as DashboardView, label: 'Member Availability', icon: <UserCheck size={16} /> },
-                  { view: 'manage-hostel' as DashboardView, label: 'Manage Flatmates', icon: <Users size={16} /> },
-                  { view: 'settings' as DashboardView, label: 'Settings', icon: <Settings size={16} /> },
+                  { view: 'timeline' as DashboardView, label: tr('Timeline Months', 'মাসের তালিকা'), icon: <Calendar size={16} /> },
+                  { view: 'fixed-costs' as DashboardView, label: tr('Fixed Monthly Cost', 'মাসিক ফিক্সড খরচ'), icon: <Banknote size={16} /> },
+                  { view: 'meals' as DashboardView, label: tr('Meal Details', 'মিলের হিসাব'), icon: <Utensils size={16} /> },
+                  { view: 'expenses' as DashboardView, label: tr('Recent Expenses', 'সাম্প্রতিক খরচ'), icon: <ReceiptText size={16} /> },
+                  { view: 'accounts' as DashboardView, label: tr('Accounts', 'অ্যাকাউন্টস'), icon: <Wallet size={16} /> },
+                  { view: 'availability' as DashboardView, label: tr('Member Availability', 'সদস্যদের মিল অবস্থা'), icon: <UserCheck size={16} /> },
+                  { view: 'manage-hostel' as DashboardView, label: tr('Manage Flatmates', 'ফ্ল্যাটমেট পরিচালনা'), icon: <Users size={16} /> },
+                  { view: 'settings' as DashboardView, label: tr('Settings', 'সেটিংস'), icon: <Settings size={16} /> },
                 ].map((item) => {
                   const isActive = activeView === item.view;
                   const isSettings = item.view === 'settings';
@@ -538,7 +541,7 @@ export function DashboardHeader({
                   <span className={activeView === 'about' ? 'text-red-600' : 'text-[#626262]'}>
                     <Info size={16} />
                   </span>
-                  <span>About</span>
+                  <span>{tr('About', 'অ্যাপ সম্পর্কে')}</span>
                 </button>
 
                 {/* Super Admin Panel option if user is super admin */}
@@ -554,7 +557,7 @@ export function DashboardHeader({
                     <span className="text-amber-700">
                       <ShieldCheck size={16} />
                     </span>
-                    <span>Super Admin Panel</span>
+                    <span>{tr('Super Admin Panel', 'সুপার অ্যাডমিন প্যানেল')}</span>
                   </button>
                 )}
 
@@ -573,7 +576,7 @@ export function DashboardHeader({
                       <span className="text-red-600">
                         <Smartphone size={16} />
                       </span>
-                      <span>Install / Add to Home</span>
+                      <span>{tr('Install / Add to Home', 'ইনস্টল / হোম স্ক্রিনে যোগ করুন')}</span>
                     </button>
                   </>
                 )}
@@ -614,21 +617,21 @@ export function DashboardHeader({
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="font-sf-bold text-[15px] sm:text-[16px] text-[#141414] leading-tight">
-                            Mess Notifications
+                            {tr('Mess Notifications', 'মেস নোটিফিকেশন')}
                           </h3>
                           <span className="rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-sf-bold text-red-600 uppercase tracking-wider">
-                            Manager
+                            {tr('Manager', 'ম্যানেজার')}
                           </span>
                         </div>
                         <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
-                          Recent updates & announcements
+                          {tr('Recent updates & announcements', 'সাম্প্রতিক আপডেট ও ঘোষণা')}
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => setShowAdminNoticeModal(false)}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e5e6e1] text-[#626262] hover:bg-[#d8d9d4] hover:text-black transition-colors shrink-0 cursor-pointer"
-                      title="Close"
+                      title={tr('Close', 'বন্ধ করুন')}
                     >
                       <X size={16} />
                     </button>
@@ -639,7 +642,7 @@ export function DashboardHeader({
                       <div className="flex items-center gap-2">
                         <Bell size={13} className="text-blue-600 shrink-0" />
                         <span className="text-[11px] font-sf-medium text-blue-900 leading-tight">
-                          Receive alerts on your phone status bar
+                          {tr('Receive alerts on your phone status bar', 'ফোনের নোটিফিকেশন বারে অ্যালার্ট পান')}
                         </span>
                       </div>
                       <button
@@ -650,8 +653,8 @@ export function DashboardHeader({
                             if (perm === 'granted' && 'serviceWorker' in navigator) {
                               const reg = await navigator.serviceWorker.ready;
                               if (reg && reg.showNotification) {
-                                reg.showNotification('Ami Bachelor Alerts Active', {
-                                  body: 'You will receive hostel updates on your notification bar.',
+                                reg.showNotification(tr('Ami Bachelor Alerts Active', 'আমি ব্যাচেলর অ্যালার্ট চালু হয়েছে'), {
+                                  body: tr('You will receive hostel updates on your notification bar.', 'এখন থেকে নোটিফিকেশন বারে হোস্টেলের সব আপডেট পাবেন।'),
                                   icon: '/pwa-192x192.png'
                                 });
                               }
@@ -660,7 +663,7 @@ export function DashboardHeader({
                         }}
                         className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-sf-bold text-[10px] shrink-0 transition-colors shadow-xs cursor-pointer"
                       >
-                        Enable
+                        {tr('Enable', 'চালু করুন')}
                       </button>
                     </div>
                   )}
@@ -683,7 +686,7 @@ export function DashboardHeader({
                           message: val,
                           dateStr: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }),
                           timeStr: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                          sender: registeredName ? `Manager (${registeredName})` : 'Manager',
+                          sender: registeredName ? `${tr('Manager', 'ম্যানেজার')} (${registeredName})` : tr('Manager', 'ম্যানেজার'),
                           category: 'Announcement',
                           unread: true,
                           sentToCount: 0,
@@ -697,7 +700,7 @@ export function DashboardHeader({
                     <input
                       name="broadcastInput"
                       type="text"
-                      placeholder="Send notice to all flatmates..."
+                      placeholder={tr('Send notice to all flatmates...', 'সকল ফ্ল্যাটমেটকে নোটিশ পাঠান...')}
                       className="flex-1 bg-transparent px-2 text-xs font-sf-medium text-[#141414] outline-none placeholder-[#8e8e8e]"
                     />
                     <button
@@ -705,7 +708,7 @@ export function DashboardHeader({
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-[10px] font-sf-bold text-[11px] transition-colors shadow-xs"
                     >
                       <Send size={12} />
-                      <span>Send</span>
+                      <span>{tr('Send', 'পাঠান')}</span>
                     </button>
                   </form>
 
@@ -729,7 +732,7 @@ export function DashboardHeader({
                                   <span className="h-2 w-2 rounded-full bg-red-600 shrink-0 animate-pulse" />
                                 )}
                                 <span className="rounded-full bg-[#e5e6e1] px-2 py-0.5 text-[9px] font-sf-semibold uppercase tracking-wider text-[#626262]">
-                                  {notif.category}
+                                  {notif.category === 'Announcement' ? tr('Announcement', 'ঘোষণা') : notif.category}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1 text-[11px] font-sf-medium text-[#8e8e8e] shrink-0">
@@ -749,7 +752,11 @@ export function DashboardHeader({
                             {/* Title & Preview */}
                             <div className="mt-1.5">
                               <h4 className="font-sf-semibold text-[13px] text-[#141414] leading-snug">
-                                {notif.title}
+                                {notif.title === 'Active Announcement'
+                                  ? tr('Active Announcement', 'সক্রিয় ঘোষণা')
+                                  : notif.title === 'Notice from Manager'
+                                  ? tr('Notice from Manager', 'ম্যানেজারের নোটিশ')
+                                  : notif.title}
                               </h4>
                               {!isExpanded && (
                                 <p className="mt-0.5 truncate font-sf-regular text-[11.5px] text-[#626262]">
@@ -773,7 +780,7 @@ export function DashboardHeader({
                                     <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#8e8e8e] border-t border-[#e5e6e1]/40 pt-2">
                                       <div className="flex items-center gap-1.5">
                                         <span>
-                                          Author: <strong className="text-black font-sf-medium">{notif.sender}</strong>
+                                          {tr('Author:', 'প্রেরক:')} <strong className="text-black font-sf-medium">{notif.sender}</strong>
                                         </span>
                                       </div>
                                       <div className="flex items-center gap-2">
@@ -781,10 +788,10 @@ export function DashboardHeader({
                                           type="button"
                                           onClick={(e) => handleDeleteNotice(notif.id, e)}
                                           className="flex items-center gap-1 text-red-600 hover:text-red-700 px-1.5 py-0.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
-                                          title="Delete notice"
+                                          title={tr('Delete notice', 'নোটিশ মুছুন')}
                                         >
                                           <Trash2 size={12} />
-                                          <span>Delete</span>
+                                          <span>{tr('Delete', 'মুছুন')}</span>
                                         </button>
                                       </div>
                                     </div>
@@ -797,7 +804,7 @@ export function DashboardHeader({
                       })
                     ) : (
                       <div className="py-8 text-center text-xs text-[#8e8e8e]">
-                        No notifications yet
+                        {tr('No notifications yet', 'এখনো কোনো নোটিফিকেশন নেই')}
                       </div>
                     )}
                   </div>

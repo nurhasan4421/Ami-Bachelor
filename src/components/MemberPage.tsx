@@ -10,6 +10,7 @@ import {
 } from '@/components/DashboardShared';
 import { Users, X, Bell, ChevronDown, Clock, Utensils, TrendingUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '@/lib/i18n';
 
 interface MemberPageProps {
   onNavigate: (view: DashboardView) => void;
@@ -56,6 +57,7 @@ export default function MemberPage({
   isSuperAdmin = false,
   onOpenSuperAdmin,
 }: MemberPageProps) {
+  const { tr } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -196,7 +198,7 @@ export default function MemberPage({
             <p className="font-sf-regular text-[14px] text-[#8e8e8e]">+ {totalPaid.toLocaleString()}</p>
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-sf-regular text-[14px] text-[#8e8e8e]">Balance</span>
+            <span className="font-sf-regular text-[14px] text-[#8e8e8e]">{tr('Balance', 'ব্যালেন্স')}</span>
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
@@ -209,7 +211,7 @@ export default function MemberPage({
         {/* Meal Cards Rail (Figma Frame 141-3114) */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Meal</SectionTitle>
+            <SectionTitle>{tr('Meal', 'মিল')}</SectionTitle>
           </div>
           <div className="card-rail flex gap-[8px] overflow-x-auto pb-1">
             {/* Card 1: Balance */}
@@ -236,11 +238,11 @@ export default function MemberPage({
                     ৳
                   </span>
                 </div>
-                <span className="font-sf-medium text-[13px] text-[#141414]">Balance</span>
+                <span className="font-sf-medium text-[13px] text-[#141414]">{tr('Balance', 'ব্যালেন্স')}</span>
               </div>
               <div className="ml-auto flex flex-col items-end">
                 <p className="font-sf-regular text-[9px] text-[#626262]">
-                  PAID <span className="text-[7.5px] align-super">৳</span>{totalPaid}
+                  {tr('PAID', 'জমা')} <span className="text-[7.5px] align-super">৳</span>{totalPaid}
                 </p>
                 <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
                   <span className="text-[17px] font-sf-medium mr-0.5">৳</span>{Math.abs(balance).toFixed(0)}
@@ -271,16 +273,16 @@ export default function MemberPage({
                     ৳
                   </span>
                 </div>
-                <span className="font-sf-medium text-[13px] text-[#141414]">Count &amp; Cost</span>
+                <span className="font-sf-medium text-[13px] text-[#141414]">{tr('Count & Cost', 'মিল ও খরচ')}</span>
               </div>
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">RATE</p>
+                  <p className="font-sf-regular text-[8px] text-[#626262] uppercase tracking-wider">{tr('RATE', 'মিল রেট')}</p>
                   <p className="font-sf-bold text-[11px] text-[#141414]">{costPerMeal}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-sf-regular text-[9px] text-[#626262]">
-                    BILL <span className="text-[7.5px] align-super">৳</span>{Number(myMealCost).toFixed(0)}
+                    {tr('BILL', 'মোট খরচ')} <span className="text-[7.5px] align-super">৳</span>{Number(myMealCost).toFixed(0)}
                   </p>
                   <p className="font-sf-bold text-[22px] text-[#141414] leading-tight mt-0.5">
                     {myMeals}
@@ -294,12 +296,12 @@ export default function MemberPage({
         {/* Recent Grocery */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Recent Grocery</SectionTitle>
+            <SectionTitle>{tr('Recent Grocery', 'সাম্প্রতিক বাজার')}</SectionTitle>
             <button
               onClick={() => onNavigate('expenses')}
               className="text-[10px] font-sf-semibold text-red-600 hover:underline"
             >
-              View All
+              {tr('View All', 'সব দেখুন')}
             </button>
           </div>
           <div className="flex min-h-[186px] flex-col rounded-[24px] bg-[#e5e6e1] px-[12px] py-[12px]">
@@ -312,7 +314,7 @@ export default function MemberPage({
                   <span className="min-w-0 font-sf-semibold">
                     <span className="block truncate text-[11px] text-[#141414]">{title}</span>
                     <span className="block truncate text-[8px] text-[#6d6d6d]">
-                      <span className="text-black font-sf-bold">{person}</span> • Grocery • {date}
+                      <span className="text-black font-sf-bold">{person}</span> • {tr('Grocery', 'বাজার')} • {date}
                     </span>
                   </span>
                   <span className="w-[74px] shrink-0 text-right font-sf-semibold text-[11px]">
@@ -321,11 +323,11 @@ export default function MemberPage({
                 </div>
               ))}
               {recentExpenses.length === 0 && (
-                <p className="py-6 text-center text-xs text-[#8e8e8e]">No grocery records found.</p>
+                <p className="py-6 text-center text-xs text-[#8e8e8e]">{tr('No grocery records found.', 'কোনো বাজারের হিসাব পাওয়া যায়নি।')}</p>
               )}
             </div>
             <div className="mt-auto flex justify-end gap-[16px] pr-[6px] pt-2 font-sf-semibold text-[12px] border-t border-[#d6d6d6]/60">
-              <span className="text-[#626262]">Month total</span>
+              <span className="text-[#626262]">{tr('Month total', 'মাসের মোট')}</span>
               <span className="text-black font-sf-bold">৳ {monthGroceryTotal.toLocaleString()}</span>
             </div>
           </div>
@@ -334,24 +336,24 @@ export default function MemberPage({
         {/* Rent & Utilities */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Rent &amp; Utilities</SectionTitle>
+            <SectionTitle>{tr('Rent & Utilities', 'বাসা ভাড়া ও বিল')}</SectionTitle>
             <button
               onClick={() => onNavigate('fixed-costs')}
               className="text-[10px] font-sf-semibold text-red-600 hover:underline"
             >
-              Manage
+              {tr('Manage', 'দেখুন')}
             </button>
           </div>
           <div className="card-rail flex gap-[8px] overflow-x-auto pb-1">
-            <InfoCard due={isDue} title={isDue ? "Due" : "Balance"} width="130px">
+            <InfoCard due={isDue} title={isDue ? tr('Due', 'বাকি') : tr('Balance', 'ব্যালেন্স')} width="130px">
               <div className="ml-auto flex w-full flex-col items-end gap-[4px] font-sf-medium">
-                <p className="font-sf-regular text-[8px] text-[#626262]">PAID ৳ {totalPaid.toLocaleString()}</p>
+                <p className="font-sf-regular text-[8px] text-[#626262]">{tr('PAID', 'জমা')} ৳ {totalPaid.toLocaleString()}</p>
                 <p className={`text-[20px] font-sf-bold ${isDue ? 'text-red-600' : 'text-emerald-600'}`}>
                   ৳ {Math.abs(balance).toLocaleString()}
                 </p>
               </div>
             </InfoCard>
-            <InfoCard title="Expenses" width="233px">
+            <InfoCard title={tr('Expenses', 'খরচসমূহ')} width="233px">
               <div
                 onClick={() => onNavigate('fixed-costs')}
                 className="ml-auto flex w-full flex-col gap-[5px] font-sf-medium text-[10px] text-[#626262] cursor-pointer"
@@ -366,7 +368,7 @@ export default function MemberPage({
                     </p>
                   ))
                 ) : (
-                  <p className="text-center py-2 text-[#8e8e8e]">No fixed costs added</p>
+                  <p className="text-center py-2 text-[#8e8e8e]">{tr('No fixed costs added', 'কোনো ফিক্সড খরচ যোগ করা হয়নি')}</p>
                 )}
               </div>
             </InfoCard>
@@ -376,7 +378,7 @@ export default function MemberPage({
         {/* Member Availability */}
         <section className="flex flex-col gap-[14px]">
           <div className="flex items-center justify-between">
-            <SectionTitle>Member Availability</SectionTitle>
+            <SectionTitle>{tr('Member Availability', 'সদস্যদের মিল অবস্থা')}</SectionTitle>
             <div className="flex items-center gap-[6px]">
               <button
                 type="button"
@@ -387,7 +389,7 @@ export default function MemberPage({
                     : 'bg-white text-[#141414] hover:bg-slate-50'
                 }`}
               >
-                I'm IN
+                {tr("I'm IN", "আমি আছি (IN)")}
               </button>
               <button
                 type="button"
@@ -398,13 +400,13 @@ export default function MemberPage({
                     : 'bg-white text-[#141414] hover:bg-slate-50'
                 }`}
               >
-                I'm OUT
+                {tr("I'm OUT", "বন্ধ (OUT)")}
               </button>
               <button
                 type="button"
                 onClick={() => setShowAvailabilityModal(true)}
                 className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors cursor-pointer"
-                title="View All Members"
+                title={tr('View All Members', 'সকল সদস্য দেখুন')}
               >
                 <Users size={13} />
               </button>
@@ -419,7 +421,7 @@ export default function MemberPage({
               }`}
             >
               <span className="font-sf-semibold text-[9px] text-[#626262]">
-                Total IN
+                {tr('Total IN', 'মোট চালু (IN)')}
               </span>
               <span className="font-sf-bold text-[18px] text-emerald-600 leading-tight">{totalIn}</span>
             </button>
@@ -431,7 +433,7 @@ export default function MemberPage({
               }`}
             >
               <span className="font-sf-semibold text-[9px] text-[#626262]">
-                Total OUT
+                {tr('Total OUT', 'মোট বন্ধ (OUT)')}
               </span>
               <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{totalOut}</span>
             </button>
@@ -440,12 +442,12 @@ export default function MemberPage({
 
         {/* Meals To Cook */}
         <section className="flex flex-col gap-[14px]">
-          <SectionTitle>Meals To Cook</SectionTitle>
+          <SectionTitle>{tr('Meals To Cook', 'আজকের খাবারের মেনু')}</SectionTitle>
           <div className="flex h-[76px] items-center justify-center gap-[24px] rounded-[16px] bg-[#e5e6e1] p-[10px]">
             {[
-              ['BREAKFAST', mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : 'Roti + Dal'],
-              ['LUNCH', mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : 'Rice + Fish'],
-              ['DINNER', mealSchedule.dinner && mealSchedule.dinner !== '0' ? mealSchedule.dinner : 'Rice + Chicken'],
+              [tr('BREAKFAST', 'সকাল'), mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : tr('Roti + Dal', 'রুটি + ডাল')],
+              [tr('LUNCH', 'দুপুর'), mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : tr('Rice + Fish', 'ভাত + মাছ')],
+              [tr('DINNER', 'রাত'), mealSchedule.dinner && mealSchedule.dinner !== '0' ? mealSchedule.dinner : tr('Rice + Chicken', 'ভাত + মুরগি')],
             ].map(([label, value]) => (
               <div
                 className="flex w-[80px] flex-col items-center gap-[4px]"
@@ -481,13 +483,13 @@ export default function MemberPage({
             <div className="flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Users size={18} className="text-red-600" />
-                <h3 className="font-sf-bold text-base text-[#141414]">Flatmate Availability</h3>
+                <h3 className="font-sf-bold text-base text-[#141414]">{tr('Flatmate Availability', 'ফ্ল্যাটমেটদের মিল অবস্থা')}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAvailabilityModal(false)}
                 className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
-                title="Close"
+                title={tr('Close', 'বন্ধ করুন')}
               >
                 <X size={18} />
               </button>
@@ -506,7 +508,7 @@ export default function MemberPage({
                     }`}
                   >
                     <span className="font-sf-semibold text-xs text-[#141414]">
-                      {name} {isMe && <b className="text-red-600 font-bold">(You)</b>}
+                      {name} {isMe && <b className="text-red-600 font-bold">{tr('(You)', '(আপনি)')}</b>}
                     </span>
                     <span
                       className={`px-3 py-1 rounded-full font-sf-bold text-[10px] uppercase ${
@@ -515,7 +517,7 @@ export default function MemberPage({
                           : 'bg-red-100 text-red-700'
                       }`}
                     >
-                      {status === 'in' ? 'IN' : 'OUT'}
+                      {status === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}
                     </span>
                   </div>
                 );
@@ -529,7 +531,7 @@ export default function MemberPage({
               }}
               className="w-full py-2.5 rounded-[12px] bg-red-600 text-white font-sf-semibold text-xs shadow-md shadow-red-600/20 shrink-0 cursor-pointer hover:bg-red-700 transition-colors"
             >
-              Open Full Availability Page
+              {tr('Open Full Availability Page', 'সম্পূর্ণ তালিকা দেখুন')}
             </button>
           </div>
         </div>
@@ -565,17 +567,17 @@ export default function MemberPage({
                       </div>
                       <div>
                         <h3 className="font-sf-bold text-[15px] sm:text-[16px] text-[#141414] leading-tight">
-                          Mess Notifications
+                          {tr('Mess Notifications', 'মেস নোটিফিকেশন')}
                         </h3>
                         <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
-                          Recent updates & announcements
+                          {tr('Recent updates & announcements', 'সাম্প্রতিক আপডেট ও ঘোষণা')}
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => setShowNoticeModal(false)}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e5e6e1] text-[#626262] hover:bg-[#d8d9d4] hover:text-black transition-colors shrink-0 cursor-pointer"
-                      title="Close"
+                      title={tr('Close', 'বন্ধ করুন')}
                     >
                       <X size={16} />
                     </button>
@@ -586,7 +588,7 @@ export default function MemberPage({
                       <div className="flex items-center gap-2">
                         <Bell size={13} className="text-blue-600 shrink-0" />
                         <span className="text-[11px] font-sf-medium text-blue-900 leading-tight">
-                          Receive alerts on your phone status bar
+                          {tr('Receive alerts on your phone status bar', 'ফোনের নোটিফিকেশন বারে অ্যালার্ট পান')}
                         </span>
                       </div>
                       <button
@@ -597,8 +599,8 @@ export default function MemberPage({
                             if (perm === 'granted' && 'serviceWorker' in navigator) {
                               const reg = await navigator.serviceWorker.ready;
                               if (reg && reg.showNotification) {
-                                reg.showNotification('Ami Bachelor Alerts Active', {
-                                  body: 'You will receive hostel updates on your notification bar.',
+                                reg.showNotification(tr('Ami Bachelor Alerts Active', 'আমি ব্যাচেলর অ্যালার্ট চালু হয়েছে'), {
+                                  body: tr('You will receive hostel updates on your notification bar.', 'এখন থেকে নোটিফিকেশন বারে হোস্টেলের সব আপডেট পাবেন।'),
                                   icon: '/pwa-192x192.png'
                                 });
                               }
@@ -607,7 +609,7 @@ export default function MemberPage({
                         }}
                         className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-sf-bold text-[10px] shrink-0 transition-colors shadow-xs cursor-pointer"
                       >
-                        Enable
+                        {tr('Enable', 'চালু করুন')}
                       </button>
                     </div>
                   )}
@@ -631,7 +633,7 @@ export default function MemberPage({
                                 <span className="h-2 w-2 rounded-full bg-red-600 shrink-0 animate-pulse" />
                               )}
                               <span className="rounded-full bg-[#e5e6e1] px-2 py-0.5 text-[9px] font-sf-semibold uppercase tracking-wider text-[#626262]">
-                                {notif.category}
+                                {notif.category === 'Announcement' ? tr('Announcement', 'ঘোষণা') : notif.category}
                               </span>
                             </div>
                             <div className="flex items-center gap-1 text-[11px] font-sf-medium text-[#8e8e8e] shrink-0">
@@ -651,7 +653,7 @@ export default function MemberPage({
                           {/* Title & Preview */}
                           <div className="mt-1.5">
                             <h4 className="font-sf-semibold text-[13px] text-[#141414] leading-snug">
-                              {notif.title}
+                              {notif.title === 'Notice from Manager' ? tr('Notice from Manager', 'ম্যানেজারের নোটিশ') : notif.title}
                             </h4>
                             {!isExpanded && (
                               <p className="mt-0.5 truncate font-sf-regular text-[11.5px] text-[#626262]">
@@ -674,7 +676,7 @@ export default function MemberPage({
                                   <p className="whitespace-pre-wrap font-sf-regular">{notif.message}</p>
                                   <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#8e8e8e] border-t border-[#e5e6e1]/40 pt-1.5">
                                     <span>
-                                      Sender: <strong className="text-black font-sf-medium">{notif.sender}</strong>
+                                      {tr('Sender:', 'প্রেরক:')} <strong className="text-black font-sf-medium">{notif.sender === 'Manager' ? tr('Manager', 'ম্যানেজার') : notif.sender}</strong>
                                     </span>
                                     <span className="font-sf-medium text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
                                       {notif.dateStr}

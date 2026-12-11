@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
+import { useLanguage } from '../lib/i18n';
 
 export interface SuperAdminHostel {
   id: number | string;
@@ -65,6 +66,7 @@ export default function SuperAdminPage({
   onSelectHostelMonth,
   showToast
 }: SuperAdminPageProps) {
+  const { tr } = useLanguage();
   const [hostels, setHostels] = useState<SuperAdminHostel[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,7 +151,7 @@ export default function SuperAdminPage({
       setHostels(aggregated);
     } catch (err: any) {
       console.error('Error fetching admin hostels:', err);
-      if (showToast) showToast(err.message || 'Failed to load hostels', 'error');
+      if (showToast) showToast(err.message || tr('Failed to load hostels', 'হোস্টেল তথ্য লোড করা যায়নি'), 'error');
     } finally {
       setLoading(false);
     }
@@ -210,9 +212,9 @@ export default function SuperAdminPage({
         )
       );
 
-      if (showToast) showToast(`"${hostel.name}" approved and activated!`, 'success');
+      if (showToast) showToast(tr(`"${hostel.name}" approved and activated!`, `"${hostel.name}" অনুমোদিত ও সক্রিয় হয়েছে!`), 'success');
     } catch (err: any) {
-      if (showToast) showToast(err.message || 'Failed to approve', 'error');
+      if (showToast) showToast(err.message || tr('Failed to approve', 'অনুমোদন ব্যর্থ হয়েছে'), 'error');
     } finally {
       setActionLoadingId(null);
     }
@@ -220,7 +222,7 @@ export default function SuperAdminPage({
 
   const handleOpenReject = (hostel: SuperAdminHostel) => {
     setRejectingHostel(hostel);
-    setRejectionReason('Transaction ID not found in statements or amount mismatch.');
+    setRejectionReason(tr('Transaction ID not found in statements or amount mismatch.', 'স্টেটমেন্টে ট্রানজেকশন আইডি পাওয়া যায়নি অথবা টাকার পরিমাণ মিলেনি।'));
   };
 
   const handleConfirmReject = async () => {
@@ -246,10 +248,10 @@ export default function SuperAdminPage({
         )
       );
 
-      if (showToast) showToast(`"${rejectingHostel.name}" has been rejected.`, 'info');
+      if (showToast) showToast(tr(`"${rejectingHostel.name}" has been rejected.`, `"${rejectingHostel.name}" বাতিল করা হয়েছে।`), 'info');
       setRejectingHostel(null);
     } catch (err: any) {
-      if (showToast) showToast(err.message || 'Failed to reject', 'error');
+      if (showToast) showToast(err.message || tr('Failed to reject', 'বাতিল করা যায়নি'), 'error');
     } finally {
       setActionLoadingId(null);
     }
@@ -272,12 +274,14 @@ export default function SuperAdminPage({
 
       if (showToast) {
         showToast(
-          `"${hostel.name}" is now ${newStatus === 'active' ? 'Active' : 'Deactivated'}`,
+          newStatus === 'active'
+            ? tr(`"${hostel.name}" is now Active`, `"${hostel.name}" এখন সক্রিয়`)
+            : tr(`"${hostel.name}" is now Deactivated`, `"${hostel.name}" এখন নিষ্ক্রিয়`),
           newStatus === 'active' ? 'success' : 'info'
         );
       }
     } catch (err: any) {
-      if (showToast) showToast(err.message || 'Failed to change status', 'error');
+      if (showToast) showToast(err.message || tr('Failed to change status', 'অবস্থা পরিবর্তন ব্যর্থ হয়েছে'), 'error');
     } finally {
       setActionLoadingId(null);
     }
@@ -300,12 +304,14 @@ export default function SuperAdminPage({
 
       if (showToast) {
         showToast(
-          `Telegram Bot ${nextState ? 'Unlocked & Enabled' : 'Disabled'} for "${hostel.name}"`,
+          nextState
+            ? tr(`Telegram Bot Unlocked & Enabled for "${hostel.name}"`, `"${hostel.name}"-এর জন্য টেলিগ্রাম বট চালু হয়েছে`)
+            : tr(`Telegram Bot Disabled for "${hostel.name}"`, `"${hostel.name}"-এর জন্য টেলিগ্রাম বট বন্ধ হয়েছে`),
           nextState ? 'success' : 'info'
         );
       }
     } catch (err: any) {
-      if (showToast) showToast(err.message || 'Failed to toggle bot', 'error');
+      if (showToast) showToast(err.message || tr('Failed to toggle bot', 'বট পরিবর্তন ব্যর্থ হয়েছে'), 'error');
     } finally {
       setActionLoadingId(null);
     }
@@ -337,12 +343,12 @@ export default function SuperAdminPage({
               onClick={onExitSuperAdmin}
               className="flex h-[36px] items-center gap-1.5 rounded-full border border-[#d6d6d6] bg-white px-3 font-sf-bold text-xs text-[#141414] hover:bg-slate-50 transition-all cursor-pointer active:scale-95 shadow-xs shrink-0"
             >
-              <ArrowLeft size={16} /> <span className="hidden sm:inline">Exit to </span>Hostel
+              <ArrowLeft size={16} /> <span className="hidden sm:inline">{tr('Exit to', 'ফিরে যান')} </span>{tr('Hostel', 'হোস্টেলে')}
             </button>
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse shrink-0" />
               <h1 className="font-sf-bold text-sm sm:text-base md:text-lg tracking-tight text-[#141414] truncate">
-                <span className="hidden sm:inline">Platform Control & </span>Super Admin
+                <span className="hidden sm:inline">{tr('Platform Control &', 'প্ল্যাটফর্ম নিয়ন্ত্রণ ও')} </span>{tr('Super Admin', 'সুপার অ্যাডমিন')}
               </h1>
             </div>
           </div>
@@ -352,7 +358,7 @@ export default function SuperAdminPage({
               onClick={fetchHostelsData}
               disabled={loading}
               className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[#d6d6d6] bg-white text-[#141414] hover:bg-slate-50 transition-all cursor-pointer shadow-xs active:scale-95"
-              title="Refresh Data"
+              title={tr('Refresh Data', 'রিফ্রেশ করুন')}
             >
               <RefreshCw size={16} className={loading ? 'animate-spin text-red-600' : ''} />
             </button>
@@ -366,7 +372,7 @@ export default function SuperAdminPage({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">Total Hostels</span>
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Hostels', 'মোট হোস্টেল')}</span>
               <Building2 size={16} className="text-slate-600" />
             </div>
             <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{stats.total}</div>
@@ -374,7 +380,7 @@ export default function SuperAdminPage({
 
           <div className="rounded-[20px] bg-amber-50/60 border border-amber-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-amber-700 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">Pending Review</span>
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Pending Review', 'অপেক্ষমাণ')}</span>
               <Clock size={16} className="text-amber-600 animate-bounce" />
             </div>
             <div className="text-2xl sm:text-3xl font-sf-black text-amber-900">{stats.pending}</div>
@@ -382,7 +388,7 @@ export default function SuperAdminPage({
 
           <div className="rounded-[20px] bg-emerald-50/60 border border-emerald-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-emerald-700 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">Active Hostels</span>
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Active Hostels', 'সক্রিয় হোস্টেল')}</span>
               <ShieldCheck size={16} className="text-emerald-600" />
             </div>
             <div className="text-2xl sm:text-3xl font-sf-black text-emerald-900">{stats.active}</div>
@@ -390,7 +396,7 @@ export default function SuperAdminPage({
 
           <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-sf-bold uppercase tracking-wider">Total Members</span>
+              <span className="text-[11px] font-sf-bold uppercase tracking-wider">{tr('Total Members', 'মোট সদস্য')}</span>
               <Users size={16} className="text-blue-600" />
             </div>
             <div className="text-2xl sm:text-3xl font-sf-black text-slate-900">{stats.totalUsers}</div>
@@ -404,7 +410,7 @@ export default function SuperAdminPage({
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Search by hostel, code, manager, email, or TrxID..."
+              placeholder={tr('Search by hostel, code, manager, email, or TrxID...', 'হোস্টেল, কোড, ম্যানেজার, ইমেইল বা TrxID দিয়ে খুঁজুন...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-[12px] font-sf-medium text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-red-500 focus:bg-white transition-all"
@@ -423,7 +429,7 @@ export default function SuperAdminPage({
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {st} {st === 'pending' && stats.pending > 0 && `(${stats.pending})`}
+                {st === 'all' ? tr('all', 'সব') : st === 'pending' ? tr('pending', 'অপেক্ষমাণ') : st === 'active' ? tr('active', 'সক্রিয়') : st === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')} {st === 'pending' && stats.pending > 0 && `(${stats.pending})`}
               </button>
             ))}
           </div>
@@ -434,11 +440,11 @@ export default function SuperAdminPage({
           {loading ? (
             <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-400 font-sf-medium text-sm flex flex-col items-center gap-3">
               <RefreshCw size={24} className="animate-spin text-red-600" />
-              <span>Loading all workspaces and transactions...</span>
+              <span>{tr('Loading all workspaces and transactions...', 'সকল হোস্টেল ও লেনদেন লোড হচ্ছে...')}</span>
             </div>
           ) : filteredHostels.length === 0 ? (
             <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-500 font-sf-medium text-sm">
-              No hostels matching your criteria found.
+              {tr('No hostels matching your criteria found.', 'আপনার খোঁজা অনুযায়ী কোনো হোস্টেল পাওয়া যায়নি।')}
             </div>
           ) : (
             filteredHostels.map((hostel) => {
@@ -498,25 +504,25 @@ export default function SuperAdminPage({
                                 : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             }`}
                           >
-                            {hostel.status}
+                            {hostel.status === 'pending' ? tr('pending', 'অপেক্ষমাণ') : hostel.status === 'active' ? tr('active', 'সক্রিয়') : hostel.status === 'deactivated' ? tr('deactivated', 'নিষ্ক্রিয়') : tr('rejected', 'বাতিল')}
                           </span>
 
                           <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold border border-slate-200">
-                            CODE: {hostel.security_code}
+                            {tr('CODE:', 'কোড:')} {hostel.security_code}
                           </span>
                         </div>
 
                         {/* Meta details */}
                         <div className="flex items-center gap-x-4 gap-y-1 text-xs text-slate-500 font-sf-medium flex-wrap">
                           <span>
-                            Manager: <strong className="text-slate-800">{hostel.managerName}</strong> ({hostel.managerEmail})
+                            {tr('Manager:', 'ম্যানেজার:')} <strong className="text-slate-800">{hostel.managerName}</strong> ({hostel.managerEmail})
                           </span>
                           <span>•</span>
-                          <span>Created: {formatDate(hostel.created_at)}</span>
+                          <span>{tr('Created:', 'তৈরি:')} {formatDate(hostel.created_at)}</span>
                           <span>•</span>
-                          <span>Members: <strong>{hostel.totalMembers}</strong></span>
+                          <span>{tr('Members:', 'সদস্য:')} <strong>{hostel.totalMembers}</strong></span>
                           <span>•</span>
-                          <span>Months: <strong>{hostel.totalMonths}</strong></span>
+                          <span>{tr('Months:', 'মাস:')} <strong>{hostel.totalMonths}</strong></span>
                         </div>
 
                         {/* Payment details pill if present */}
@@ -534,7 +540,7 @@ export default function SuperAdminPage({
                                 copyToClipboard(hostel.transaction_id!, `tx-${hostel.id}`);
                               }}
                               className="text-slate-400 hover:text-blue-600 p-0.5 transition-colors cursor-pointer"
-                              title="Copy TrxID"
+                              title={tr('Copy TrxID', 'TrxID কপি করুন')}
                             >
                               {copiedTxId === `tx-${hostel.id}` ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                             </button>
@@ -556,7 +562,7 @@ export default function SuperAdminPage({
                             }}
                             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[12px] font-sf-bold text-xs shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
                           >
-                            <CheckCircle2 size={16} /> Accept & Activate
+                            <CheckCircle2 size={16} /> {tr('Accept & Activate', 'অনুমোদন ও চালু')}
                           </button>
                           <button
                             type="button"
@@ -567,7 +573,7 @@ export default function SuperAdminPage({
                             }}
                             className="flex items-center gap-1 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs active:scale-95 transition-all cursor-pointer"
                           >
-                            <XCircle size={16} /> Reject
+                            <XCircle size={16} /> {tr('Reject', 'বাতিল')}
                           </button>
                         </>
                       ) : (
@@ -585,10 +591,10 @@ export default function SuperAdminPage({
                                 ? 'bg-[#229ED9]/15 text-[#1b7fae] border-[#229ED9]/40 hover:bg-[#229ED9]/25'
                                 : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200'
                             }`}
-                            title={hostel.bot_enabled ? 'Disable Telegram Bot for this hostel' : 'Enable Telegram Bot for this hostel'}
+                            title={hostel.bot_enabled ? tr('Disable Telegram Bot for this hostel', 'টেলিগ্রাম বট বন্ধ করুন') : tr('Enable Telegram Bot for this hostel', 'টেলিগ্রাম বট চালু করুন')}
                           >
                             <Bot size={14} className={hostel.bot_enabled ? 'text-[#229ED9]' : 'text-slate-400'} />
-                            <span>Bot: {hostel.bot_enabled ? 'ON' : 'OFF'}</span>
+                            <span>{tr('Bot:', 'বট:')} {hostel.bot_enabled ? tr('ON', 'চালু') : tr('OFF', 'বন্ধ')}</span>
                           </button>
 
                           <button
@@ -603,10 +609,10 @@ export default function SuperAdminPage({
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
                                 : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
                             }`}
-                            title={isDeactivated ? 'Activate this workspace' : 'Temporarily deactivate workspace'}
+                            title={isDeactivated ? tr('Activate this workspace', 'হোস্টেল সক্রিয় করুন') : tr('Temporarily deactivate workspace', 'সাময়িকভাবে নিষ্ক্রিয় করুন')}
                           >
                             <Power size={14} />
-                            <span>{isDeactivated ? 'Activate' : 'Deactivate'}</span>
+                            <span>{isDeactivated ? tr('Activate', 'সক্রিয় করুন') : tr('Deactivate', 'নিষ্ক্রিয় করুন')}</span>
                           </button>
                         </>
                       )}
@@ -629,17 +635,17 @@ export default function SuperAdminPage({
                         {/* Transaction & Verification Record */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                           <h4 className="font-sf-bold text-xs uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                            <Receipt size={14} className="text-blue-500" /> Payment & Verification Record
+                            <Receipt size={14} className="text-blue-500" /> {tr('Payment & Verification Record', 'পেমেন্ট ও যাচাইয়ের তথ্য')}
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                             <div>
-                              <p className="text-slate-400 font-sf-medium">Payment Method</p>
+                              <p className="text-slate-400 font-sf-medium">{tr('Payment Method', 'পেমেন্ট মাধ্যম')}</p>
                               <p className="font-sf-bold text-slate-800">{hostel.payment_method || 'bKash'}</p>
                             </div>
                             <div>
-                              <p className="text-slate-400 font-sf-medium">Transaction ID</p>
+                              <p className="text-slate-400 font-sf-medium">{tr('Transaction ID', 'ট্রানজেকশন আইডি')}</p>
                               <div className="flex items-center gap-1.5">
-                                <p className="font-mono font-black text-blue-600">{hostel.transaction_id || 'None Provided'}</p>
+                                <p className="font-mono font-black text-blue-600">{hostel.transaction_id || tr('None Provided', 'দেওয়া হয়নি')}</p>
                                 {hostel.transaction_id && (
                                   <button
                                     onClick={() => copyToClipboard(hostel.transaction_id!, `detail-${hostel.id}`)}
@@ -651,18 +657,18 @@ export default function SuperAdminPage({
                               </div>
                             </div>
                             <div>
-                              <p className="text-slate-400 font-sf-medium">Sender Number</p>
+                              <p className="text-slate-400 font-sf-medium">{tr('Sender Number', 'প্রেরকের নম্বর')}</p>
                               <p className="font-sf-bold text-slate-800">{hostel.payment_phone || 'N/A'}</p>
                             </div>
                             {hostel.approved_at && (
                               <div>
-                                <p className="text-slate-400 font-sf-medium">Approved Date</p>
-                                <p className="font-sf-bold text-emerald-700">{formatDate(hostel.approved_at)} by {hostel.approved_by || 'Admin'}</p>
+                                <p className="text-slate-400 font-sf-medium">{tr('Approved Date', 'অনুমোদনের তারিখ')}</p>
+                                <p className="font-sf-bold text-emerald-700">{formatDate(hostel.approved_at)} ({hostel.approved_by || 'Admin'})</p>
                               </div>
                             )}
                             {hostel.rejection_reason && (
                               <div className="sm:col-span-2">
-                                <p className="text-red-400 font-sf-medium">Rejection Reason</p>
+                                <p className="text-red-400 font-sf-medium">{tr('Rejection Reason', 'বাতিলের কারণ')}</p>
                                 <p className="font-sf-bold text-red-600">{hostel.rejection_reason}</p>
                               </div>
                             )}
@@ -672,7 +678,7 @@ export default function SuperAdminPage({
                         {/* Months Timeline */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                           <h4 className="font-sf-bold text-xs uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                            <Calendar size={14} className="text-red-500" /> Active & Past Months ({hostel.months?.length || 0})
+                            <Calendar size={14} className="text-red-500" /> {tr('Active & Past Months', 'চলমান ও পূর্বের মাসসমূহ')} ({hostel.months?.length || 0})
                           </h4>
                           {hostel.months && hostel.months.length > 0 ? (
                             <div className="flex flex-wrap gap-2">
@@ -686,23 +692,23 @@ export default function SuperAdminPage({
                                     <button
                                       onClick={() => onSelectHostelMonth(m.id)}
                                       className="text-blue-600 hover:underline text-[11px] font-sf-medium flex items-center gap-0.5 cursor-pointer ml-1"
-                                      title="Open this month in sheet view"
+                                      title={tr('Open this month in sheet view', 'এই মাসের শিট খুলুন')}
                                     >
-                                      Inspect <ExternalLink size={11} />
+                                      {tr('Inspect', 'দেখুন')} <ExternalLink size={11} />
                                     </button>
                                   )}
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <p className="text-xs text-slate-400 font-sf-medium">No months recorded yet.</p>
+                            <p className="text-xs text-slate-400 font-sf-medium">{tr('No months recorded yet.', 'কোনো মাস পাওয়া যায়নি।')}</p>
                           )}
                         </div>
 
                         {/* Members Roster */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                           <h4 className="font-sf-bold text-xs uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                            <Users size={14} className="text-blue-500" /> Registered Flatmates ({hostel.members?.length || 0})
+                            <Users size={14} className="text-blue-500" /> {tr('Registered Flatmates', 'নিবন্ধিত ফ্ল্যাটমেটস')} ({hostel.members?.length || 0})
                           </h4>
                           {hostel.members && hostel.members.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -720,18 +726,18 @@ export default function SuperAdminPage({
                                           : 'bg-slate-200 text-slate-700'
                                       }`}
                                     >
-                                      {mem.role || 'Member'}
+                                      {mem.role || tr('Member', 'সদস্য')}
                                     </span>
                                   </div>
                                   <div className="mt-2 text-[11px] text-slate-500 truncate flex items-center gap-1">
                                     <Mail size={12} className="shrink-0 text-slate-400" />
-                                    <span className="truncate">{mem.email || 'No email registered'}</span>
+                                    <span className="truncate">{mem.email || tr('No email registered', 'ইমেইল যুক্ত নেই')}</span>
                                   </div>
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <p className="text-xs text-slate-400 font-sf-medium">No members enrolled yet.</p>
+                            <p className="text-xs text-slate-400 font-sf-medium">{tr('No members enrolled yet.', 'এখনো কোনো সদস্য যুক্ত হয়নি।')}</p>
                           )}
                         </div>
                       </motion.div>
@@ -754,17 +760,20 @@ export default function SuperAdminPage({
           >
             <div className="flex items-center gap-2 text-red-600 mb-2">
               <ShieldAlert size={22} />
-              <h3 className="font-sf-bold text-lg text-slate-900">Reject Hostel Request</h3>
+              <h3 className="font-sf-bold text-lg text-slate-900">{tr('Reject Hostel Request', 'হোস্টেল আবেদন বাতিল করুন')}</h3>
             </div>
             <p className="text-xs text-slate-500 font-sf-medium mb-4">
-              Rejecting <strong>"{rejectingHostel.name}"</strong> with transaction ID <strong>{rejectingHostel.transaction_id || 'N/A'}</strong>. Enter a reason so the user knows what to correct:
+              {tr(
+                `Rejecting "${rejectingHostel.name}" with transaction ID ${rejectingHostel.transaction_id || 'N/A'}. Enter a reason so the user knows what to correct:`,
+                `"${rejectingHostel.name}" (TrxID: ${rejectingHostel.transaction_id || 'N/A'}) বাতিল করা হচ্ছে। কারণ লিখুন:`
+              )}
             </p>
             <textarea
               rows={3}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-sf-medium text-slate-800 outline-none focus:border-red-500 focus:bg-white transition-all resize-none"
-              placeholder="e.g. Transaction ID not found or invalid sender number."
+              placeholder={tr('e.g. Transaction ID not found or invalid sender number.', 'যেমন: ট্রানজেকশন আইডি পাওয়া যায়নি বা নম্বর সঠিক নয়।')}
             />
             <div className="mt-5 flex gap-2 justify-end">
               <button
@@ -772,14 +781,14 @@ export default function SuperAdminPage({
                 onClick={() => setRejectingHostel(null)}
                 className="px-4 py-2 text-xs font-sf-bold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                {tr('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReject}
                 className="px-4 py-2 text-xs font-sf-bold bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-md shadow-red-600/20 transition-all cursor-pointer"
               >
-                Confirm Rejection
+                {tr('Confirm Rejection', 'বাতিল নিশ্চিত করুন')}
               </button>
             </div>
           </motion.div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Trash2, CheckCircle2, XCircle, ShieldAlert, MoreVertical, ChevronDown, Save, ShieldCheck, Pencil, Check, X, AlertCircle } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
+import { useLanguage } from '../../lib/i18n';
 
 interface Roommate {
   id: string;
@@ -56,6 +57,7 @@ export function RoommateManager({
   onRenamed,
   onUpdated,
 }: Props) {
+  const { tr } = useLanguage();
   const [newName, setNewName] = useState('');
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [editingReqId, setEditingReqId] = useState<string | null>(null);
@@ -104,10 +106,16 @@ export function RoommateManager({
 
   const handleTransferOwnership = async (r: Roommate) => {
     if (!r.user_id) {
-      window.alert('Cannot transfer ownership to a manually added flatmate. They must join with a signed-in account first.');
+      window.alert(tr(
+        'Cannot transfer ownership to a manually added flatmate. They must join with a signed-in account first.',
+        'ম্যানুয়ালি যোগ করা ফ্ল্যাটমেটের কাছে মালিকানা হস্তান্তর করা যাবে না। তাকে আগে সাইন-ইন অ্যাকাউন্ট দিয়ে যুক্ত হতে হবে।'
+      ));
       return;
     }
-    if (!window.confirm(`Transfer Workspace Ownership to ${r.name}? You will be demoted to Member.`))
+    if (!window.confirm(tr(
+      `Transfer Workspace Ownership to ${r.name}? You will be demoted to Member.`,
+      `${r.name}-এর কাছে হোস্টেলের মালিকানা হস্তান্তর করবেন? আপনি সাধারণ সদস্য হয়ে যাবেন।`
+    )))
       return;
     if (hostelId) {
       const { error: txErr } = await supabase.rpc('transfer_hostel_ownership', {
@@ -115,7 +123,7 @@ export function RoommateManager({
         p_new_owner_roommate_id: r.id,
       });
       if (txErr) {
-        window.alert(txErr.message || 'Failed to transfer ownership.');
+        window.alert(txErr.message || tr('Failed to transfer ownership.', 'মালিকানা হস্তান্তর ব্যর্থ হয়েছে।'));
         return;
       }
       setOpenMenuId(null);
@@ -127,7 +135,7 @@ export function RoommateManager({
     setProfileError('');
     const cleanNewName = editName.trim().replace(/\s+/g, ' ');
     if (isManager && !cleanNewName) {
-      setProfileError('Display name cannot be empty.');
+      setProfileError(tr('Display name cannot be empty.', 'নাম খালি রাখা যাবে না।'));
       return;
     }
 
@@ -143,7 +151,7 @@ export function RoommateManager({
           p_new_name: cleanNewName,
         });
         if (renameErr) {
-          setProfileError(renameErr.message || 'Failed to rename flatmate.');
+          setProfileError(renameErr.message || tr('Failed to rename flatmate.', 'ফ্ল্যাটমেটের নাম পরিবর্তন করা যায়নি।'));
           setSavingId(null);
           return;
         }
@@ -170,7 +178,7 @@ export function RoommateManager({
         .update({ phone: editPhone, address: editAddress, plan: editPlan })
         .eq('id', r.id);
       if (updErr) {
-        setProfileError(updErr.message || 'Could not update profile.');
+        setProfileError(updErr.message || tr('Could not update profile.', 'প্রোফাইল আপডেট করা যায়নি।'));
         setSavingId(null);
         return;
       }
@@ -179,7 +187,7 @@ export function RoommateManager({
       if (didRename && onRenamed) onRenamed(r.name, effectiveName);
       if (onUpdated) onUpdated();
     } catch (err: any) {
-      setProfileError(err?.message || 'Could not save profile.');
+      setProfileError(err?.message || tr('Could not save profile.', 'প্রোফাইল সংরক্ষণ করা যায়নি।'));
     } finally {
       setSavingId(null);
     }
@@ -216,7 +224,7 @@ export function RoommateManager({
           {isManager && requests.length > 0 && (
             <div className="bg-[#dedfd9] border border-red-200 rounded-[18px] p-4">
               <p className="font-sf-bold text-[10px] text-red-600 uppercase tracking-wider mb-3">
-                Pending Join Requests
+                {tr('Pending Join Requests', 'অপেক্ষমাণ জয়েন রিকোয়েস্ট')}
               </p>
               <div className="space-y-2">
                 {requests.map((req) => {
@@ -246,7 +254,7 @@ export function RoommateManager({
                                 setEditingReqId(null);
                               }}
                               className="p-1 bg-emerald-100 text-emerald-700 rounded-[6px] cursor-pointer"
-                              title="Apply name"
+                              title={tr('Apply name', 'নাম প্রয়োগ করুন')}
                             >
                               <Check size={14} />
                             </button>
@@ -254,7 +262,7 @@ export function RoommateManager({
                               type="button"
                               onClick={() => setEditingReqId(null)}
                               className="p-1 bg-slate-100 text-slate-600 rounded-[6px] cursor-pointer"
-                              title="Cancel"
+                              title={tr('Cancel', 'বাতিল')}
                             >
                               <X size={14} />
                             </button>
@@ -275,11 +283,11 @@ export function RoommateManager({
                               )}
                               {req.claim_roommate_id && (
                                 <span className="text-[8px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                                  Claim Profile
+                                  {tr('Claim Profile', 'প্রোফাইল ক্লেইম')}
                                 </span>
                               )}
                             </div>
-                            <p className="font-sf-regular text-[9px] text-[#8e8e8e]">Waiting for approval</p>
+                            <p className="font-sf-regular text-[9px] text-[#8e8e8e]">{tr('Waiting for approval', 'অনুমোদনের অপেক্ষায়')}</p>
                           </>
                         )}
                       </div>
@@ -292,7 +300,7 @@ export function RoommateManager({
                               setEditingReqName(req.name);
                             }}
                             className="p-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-[8px] cursor-pointer"
-                            title="Rename before approving"
+                            title={tr('Rename before approving', 'অনুমোদনের আগে নাম পরিবর্তন')}
                           >
                             <Pencil size={14} />
                           </button>
@@ -317,7 +325,7 @@ export function RoommateManager({
                             }
                           }}
                           className="p-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-[8px] cursor-pointer"
-                          title="Approve"
+                          title={tr('Approve', 'অনুমোদন')}
                         >
                           <CheckCircle2 size={16} />
                         </button>
@@ -328,7 +336,7 @@ export function RoommateManager({
                             await supabase.from('join_requests').delete().eq('id', req.id);
                           }}
                           className="p-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-[8px] cursor-pointer"
-                          title="Reject"
+                          title={tr('Reject', 'বাতিল')}
                         >
                           <XCircle size={16} />
                         </button>
@@ -347,7 +355,7 @@ export function RoommateManager({
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Add new flatmate name..."
+                placeholder={tr('Add new flatmate name...', 'নতুন ফ্ল্যাটমেটের নাম লিখুন...')}
                 className="flex-1 h-[34px] px-3 py-1 bg-white border border-[#d6d6d6] rounded-xl font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500 transition-all placeholder-[#8e8e8e]"
               />
               <button
@@ -355,7 +363,7 @@ export function RoommateManager({
                 disabled={!newName.trim()}
                 className="h-[34px] bg-red-600 text-white px-3.5 rounded-xl font-sf-semibold text-xs hover:bg-red-700 disabled:opacity-40 transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
               >
-                <UserPlus size={14} /> <span>Add</span>
+                <UserPlus size={14} /> <span>{tr('Add', 'যোগ')}</span>
               </button>
             </form>
           )}
@@ -387,7 +395,7 @@ export function RoommateManager({
                     )}
                     {(r.role === 'supervisor' || r.role === 'manager') && (
                       <span className="text-[8px] bg-red-600 text-white px-1.5 py-0.2 rounded-full uppercase tracking-wider font-sf-bold">
-                        {r.role}
+                        {r.role === 'manager' ? tr('manager', 'ম্যানেজার') : tr('supervisor', 'সুপারভাইজার')}
                       </span>
                     )}
                     {(() => {
@@ -395,18 +403,18 @@ export function RoommateManager({
                         const mapKey = `ami_member_plans_${r.month_id || 'default'}`;
                         const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
                         const p = (r.plan || savedMap[r.name.toLowerCase()] || savedMap[r.id] || 'both').toLowerCase();
-                        if (p === 'meal') return <span className="text-[8px] bg-emerald-50 text-emerald-700 border border-emerald-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">meal</span>;
-                        if (p === 'flat') return <span className="text-[8px] bg-blue-50 text-blue-700 border border-blue-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">flat</span>;
-                        return <span className="text-[8px] bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">both</span>;
+                        if (p === 'meal') return <span className="text-[8px] bg-emerald-50 text-emerald-700 border border-emerald-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">{tr('meal', 'শুধু মিল')}</span>;
+                        if (p === 'flat') return <span className="text-[8px] bg-blue-50 text-blue-700 border border-blue-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">{tr('flat', 'শুধু ফ্ল্যাট')}</span>;
+                        return <span className="text-[8px] bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">{tr('both', 'উভয়')}</span>;
                       } catch {
-                        return <span className="text-[8px] bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">both</span>;
+                        return <span className="text-[8px] bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">{tr('both', 'উভয়')}</span>;
                       }
                     })()}
                   </p>
                   <p className="font-sf-regular text-[9px] text-[#626262] mt-0.5 flex items-center gap-1.5 flex-wrap">
                     {r.username && <span className="font-mono font-bold text-[#444]">@{r.username}</span>}
                     {r.username && <span>•</span>}
-                    <span>{r.phone || 'No phone number'}</span>
+                    <span>{r.phone || tr('No phone number', 'ফোন নম্বর নেই')}</span>
                   </p>
                 </div>
               </div>
@@ -415,7 +423,7 @@ export function RoommateManager({
                 <button
                   onClick={() => openProfile(r)}
                   className="p-1.5 text-[#626262] hover:bg-black/5 rounded-full transition-transform cursor-pointer"
-                  title={expandedId === r.id ? 'Collapse' : 'Expand'}
+                  title={expandedId === r.id ? tr('Collapse', 'সংকুচিত করুন') : tr('Expand', 'বিস্তারিত দেখুন')}
                 >
                   <ChevronDown
                     size={16}
@@ -440,7 +448,7 @@ export function RoommateManager({
                             onClick={() => handleRoleChange(r, 'supervisor')}
                             className="text-left px-3 py-1.5 font-sf-medium text-xs text-[#141414] hover:bg-[#f3f3f1] rounded-[6px]"
                           >
-                            Make Supervisor
+                            {tr('Make Supervisor', 'সুপারভাইজার বানান')}
                           </button>
                         )}
                         {r.role === 'supervisor' && (
@@ -448,7 +456,7 @@ export function RoommateManager({
                             onClick={() => handleRoleChange(r, 'member')}
                             className="text-left px-3 py-1.5 font-sf-medium text-xs text-[#141414] hover:bg-[#f3f3f1] rounded-[6px]"
                           >
-                            Demote to Member
+                            {tr('Demote to Member', 'সদস্য করুন')}
                           </button>
                         )}
                         {r.user_id && (
@@ -456,14 +464,14 @@ export function RoommateManager({
                             onClick={() => handleTransferOwnership(r)}
                             className="text-left px-3 py-1.5 font-sf-medium text-xs text-orange-600 hover:bg-orange-50 rounded-[6px]"
                           >
-                            Transfer Ownership
+                            {tr('Transfer Ownership', 'মালিকানা হস্তান্তর')}
                           </button>
                         )}
                         <button
                           onClick={() => onRemoveRoommate(r.name)}
                           className="text-left px-3 py-1.5 font-sf-medium text-xs text-red-600 hover:bg-red-50 rounded-[6px]"
                         >
-                          Remove Flatmate
+                          {tr('Remove Flatmate', 'ফ্ল্যাটমেট সরান')}
                         </button>
                       </div>
                     )}
@@ -478,7 +486,7 @@ export function RoommateManager({
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider">
-                        Display Name (All meals & bills auto-sync)
+                        {tr('Display Name (All meals & bills auto-sync)', 'নাম (সব মিল ও বিল স্বয়ংক্রিয়ভাবে আপডেট হবে)')}
                       </label>
                       {r.username && (
                         <span className="font-mono text-[9px] font-bold text-[#626262]">@{r.username}</span>
@@ -491,7 +499,7 @@ export function RoommateManager({
                         setEditName(e.target.value);
                         setProfileError('');
                       }}
-                      placeholder="Flatmate name..."
+                      placeholder={tr('Flatmate name...', 'ফ্ল্যাটমেটের নাম...')}
                       className="w-full p-2 bg-[#f8f8f6] border border-[#d6d6d6] rounded-[8px] font-sf-bold text-xs text-[#141414] outline-none focus:border-red-500 capitalize"
                     />
                   </div>
@@ -501,7 +509,7 @@ export function RoommateManager({
                 {isManager ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-[10px] border border-[#d6d6d6]">
                     <span className="font-sf-bold text-[10px] text-[#141414] uppercase tracking-wider shrink-0">
-                      Calculation Type
+                      {tr('Calculation Type', 'হিসাবের ধরন')}
                     </span>
                     <div className="flex items-center gap-3 text-xs font-sf-medium">
                       <label className="flex items-center gap-1 cursor-pointer select-none">
@@ -513,7 +521,7 @@ export function RoommateManager({
                           onChange={() => setEditPlan('meal')}
                           className="accent-red-600 h-3.5 w-3.5 cursor-pointer"
                         />
-                        <span>Meal</span>
+                        <span>{tr('Meal', 'মিল')}</span>
                       </label>
                       <label className="flex items-center gap-1 cursor-pointer select-none">
                         <input
@@ -524,7 +532,7 @@ export function RoommateManager({
                           onChange={() => setEditPlan('flat')}
                           className="accent-red-600 h-3.5 w-3.5 cursor-pointer"
                         />
-                        <span>Flat</span>
+                        <span>{tr('Flat', 'ফ্ল্যাট')}</span>
                       </label>
                       <label className="flex items-center gap-1 cursor-pointer select-none">
                         <input
@@ -536,17 +544,17 @@ export function RoommateManager({
                           }}
                           className="accent-red-600 h-3.5 w-3.5 rounded cursor-pointer"
                         />
-                        <span>Both</span>
+                        <span>{tr('Both', 'উভয়')}</span>
                       </label>
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between bg-white px-3 py-2 rounded-[10px] border border-[#d6d6d6]">
                     <span className="font-sf-bold text-[10px] text-[#141414] uppercase tracking-wider">
-                      Calculation Type
+                      {tr('Calculation Type', 'হিসাবের ধরন')}
                     </span>
                     <span className="text-[10px] font-sf-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-300">
-                      {editPlan === 'meal' ? 'Meal Only' : editPlan === 'flat' ? 'Flat Only' : 'Meal & Flat'}
+                      {editPlan === 'meal' ? tr('Meal Only', 'শুধু মিল') : editPlan === 'flat' ? tr('Flat Only', 'শুধু ফ্ল্যাট') : tr('Meal & Flat', 'মিল ও ফ্ল্যাট')}
                     </span>
                   </div>
                 )}
@@ -554,59 +562,59 @@ export function RoommateManager({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
-                      Username
+                      {tr('Username', 'ইউজারনেম')}
                     </p>
                     <p className="font-mono font-bold text-xs text-[#141414] truncate">
-                      {r.username ? `@${r.username}` : 'Not Claimed'}
+                      {r.username ? `@${r.username}` : tr('Not Claimed', 'সেট করা হয়নি')}
                     </p>
                   </div>
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
-                      User ID (8-Char)
+                      {tr('User ID (8-Char)', 'ইউজার আইডি')}
                     </p>
                     <p className="font-mono font-bold text-xs text-[#141414] uppercase tracking-wider truncate">
-                      {r.user_code || 'Unlinked'}
+                      {r.user_code || tr('Unlinked', 'সংযুক্ত নয়')}
                     </p>
                   </div>
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
-                      Email
+                      {tr('Email', 'ইমেইল')}
                     </p>
                     <p className="font-sf-medium text-xs text-[#141414] truncate">
-                      {r.email || 'Not Provided'}
+                      {r.email || tr('Not Provided', 'দেওয়া হয়নি')}
                     </p>
                   </div>
                   <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
                     <p className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider mb-0.5">
-                      Joined Date
+                      {tr('Joined Date', 'যোগদানের তারিখ')}
                     </p>
                     <p className="font-sf-medium text-xs text-[#141414] truncate">
-                      {r.joined_date || 'Unknown'}
+                      {r.joined_date || tr('Unknown', 'অজানা')}
                     </p>
                   </div>
                   <div>
                     <label className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider block mb-0.5">
-                      Phone
+                      {tr('Phone', 'ফোন')}
                     </label>
                     <input
                       type="text"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       disabled={!isManager}
-                      placeholder="Add phone..."
+                      placeholder={tr('Add phone...', 'ফোন নম্বর যোগ করুন...')}
                       className="w-full p-2 bg-white border border-[#d6d6d6] rounded-[8px] font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500"
                     />
                   </div>
                   <div>
                     <label className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider block mb-0.5">
-                      Address
+                      {tr('Address', 'ঠিকানা')}
                     </label>
                     <input
                       type="text"
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
                       disabled={!isManager}
-                      placeholder="Add address..."
+                      placeholder={tr('Add address...', 'ঠিকানা যোগ করুন...')}
                       className="w-full p-2 bg-white border border-[#d6d6d6] rounded-[8px] font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500"
                     />
                   </div>
@@ -624,7 +632,7 @@ export function RoommateManager({
                     disabled={savingId === r.id}
                     className="w-full bg-red-600 text-white p-2.5 rounded-[8px] font-sf-semibold text-xs hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Save size={14} /> {savingId === r.id ? 'Saving...' : 'Save Profile'}
+                    <Save size={14} /> {savingId === r.id ? tr('Saving...', 'সংরক্ষণ হচ্ছে...') : tr('Save Profile', 'প্রোফাইল সংরক্ষণ করুন')}
                   </button>
                 )}
               </div>
