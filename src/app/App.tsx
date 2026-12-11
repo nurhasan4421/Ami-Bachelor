@@ -12,7 +12,7 @@ import { FixedCostsManager } from './components/FixedCostsManager';
 import { motion, AnimatePresence } from 'framer-motion';
 import MemberPage from '@/components/MemberPage';
 import AdminPage from '@/components/AdminPage';
-import { DashboardHeader, type DashboardView } from '@/components/DashboardShared';
+import { DashboardHeader, type DashboardView, type PendingJoinRequest } from '@/components/DashboardShared';
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt';
 import SuperAdminPage from '@/components/SuperAdminPage';
 import { AboutPage } from '@/components/AboutPage';
@@ -20,7 +20,7 @@ import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
 
-import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
+import { KeyRound, LogOut, Plus, History, ReceiptText, Home, Utensils, RotateCcw, ChevronDown, X, Eye, ShieldCheck, Users, Wallet, UserCircle, ClipboardList, Copy, Check, ShoppingBag, CheckCircle2, XCircle, Circle, Settings, Banknote, Trash2, UserCheck, UserX, UserPlus, Pencil, Download, ArrowRight, ArrowLeft, Calendar, MoreVertical, Bell, Clock, Power, Bot, Info, AtSign, Loader2, AlertCircle } from 'lucide-react';
 
 interface HostelData { 
   id: number; 
@@ -120,6 +120,21 @@ export default function App() {
   const [claimStatus, setClaimStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [claimError, setClaimError] = useState('');
   const [claimingUsername, setClaimingUsername] = useState(false);
+
+  // Pending Hostel Join Requests (live popup + notification bar + bell badge for managers)
+  const [pendingJoinRequests, setPendingJoinRequests] = useState<PendingJoinRequest[]>([]);
+  const [dismissedJoinReqIds, setDismissedJoinReqIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('ami_dismissed_join_requests');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [popupEditingReqId, setPopupEditingReqId] = useState<string | null>(null);
+  const [popupEditingReqName, setPopupEditingReqName] = useState('');
+  const [popupEditedReqNames, setPopupEditedReqNames] = useState<Record<string, string>>({});
+  const [processingPopupReqId, setProcessingPopupReqId] = useState<string | null>(null);
 
   // 🌟 NEW: Apple-Style Notification Banner & Dialog States
   const [staySignedIn, setStaySignedIn] = useState<boolean>(() => {
@@ -671,6 +686,72 @@ export default function App() {
     };
   }, [session, activeMonthId, fetchSheetData]);
 
+  // Fetch & Live-Sync Pending Join Requests for Hostel Managers
+  const fetchPendingJoinRequests = useCallback(async () => {
+    if (!session || !activeHostelId || !isManager) {
+      setPendingJoinRequests([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('join_requests')
+      .select('*')
+      .eq('hostel_id', activeHostelId)
+      .order('created_at', { ascending: false });
+    if (!error && data) {
+      setPendingJoinRequests(data as PendingJoinRequest[]);
+    }
+  }, [session, activeHostelId, isManager]);
+
+  useEffect(() => {
+    fetchPendingJoinRequests();
+  }, [fetchPendingJoinRequests]);
+
+  useEffect(() => {
+    if (!session || !activeHostelId || !isManager) return;
+
+    const reqChannel = supabase
+      .channel(`live-join-requests-${activeHostelId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'join_requests',
+        },
+        (payload: any) => {
+          if (payload.eventType === 'INSERT' && Number(payload.new?.hostel_id) === Number(activeHostelId)) {
+            const reqName = payload.new?.name || tr('Someone', 'একজন');
+            showToast(tr(`New join request from ${reqName}`, `${reqName} যোগদানের রিকোয়েস্ট পাঠিয়েছেন`), 'info');
+            showPhonePushNotification(
+              tr('New Join Request', 'নতুন যোগদানের রিকোয়েস্ট'),
+              tr(`${reqName} wants to join your hostel.`, `${reqName} আপনার হোস্টেলে যোগ দিতে চান।`)
+            );
+          }
+          fetchPendingJoinRequests();
+        }
+      )
+      .subscribe();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        fetchPendingJoinRequests();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      supabase.removeChannel(reqChannel);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [session, activeHostelId, isManager, fetchPendingJoinRequests]);
+
+  const unacknowledgedJoinRequests = useMemo(() => {
+    const dismissedSet = new Set(dismissedJoinReqIds.map(String));
+    return pendingJoinRequests.filter((r) => !dismissedSet.has(String(r.id)));
+  }, [pendingJoinRequests, dismissedJoinReqIds]);
+
   const handleAddBazarItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBazarItem.trim() || !activeMonthId) return;
@@ -967,6 +1048,61 @@ export default function App() {
     logAction(`Renamed flatmate: ${oldName} → ${newName}`);
     fetchSheetData();
     showToast(tr(`Renamed ${oldName} to ${newName}`, `${oldName}-এর নাম ${newName} করা হয়েছে`));
+  };
+
+  const removeDismissedReqId = useCallback((reqId: string | number) => {
+    const strId = String(reqId);
+    setDismissedJoinReqIds((prev) => {
+      const next = prev.filter((id) => String(id) !== strId);
+      try {
+        localStorage.setItem('ami_dismissed_join_requests', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleApproveJoinRequest = async (req: PendingJoinRequest, editedName?: string): Promise<boolean> => {
+    const finalName = (editedName || req.name).trim().replace(/\s+/g, ' ') || req.name;
+    const ok = await handleAddRoommate(
+      finalName,
+      req.user_id,
+      req.id,
+      req.email,
+      req.username,
+      req.claim_roommate_id
+    );
+    if (ok) {
+      setPendingJoinRequests((prev) => prev.filter((r) => String(r.id) !== String(req.id)));
+      removeDismissedReqId(req.id);
+    }
+    return ok;
+  };
+
+  const handleRejectJoinRequest = async (reqId: string): Promise<void> => {
+    const { error } = await supabase.from('join_requests').delete().eq('id', reqId);
+    if (error) {
+      showToast(error.message || tr('Could not deny request', 'রিকোয়েস্ট বাতিল করা যায়নি'), 'error');
+      return;
+    }
+    setPendingJoinRequests((prev) => prev.filter((r) => String(r.id) !== String(reqId)));
+    removeDismissedReqId(reqId);
+    logAction('Denied a hostel join request');
+    showToast(tr('Join request denied', 'যোগদানের রিকোয়েস্ট বাতিল করা হয়েছে'), 'info');
+  };
+
+  const handleDismissJoinRequestPopup = () => {
+    const idsToDismiss = unacknowledgedJoinRequests.map((r) => String(r.id));
+    if (idsToDismiss.length > 0) {
+      setDismissedJoinReqIds((prev) => {
+        const merged = Array.from(new Set([...prev.map(String), ...idsToDismiss]));
+        try {
+          localStorage.setItem('ami_dismissed_join_requests', JSON.stringify(merged));
+        } catch {}
+        return merged;
+      });
+    }
+    setPopupEditingReqId(null);
+    showToast(tr('Moved to notification bell', 'নোটিফিকেশন বারে রাখা হয়েছে'), 'info');
   };
 
   const handleDeleteTimelineMonth = (mId: string) => {
@@ -1646,6 +1782,205 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Manager Live Join Request Popup */}
+      <AnimatePresence>
+        {isManager &&
+          !isHostelLocked &&
+          activeMonthId &&
+          activeView !== 'super-admin' &&
+          !isExistingUserMissingUsername &&
+          unacknowledgedJoinRequests.length > 0 && (
+            <div
+              className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs select-none"
+              onClick={handleDismissJoinRequestPopup}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 14 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="relative flex w-full max-w-[400px] max-h-[82dvh] flex-col rounded-[24px] bg-[#f8f8f6] border border-[#d6d6d6] shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e6e1] bg-white shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-red-600/10 text-red-600 shrink-0">
+                      <UserPlus size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-sf-bold text-[15px] text-[#141414] leading-tight truncate">
+                          {tr('Join Request', 'যোগদানের রিকোয়েস্ট')}
+                        </h3>
+                        <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-sf-black text-white">
+                          {n(unacknowledgedJoinRequests.length)}
+                        </span>
+                      </div>
+                      <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5 truncate">
+                        {currentHostel?.name || tr('Hostel workspace', 'হোস্টেল ওয়ার্কস্পেস')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDismissJoinRequestPopup}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f3f3f1] text-[#626262] hover:bg-[#e5e6e1] hover:text-black transition-colors shrink-0 cursor-pointer"
+                    title={tr('Ignore for now', 'এখন উপেক্ষা করুন')}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Request List */}
+                <div className="p-4 space-y-2.5 overflow-y-auto flex-1 overscroll-contain">
+                  {unacknowledgedJoinRequests.map((req) => {
+                    const isEditingThis = popupEditingReqId === req.id;
+                    const isBusy = processingPopupReqId === req.id;
+                    const displayName = popupEditedReqNames[req.id] || req.name;
+                    return (
+                      <div
+                        key={req.id}
+                        className="rounded-[16px] bg-white border border-[#d6d6d6] p-3.5 shadow-xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            {isEditingThis ? (
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={popupEditingReqName}
+                                  onChange={(e) => setPopupEditingReqName(e.target.value)}
+                                  className="flex-1 min-w-0 px-2.5 py-1.5 bg-[#f8f8f6] border border-[#d6d6d6] focus:border-red-500 rounded-[10px] font-sf-bold text-xs text-[#141414] outline-none capitalize"
+                                  autoFocus
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const clean = popupEditingReqName.trim().replace(/\s+/g, ' ');
+                                    if (clean) {
+                                      setPopupEditedReqNames((prev) => ({ ...prev, [req.id]: clean }));
+                                    }
+                                    setPopupEditingReqId(null);
+                                  }}
+                                  className="p-1.5 bg-emerald-100 text-emerald-700 rounded-[8px] cursor-pointer"
+                                  title={tr('Apply name', 'নাম প্রয়োগ করুন')}
+                                >
+                                  <Check size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPopupEditingReqId(null)}
+                                  className="p-1.5 bg-slate-100 text-slate-600 rounded-[8px] cursor-pointer"
+                                  title={tr('Cancel', 'বাতিল')}
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="font-sf-bold text-[14px] text-[#141414] capitalize">{displayName}</p>
+                                  {req.username && (
+                                    <span className="font-mono text-[10px] font-bold text-[#626262] bg-[#f3f3f1] border border-[#d6d6d6] px-1.5 py-0.5 rounded-md">
+                                      @{req.username}
+                                    </span>
+                                  )}
+                                  {req.user_code && (
+                                    <span className="font-mono text-[9px] font-bold text-[#626262] bg-[#f3f3f1] border border-[#d6d6d6] px-1.5 py-0.5 rounded-md uppercase">
+                                      {req.user_code}
+                                    </span>
+                                  )}
+                                  {req.claim_roommate_id && (
+                                    <span className="text-[8px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                      {tr('Claim Profile', 'প্রোফাইল ক্লেইম')}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5 truncate">
+                                  {req.email || tr('Wants to join this hostel', 'এই হোস্টেলে যোগ দিতে চায়')}
+                                </p>
+                              </>
+                            )}
+                          </div>
+
+                          {!isEditingThis && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setPopupEditingReqId(req.id);
+                                setPopupEditingReqName(displayName);
+                              }}
+                              className="p-1.5 bg-[#f3f3f1] text-[#626262] hover:bg-[#e5e6e1] hover:text-[#141414] rounded-[8px] cursor-pointer shrink-0 disabled:opacity-50"
+                              title={tr('Rename before accepting', 'অনুমোদনের আগে নাম পরিবর্তন')}
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={async () => {
+                              setProcessingPopupReqId(req.id);
+                              try {
+                                const finalName = isEditingThis
+                                  ? popupEditingReqName.trim().replace(/\s+/g, ' ') || displayName
+                                  : displayName;
+                                const ok = await handleApproveJoinRequest(req, finalName);
+                                if (ok) {
+                                  setPopupEditingReqId(null);
+                                }
+                              } finally {
+                                setProcessingPopupReqId(null);
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[12px] font-sf-bold text-xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                          >
+                            {isBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                            <span>{tr('Accept', 'গ্রহণ করুন')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={async () => {
+                              setProcessingPopupReqId(req.id);
+                              try {
+                                await handleRejectJoinRequest(req.id);
+                                if (popupEditingReqId === req.id) setPopupEditingReqId(null);
+                              } finally {
+                                setProcessingPopupReqId(null);
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-[12px] font-sf-bold text-xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                          >
+                            <XCircle size={14} />
+                            <span>{tr('Deny', 'বাতিল করুন')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Footer Cancel / Ignore for now */}
+                <div className="px-4 py-3 border-t border-[#e5e6e1] bg-white shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDismissJoinRequestPopup}
+                    className="w-full py-2.5 rounded-[12px] bg-[#f3f3f1] hover:bg-[#e5e6e1] text-[#626262] font-sf-bold text-xs transition-colors cursor-pointer"
+                  >
+                    {tr('Ignore for now (Keep in Bell)', 'এখন উপেক্ষা করুন (নোটিফিকেশনে রাখুন)')}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+      </AnimatePresence>
+
       {/* Mandatory Non-Dismissible Username Claim Popup for Existing Users */}
       {isExistingUserMissingUsername && (
         <div
@@ -1793,6 +2128,9 @@ export default function App() {
             <div className="p-6 overflow-y-auto flex-1">
               <RoommateManager 
                 roommates={roommatesData} isManager={effectiveIsManager} hostelId={activeHostelId} currentUserId={session?.user?.id}
+                pendingRequests={isManager ? pendingJoinRequests : undefined}
+                onApproveRequest={isManager ? handleApproveJoinRequest : undefined}
+                onRejectRequest={isManager ? handleRejectJoinRequest : undefined}
                 onUpdated={() => {
                   fetchSheetData();
                   showToast(tr("Flatmate details updated", "ফ্ল্যাটমেট তথ্য আপডেট হয়েছে"));
@@ -1950,6 +2288,9 @@ export default function App() {
             onLogout={handleLogout}
             isSuperAdmin={isSuperAdmin}
             onOpenSuperAdmin={() => setActiveView('super-admin')}
+            pendingJoinRequests={isManager ? pendingJoinRequests : []}
+            onApproveJoinRequest={isManager ? handleApproveJoinRequest : undefined}
+            onRejectJoinRequest={isManager ? handleRejectJoinRequest : undefined}
           />
         ) : (
           <MemberPage
@@ -1990,6 +2331,9 @@ export default function App() {
             onLogout={handleLogout}
             isSuperAdmin={isSuperAdmin}
             onOpenSuperAdmin={() => setActiveView('super-admin')}
+            pendingJoinRequests={isManager ? pendingJoinRequests : []}
+            onApproveJoinRequest={isManager ? handleApproveJoinRequest : undefined}
+            onRejectJoinRequest={isManager ? handleRejectJoinRequest : undefined}
           />
 
           <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -2709,6 +3053,9 @@ export default function App() {
                     isManager={effectiveIsManager}
                     hostelId={activeHostelId}
                     currentUserId={session?.user?.id}
+                    pendingRequests={isManager ? pendingJoinRequests : undefined}
+                    onApproveRequest={isManager ? handleApproveJoinRequest : undefined}
+                    onRejectRequest={isManager ? handleRejectJoinRequest : undefined}
                     onUpdated={() => {
                       fetchSheetData();
                       showToast(tr("Flatmate details updated", "ফ্ল্যাটমেট তথ্য আপডেট হয়েছে"));

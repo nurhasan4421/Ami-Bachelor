@@ -229,11 +229,6 @@ export function AboutPage({ onBack }: AboutPageProps) {
           </div>
         )}
       </div>
-
-      {/* Footer Note */}
-      <div className="text-center py-2 text-[11px] font-sf-medium text-[#8e8e8e]">
-        {tr('Made with ❤️ for Bangladeshi Bachelors', 'বাংলাদেশি ব্যাচেলরদের জন্য ❤️ দিয়ে তৈরি')}
-      </div>
     </div>
   );
 }

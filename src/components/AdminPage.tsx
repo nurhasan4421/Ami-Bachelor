@@ -6,6 +6,7 @@ import {
   SectionTitle,
   SheetCard,
   type DashboardView,
+  type PendingJoinRequest,
 } from '@/components/DashboardShared';
 import {
   ChevronDown,
@@ -52,6 +53,9 @@ interface AdminPageProps {
   onLogout?: () => void;
   isSuperAdmin?: boolean;
   onOpenSuperAdmin?: () => void;
+  pendingJoinRequests?: PendingJoinRequest[];
+  onApproveJoinRequest?: (req: PendingJoinRequest, editedName?: string) => Promise<boolean>;
+  onRejectJoinRequest?: (reqId: string) => Promise<void>;
 }
 
 export default function AdminPage({
@@ -84,6 +88,9 @@ export default function AdminPage({
   onLogout,
   isSuperAdmin = false,
   onOpenSuperAdmin,
+  pendingJoinRequests = [],
+  onApproveJoinRequest,
+  onRejectJoinRequest,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
   const todayStr = new Date().toISOString().split('T')[0];
@@ -317,6 +324,9 @@ export default function AdminPage({
         onLogout={onLogout}
         isSuperAdmin={isSuperAdmin}
         onOpenSuperAdmin={onOpenSuperAdmin}
+        pendingJoinRequests={pendingJoinRequests}
+        onApproveJoinRequest={onApproveJoinRequest}
+        onRejectJoinRequest={onRejectJoinRequest}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">

@@ -27,6 +27,11 @@ import {
   Clock,
   Trash2,
   CheckCircle2,
+  XCircle,
+  Pencil,
+  Check,
+  UserPlus,
+  Loader2,
   Smartphone,
   Info
 } from 'lucide-react';
@@ -259,6 +264,18 @@ export function SheetCard({
   );
 }
 
+export interface PendingJoinRequest {
+  id: string;
+  hostel_id?: number;
+  user_id: string;
+  name: string;
+  username?: string;
+  user_code?: string;
+  email: string;
+  claim_roommate_id?: string | null;
+  created_at: string;
+}
+
 interface DashboardHeaderProps {
   current: 'admin' | 'member';
   activeView?: DashboardView;
@@ -274,6 +291,9 @@ interface DashboardHeaderProps {
   onLogout?: () => void;
   isSuperAdmin?: boolean;
   onOpenSuperAdmin?: () => void;
+  pendingJoinRequests?: PendingJoinRequest[];
+  onApproveJoinRequest?: (req: PendingJoinRequest, editedName?: string) => Promise<boolean>;
+  onRejectJoinRequest?: (reqId: string) => Promise<void>;
 }
 
 export function DashboardHeader({
@@ -289,12 +309,19 @@ export function DashboardHeader({
   onOpenInstallPwa,
   onLogout,
   isSuperAdmin = false,
-  onOpenSuperAdmin
+  onOpenSuperAdmin,
+  pendingJoinRequests = [],
+  onApproveJoinRequest,
+  onRejectJoinRequest,
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
+  const [editingReqId, setEditingReqId] = useState<string | null>(null);
+  const [editingReqName, setEditingReqName] = useState('');
+  const [editedReqNames, setEditedReqNames] = useState<Record<string, string>>({});
+  const [processingReqId, setProcessingReqId] = useState<string | null>(null);
 
   // Prevent background scrolling when manager notification modal is active
   useEffect(() => {
@@ -432,13 +459,6 @@ export function DashboardHeader({
           <img src="/logo.png" alt="Logo" className="h-[34px] w-auto object-contain" />
         </div>
 
-        {/* Navbar Center: Mini font @NURHASAN4421 - 30% visible */}
-        <div className="flex items-center justify-center select-none pointer-events-none px-2 opacity-30">
-          <span className="text-[10px] sm:text-[11px] font-sf-bold tracking-wider text-[#141414] uppercase">
-            @NURHASAN4421
-          </span>
-        </div>
-
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
           {/* 1. Admin / Member Role Switch Icon (No outline/radius, same size) */}
@@ -456,7 +476,7 @@ export function DashboardHeader({
             )}
           </button>
 
-          {/* 2. Notification Bell Icon (No outline/radius, same size, conditional red dot) */}
+          {/* 2. Notification Bell Icon (No outline/radius, same size, request count badge or unread dot) */}
           <button
             type="button"
             onClick={handleBellClick}
@@ -465,9 +485,13 @@ export function DashboardHeader({
             aria-label={tr("Notifications", "নোটিফিকেশন")}
           >
             <Bell size={22} className="text-current" />
-            {hasUnreadNotice && (
+            {pendingJoinRequests.length > 0 ? (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-white text-[9px] font-sf-black flex items-center justify-center leading-none ring-2 ring-[#f3f3f1] shadow-xs">
+                {pendingJoinRequests.length > 9 ? `${n(9)}+` : n(pendingJoinRequests.length)}
+              </span>
+            ) : hasUnreadNotice ? (
               <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-[#f3f3f1] animate-pulse" />
-            )}
+            ) : null}
           </button>
 
           {/* 3. Hamburger Menu Icon (No outline/radius, same size 22px) */}
@@ -712,8 +736,145 @@ export function DashboardHeader({
                     </button>
                   </form>
 
-                  {/* Notifications List */}
+                  {/* Notifications List (Join Requests + Announcements) */}
                   <div className="mt-2.5 flex-1 overflow-y-auto divide-y divide-[#e5e6e1] overscroll-contain pr-1 -mr-1">
+                    {/* Pending Join Requests inside Notification Bar */}
+                    {pendingJoinRequests.length > 0 && (
+                      <div className="py-2 space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-sf-bold uppercase tracking-wider text-amber-700">
+                            <UserPlus size={12} />
+                            {tr('Pending Join Requests', 'অপেক্ষমাণ যোগদানের রিকোয়েস্ট')} ({n(pendingJoinRequests.length)})
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {pendingJoinRequests.map((req) => {
+                            const isEditingThis = editingReqId === req.id;
+                            const isBusy = processingReqId === req.id;
+                            return (
+                              <div
+                                key={req.id}
+                                className="rounded-[14px] border border-amber-200/80 bg-amber-50/70 p-2.5 shadow-2xs"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    {isEditingThis ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <input
+                                          type="text"
+                                          value={editingReqName}
+                                          onChange={(e) => setEditingReqName(e.target.value)}
+                                          className="flex-1 min-w-0 px-2 py-1 text-xs font-sf-bold border border-amber-300 rounded-[8px] bg-white outline-none text-[#141414]"
+                                          autoFocus
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const clean = editingReqName.trim().replace(/\s+/g, ' ');
+                                            if (clean) {
+                                              setEditedReqNames((prev) => ({ ...prev, [req.id]: clean }));
+                                            }
+                                            setEditingReqId(null);
+                                          }}
+                                          className="p-1 text-emerald-700 bg-emerald-100 hover:bg-emerald-200 rounded-[6px] cursor-pointer"
+                                          title={tr('Done editing', 'সম্পাদনা শেষ')}
+                                        >
+                                          <Check size={13} />
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <>
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <p className="font-sf-bold text-xs text-[#141414] capitalize">{editedReqNames[req.id] || req.name}</p>
+                                          {req.username && (
+                                            <span className="font-mono text-[10px] font-bold text-[#626262] bg-white border border-[#d6d6d6] px-1.5 py-0.5 rounded-md">
+                                              @{req.username}
+                                            </span>
+                                          )}
+                                          {req.user_code && (
+                                            <span className="font-mono text-[9px] font-bold text-[#626262] bg-white border border-[#d6d6d6] px-1.5 py-0.5 rounded-md uppercase">
+                                              {req.user_code}
+                                            </span>
+                                          )}
+                                          {req.claim_roommate_id && (
+                                            <span className="text-[8px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200">
+                                              {tr('Claim Profile', 'প্রোফাইল ক্লেইম')}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="mt-0.5 text-[10px] font-sf-regular text-[#626262] truncate">
+                                          {req.email || tr('Wants to join this hostel', 'এই হোস্টেলে যোগ দিতে চায়')}
+                                        </p>
+                                      </>
+                                    )}
+                                  </div>
+
+                                  {!isEditingThis && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => {
+                                        setEditingReqId(req.id);
+                                        setEditingReqName(req.name);
+                                      }}
+                                      className="p-1.5 bg-white text-[#626262] hover:text-black border border-[#d6d6d6] rounded-[8px] cursor-pointer shrink-0 disabled:opacity-50"
+                                      title={tr('Rename before accepting', 'অনুমোদনের আগে নাম পরিবর্তন')}
+                                    >
+                                      <Pencil size={12} />
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="mt-2 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || !onApproveJoinRequest}
+                                    onClick={async () => {
+                                      if (!onApproveJoinRequest) return;
+                                      setProcessingReqId(req.id);
+                                      try {
+                                        const finalName = isEditingThis
+                                          ? editingReqName.trim().replace(/\s+/g, ' ') || editedReqNames[req.id] || req.name
+                                          : editedReqNames[req.id] || req.name;
+                                        const ok = await onApproveJoinRequest(req, finalName);
+                                        if (ok) {
+                                          setEditingReqId(null);
+                                        }
+                                      } finally {
+                                        setProcessingReqId(null);
+                                      }
+                                    }}
+                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[10px] font-sf-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isBusy ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                                    <span>{tr('Accept', 'গ্রহণ করুন')}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || !onRejectJoinRequest}
+                                    onClick={async () => {
+                                      if (!onRejectJoinRequest) return;
+                                      setProcessingReqId(req.id);
+                                      try {
+                                        await onRejectJoinRequest(req.id);
+                                        if (editingReqId === req.id) setEditingReqId(null);
+                                      } finally {
+                                        setProcessingReqId(null);
+                                      }
+                                    }}
+                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-[10px] font-sf-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    <XCircle size={13} />
+                                    <span>{tr('Deny', 'বাতিল করুন')}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {adminNotices.length > 0 ? (
                       adminNotices.map((notif) => {
                         const isExpanded = expandedNoticeId === notif.id;
@@ -802,11 +963,11 @@ export function DashboardHeader({
                           </div>
                         );
                       })
-                    ) : (
+                    ) : pendingJoinRequests.length === 0 ? (
                       <div className="py-8 text-center text-xs text-[#8e8e8e]">
                         {tr('No notifications yet', 'এখনো কোনো নোটিফিকেশন নেই')}
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 </motion.div>
               </div>

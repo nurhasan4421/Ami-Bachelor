@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { UserPlus, Trash2, CheckCircle2, XCircle, ShieldAlert, MoreVertical, ChevronDown, Save, ShieldCheck, Pencil, Check, X, AlertCircle } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { useLanguage } from '../../lib/i18n';
+import type { PendingJoinRequest } from '@/components/DashboardShared';
 
 interface Roommate {
   id: string;
@@ -18,22 +19,16 @@ interface Roommate {
   joined_date?: string;
 }
 
-interface JoinRequest {
-  id: string;
-  user_id: string;
-  name: string;
-  username?: string;
-  user_code?: string;
-  email: string;
-  claim_roommate_id?: string | null;
-  created_at: string;
-}
+type JoinRequest = PendingJoinRequest;
 
 interface Props {
   roommates: Roommate[];
   isManager: boolean;
   hostelId?: number;
   currentUserId?: string;
+  pendingRequests?: PendingJoinRequest[];
+  onApproveRequest?: (req: PendingJoinRequest, editedName?: string) => Promise<boolean>;
+  onRejectRequest?: (reqId: string) => Promise<void>;
   onAddRoommate: (
     name: string,
     userId?: string,
@@ -52,6 +47,9 @@ export function RoommateManager({
   isManager,
   hostelId,
   currentUserId,
+  pendingRequests,
+  onApproveRequest,
+  onRejectRequest,
   onAddRoommate,
   onRemoveRoommate,
   onRenamed,
@@ -59,9 +57,12 @@ export function RoommateManager({
 }: Props) {
   const { tr, n } = useLanguage();
   const [newName, setNewName] = useState('');
-  const [requests, setRequests] = useState<JoinRequest[]>([]);
+  const [localRequests, setLocalRequests] = useState<JoinRequest[]>([]);
+  const requests = pendingRequests !== undefined ? pendingRequests : localRequests;
+  const setRequests = setLocalRequests;
   const [editingReqId, setEditingReqId] = useState<string | null>(null);
   const [editingReqName, setEditingReqName] = useState('');
+  const [editedReqNames, setEditedReqNames] = useState<Record<string, string>>({});
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -73,16 +74,17 @@ export function RoommateManager({
   const [profileError, setProfileError] = useState('');
 
   useEffect(() => {
+    if (pendingRequests !== undefined) return;
     if (isManager && hostelId) {
       supabase
         .from('join_requests')
         .select('*')
         .eq('hostel_id', hostelId)
         .then(({ data }) => {
-          if (data) setRequests(data);
+          if (data) setLocalRequests(data);
         });
     }
-  }, [isManager, hostelId]);
+  }, [isManager, hostelId, pendingRequests]);
 
   useEffect(() => {
     const handleClickOutside = () => setOpenMenuId(null);
@@ -249,6 +251,7 @@ export function RoommateManager({
                               onClick={() => {
                                 const clean = editingReqName.trim().replace(/\s+/g, ' ');
                                 if (clean) {
+                                  setEditedReqNames((prev) => ({ ...prev, [req.id]: clean }));
                                   setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, name: clean } : r)));
                                 }
                                 setEditingReqId(null);
@@ -270,7 +273,7 @@ export function RoommateManager({
                         ) : (
                           <>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="font-sf-bold text-xs text-[#141414] capitalize">{req.name}</p>
+                              <p className="font-sf-bold text-xs text-[#141414] capitalize">{editedReqNames[req.id] || req.name}</p>
                               {req.user_code && (
                                 <span className="font-mono text-[9px] font-bold text-[#626262] bg-[#f3f3f1] border border-[#d6d6d6] px-1.5 py-0.5 rounded-md uppercase">
                                   {req.user_code}
@@ -309,16 +312,18 @@ export function RoommateManager({
                           type="button"
                           onClick={async () => {
                             const finalName = isEditingThis
-                              ? editingReqName.trim().replace(/\s+/g, ' ') || req.name
-                              : req.name;
-                            const ok = await onAddRoommate(
-                              finalName,
-                              req.user_id,
-                              req.id,
-                              req.email,
-                              req.username,
-                              req.claim_roommate_id
-                            );
+                              ? editingReqName.trim().replace(/\s+/g, ' ') || editedReqNames[req.id] || req.name
+                              : editedReqNames[req.id] || req.name;
+                            const ok = onApproveRequest
+                              ? await onApproveRequest(req, finalName)
+                              : await onAddRoommate(
+                                  finalName,
+                                  req.user_id,
+                                  req.id,
+                                  req.email,
+                                  req.username,
+                                  req.claim_roommate_id
+                                );
                             if (ok !== false) {
                               setRequests((prev) => prev.filter((r) => r.id !== req.id));
                               setEditingReqId(null);
@@ -332,8 +337,12 @@ export function RoommateManager({
                         <button
                           type="button"
                           onClick={async () => {
-                            setRequests((prev) => prev.filter((r) => r.id !== req.id));
-                            await supabase.from('join_requests').delete().eq('id', req.id);
+                            if (onRejectRequest) {
+                              await onRejectRequest(req.id);
+                            } else {
+                              setRequests((prev) => prev.filter((r) => r.id !== req.id));
+                              await supabase.from('join_requests').delete().eq('id', req.id);
+                            }
                           }}
                           className="p-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-[8px] cursor-pointer"
                           title={tr('Reject', 'বাতিল')}
