@@ -9,20 +9,17 @@ import {
   type PendingJoinRequest,
 } from '@/components/DashboardShared';
 import {
-  ChevronDown,
-  Calendar as CalendarIcon,
   Check,
   Plus,
   Trash2,
   X,
-  Edit2,
   Users,
   Send,
   Eye,
   TrendingUp,
-  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import {
   getLocalDateStr,
@@ -123,33 +120,6 @@ export default function AdminPage({
   const [notificationText, setNotificationText] = useState('');
   const [sentNotice, setSentNotice] = useState(false);
 
-  // Recent Expenses Section State
-  const [activeLogTab, setActiveLogTab] = useState<'expense' | 'meal'>('expense');
-  const [selectedDate, setSelectedDate] = useState(todayStr);
-
-  // Meal Log sub-state
-  const [selectedMember, setSelectedMember] = useState(roommates[0] || 'Nur Hasan');
-  const [mealCount, setMealCount] = useState(1);
-  const [isGuestMeal, setIsGuestMeal] = useState(false);
-
-  // Deposit / Expense sub-state: Account, Meal, Grocery, Special
-  const [expenseCategory, setExpenseCategory] = useState<'Account' | 'Meal' | 'Grocery' | 'Special'>('Grocery');
-  const [expensePayer, setExpensePayer] = useState(roommates[0] || 'Nur Hasan');
-  const [expenseAmount, setExpenseAmount] = useState('');
-  const [expenseDesc, setExpenseDesc] = useState('');
-  const [specialSplitMembers, setSpecialSplitMembers] = useState<string[]>(roommates);
-
-  useEffect(() => {
-    setSpecialSplitMembers(roommates);
-  }, [roommates]);
-
-  // If category is not Grocery, 'Meal' is not allowed as paidBy
-  useEffect(() => {
-    if (expenseCategory !== 'Grocery' && expensePayer === 'Meal') {
-      setExpensePayer(roommates[0] || '');
-    }
-  }, [expenseCategory, expensePayer, roommates]);
-
   // Expenses Filter State: all, grocery, deposits
   const [expenseFilter, setExpenseFilter] = useState<'all' | 'grocery' | 'deposits'>('all');
 
@@ -174,108 +144,6 @@ export default function AdminPage({
       };
     }
   }, [showAvailabilityModal, isDeleteModalOpen, editingMealType, selectedExpenseDetail]);
-
-  // Handle Save Meal
-  const handleSaveMeal = () => {
-    if (!selectedMember) {
-      showToast?.(tr('Please select a member', 'অনুগ্রহ করে একজন সদস্য নির্বাচন করুন'), 'error');
-      return;
-    }
-    if (isGuestMeal && onAddGuestMeal) {
-      onAddGuestMeal(selectedDate, selectedMember, mealCount);
-      setIsGuestMeal(false);
-    } else if (onAddDailyMeal) {
-      onAddDailyMeal(selectedDate, selectedMember, mealCount);
-      showToast?.(tr(`Logged ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${n(mealCount)}টি মিল যোগ হয়েছে`), 'success');
-    } else {
-      showToast?.(tr(`Saved ${mealCount} meal(s) for ${selectedMember}`, `${selectedMember}-এর জন্য ${n(mealCount)}টি মিল সংরক্ষিত হয়েছে`));
-    }
-  };
-
-  // Handle Save Expense or Deposit:
-  // - 'Meal': individual personal meal fund deposit
-  // - 'Account': fixed cost deposit by member
-  // - 'Grocery': individual random expense or meal group fund expense
-  const handleSaveTransaction = async () => {
-    if (!expenseAmount || Number(expenseAmount) <= 0) {
-      showToast?.(tr('Please enter a valid amount', 'সঠিক টাকার পরিমাণ লিখুন'), 'error');
-      return;
-    }
-
-    if (!expensePayer) {
-      showToast?.(tr('Please select who paid', 'কে পরিশোধ করেছেন তা নির্বাচন করুন'), 'error');
-      return;
-    }
-
-    if (expenseCategory === 'Meal' && expensePayer === 'Meal') {
-      showToast?.(tr('Meal fund cannot deposit to Meal fund. Select a member.', 'মিল ফান্ড থেকে মিল ফান্ডে জমা দেওয়া যাবে না। একজন সদস্য নির্বাচন করুন।'), 'error');
-      return;
-    }
-
-    if (expenseCategory === 'Account' && expensePayer === 'Meal') {
-      showToast?.(tr('Select a member for Account deposit', 'অ্যাকাউন্ট জমার জন্য একজন সদস্য নির্বাচন করুন'), 'error');
-      return;
-    }
-
-    if (expenseCategory === 'Meal') {
-      if (onAddDeposit) {
-        await onAddDeposit(expensePayer, parseFloat(expenseAmount), selectedDate);
-        showToast?.(tr(`Meal deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${n(expenseAmount)} মিল জমা হয়েছে`), 'success');
-        setExpenseAmount('');
-        setExpenseDesc('');
-      } else {
-        showToast?.(tr(`Saved meal deposit for ${expensePayer}`, `${expensePayer}-এর মিল জমা সংরক্ষিত হয়েছে`));
-      }
-    } else if (expenseCategory === 'Account') {
-      if (onAddExpense) {
-        await onAddExpense({
-          description: expenseDesc.trim() || 'Account / Fixed Cost Deposit',
-          amount: parseFloat(expenseAmount),
-          paidBy: expensePayer,
-          category: 'Account',
-          date: selectedDate,
-        });
-        showToast?.(tr(`Account deposit of ৳${expenseAmount} added for ${expensePayer}`, `${expensePayer}-এর জন্য ৳${n(expenseAmount)} অ্যাকাউন্ট জমা হয়েছে`), 'success');
-        setExpenseAmount('');
-        setExpenseDesc('');
-      } else {
-        showToast?.(tr(`Saved account deposit for ${expensePayer}`, `${expensePayer}-এর অ্যাকাউন্ট জমা সংরক্ষিত হয়েছে`));
-      }
-    } else if (expenseCategory === 'Special') {
-      if (specialSplitMembers.length === 0) {
-        showToast?.(tr('Select at least one member to split', 'ভাগ করার জন্য অন্তত একজন সদস্য নির্বাচন করুন'), 'error');
-        return;
-      }
-      if (onAddExpense) {
-        await onAddExpense({
-          description: expenseDesc.trim() || 'Special Feast Split',
-          amount: parseFloat(expenseAmount),
-          paidBy: expensePayer,
-          category: 'Special',
-          date: selectedDate,
-          split_among: specialSplitMembers,
-        });
-        setExpenseAmount('');
-        setExpenseDesc('');
-      }
-    } else {
-      // Grocery category
-      if (onAddExpense) {
-        await onAddExpense({
-          description: expenseDesc.trim() || 'Grocery',
-          amount: parseFloat(expenseAmount),
-          paidBy: expensePayer,
-          category: 'Grocery',
-          date: selectedDate,
-        });
-        showToast?.(tr(`Grocery expense of ৳${expenseAmount} added`, `৳${n(expenseAmount)} বাজার খরচ যোগ হয়েছে`), 'success');
-        setExpenseAmount('');
-        setExpenseDesc('');
-      } else {
-        showToast?.(tr(`Saved grocery expense of ৳${expenseAmount}`, `৳${n(expenseAmount)} বাজার খরচ সংরক্ষিত হয়েছে`));
-      }
-    }
-  };
 
   // Handle Send Notice
   const handleSendNotice = () => {
@@ -437,294 +305,18 @@ export default function AdminPage({
         <section className="flex flex-col gap-2.5">
           <SectionTitle>{tr('Recent Expenses', 'সাম্প্রতিক খরচ')}</SectionTitle>
 
-          <div className="rounded-[20px] bg-[#e5e6e1] p-[16px] shadow-sm flex flex-col gap-[16px]">
-            {/* Top controls: Deposit / Expense [+] | Meal Log [+] | ✏ | 📅 */}
-            <div className="flex items-center justify-end gap-[6px]">
-              <button
-                type="button"
-                onClick={() => setActiveLogTab('expense')}
-                className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs ${
-                  activeLogTab === 'expense'
-                    ? 'bg-white text-[#141414]'
-                    : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
-                }`}
-              >
-                <span>{tr('Deposit / Expense', 'জমা / খরচ')}</span>
-                <span
-                  className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
-                    activeLogTab === 'expense' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
-                  }`}
-                >
-                  +
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveLogTab('meal')}
-                className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs ${
-                  activeLogTab === 'meal'
-                    ? 'bg-white text-[#141414]'
-                    : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
-                }`}
-              >
-                <span>{tr('Meal Log', 'মিল এন্ট্রি')}</span>
-                <span
-                  className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
-                    activeLogTab === 'meal' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
-                  }`}
-                >
-                  +
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDeleteModalOpen(true)}
-                title={tr('Delete Logged Entries', 'লিপিবদ্ধ এন্ট্রি মুছুন')}
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors"
-              >
-                <Edit2 size={13} />
-              </button>
-
-              <div
-                title={`${tr('Date:', 'তারিখ:')} ${selectedDate}`}
-                className="relative flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-white text-[#333] shadow-xs hover:bg-slate-50 transition-colors cursor-pointer"
-              >
-                <CalendarIcon size={14} />
-                {selectedDate !== todayStr && (
-                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-[#e5e6e1]" />
-                )}
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
-                />
-              </div>
-            </div>
-
-            {activeLogTab === 'expense' ? (
-              /* Frame 621: DEPOSIT / EXPENSE FORM */
-              <div className="flex flex-col gap-[14px]">
-                <div className="grid grid-cols-2 gap-x-[12px] gap-y-[12px]">
-                  {/* Category: exactly 3 items: Account, Meal, Grocery */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Category', 'খাত')}</label>
-                    <div className="relative">
-                      <select
-                        value={expenseCategory}
-                        onChange={(e) => setExpenseCategory(e.target.value as any)}
-                        className="h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 cursor-pointer font-sf-bold text-red-600"
-                      >
-                        <option value="Account" className="text-black font-sf-medium">{tr('Account (Fixed Cost)', 'অ্যাকাউন্ট (ফিক্সড খরচ)')}</option>
-                        <option value="Meal" className="text-black font-sf-medium">{tr('Meal [ personal ]', 'মিল [ ব্যক্তিগত ]')}</option>
-                        <option value="Grocery" className="text-black font-sf-medium">{tr('Grocery', 'বাজার')}</option>
-                        <option value="Special" className="text-black font-sf-medium">{tr('Special / Feast Split', 'বিশেষ / ফিস্ট ভাগ')}</option>
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e8e]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Paid By */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Paid By', 'পরিশোধকারী')}</label>
-                    <div className="relative">
-                      <select
-                        value={expensePayer}
-                        onChange={(e) => setExpensePayer(e.target.value)}
-                        className="h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 cursor-pointer"
-                      >
-                        {roommates.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                        {/* Only category 'Grocery' allows 'Meal' (fund) as paid by */}
-                        {expenseCategory === 'Grocery' && (
-                          <option value="Meal">{tr('Meal (Group Fund)', 'মিল (গ্রুপ ফান্ড)')}</option>
-                        )}
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e8e]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Amount */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Amount', 'টাকা')}</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      placeholder={tr('500', '৫০০')}
-                      value={expenseAmount}
-                      onChange={(e) => setExpenseAmount(e.target.value.replace(/\D/g, ''))}
-                      className="h-[38px] w-full rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] placeholder:text-[#8e8e8e] outline-none border border-transparent focus:border-red-500"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Description', 'বিবরণ')}</label>
-                    <input
-                      type="text"
-                      placeholder={tr('Potato, tomato, rice', 'আলু, টমেটো, চাল')}
-                      value={expenseDesc}
-                      onChange={(e) => setExpenseDesc(e.target.value)}
-                      className="h-[38px] w-full rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] placeholder:text-[#8e8e8e] outline-none border border-transparent focus:border-red-500"
-                    />
-                  </div>
-                </div>
-
-                {expenseCategory === 'Special' && roommates.length > 0 && (
-                  <div className="rounded-[12px] bg-[#f5f5f5] border border-[#d6d6d6] p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-sf-bold text-[#626262] uppercase">
-                      <span>{tr('Split Among', 'যাদের মধ্যে ভাগ হবে')} ({n(specialSplitMembers.length)})</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSpecialSplitMembers(
-                            specialSplitMembers.length === roommates.length ? [] : [...roommates]
-                          )
-                        }
-                        className="text-red-600 hover:underline cursor-pointer"
-                      >
-                        {specialSplitMembers.length === roommates.length ? tr('Clear', 'মুছুন') : tr('All', 'সবাই')}
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {roommates.map((rm) => {
-                        const selected = specialSplitMembers.includes(rm);
-                        return (
-                          <button
-                            key={rm}
-                            type="button"
-                            onClick={() =>
-                              setSpecialSplitMembers((prev) =>
-                                prev.includes(rm) ? prev.filter((x) => x !== rm) : [...prev, rm]
-                              )
-                            }
-                            className={`px-2 py-1 rounded-full text-[10px] font-sf-bold border transition-colors cursor-pointer ${
-                              selected
-                                ? 'bg-red-600 text-white border-red-600'
-                                : 'bg-white text-[#626262] border-[#d6d6d6]'
-                            }`}
-                          >
-                            {rm}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleSaveTransaction}
-                  className="h-[40px] w-full rounded-[10px] bg-[#ff0000] font-sf-semibold text-[14px] text-white hover:bg-red-700 active:scale-[0.99] transition-all shadow-md shadow-red-600/20"
-                >
-                  {tr('Save', 'সংরক্ষণ করুন')}
-                </button>
-              </div>
-            ) : (
-              /* Frame 2147228100: MEAL LOG FORM */
-              <div className="flex flex-col gap-[14px]">
-                <div className="grid grid-cols-2 gap-[12px] items-end">
-                  {/* Member */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Member', 'সদস্য')}</label>
-                    <div className="relative">
-                      <select
-                        value={selectedMember}
-                        onChange={(e) => setSelectedMember(e.target.value)}
-                        className="h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 cursor-pointer"
-                      >
-                        <option value="" disabled>{tr('Select Member...', 'সদস্য নির্বাচন করুন...')}</option>
-                        {roommates.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e8e]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Meal Count */}
-                  <div className="flex flex-col gap-[6px]">
-                    <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Meal Count', 'মিল সংখ্যা')}</label>
-                    <div className="grid grid-cols-[38px_1fr_38px] gap-[8px]">
-                      <button
-                        type="button"
-                        onClick={() => setMealCount(Math.max(0, Math.round(mealCount) - 1))}
-                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all cursor-pointer"
-                      >
-                        -
-                      </button>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={mealCount}
-                        onChange={(e) => setMealCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
-                        className="h-[38px] w-full text-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[14px] text-[#141414] outline-none border border-transparent focus:border-red-500"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setMealCount(Math.round(mealCount) + 1)}
-                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all cursor-pointer"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setIsGuestMeal(!isGuestMeal)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-sf-bold border transition-colors cursor-pointer ${
-                      isGuestMeal
-                        ? 'bg-amber-100 text-amber-800 border-amber-300'
-                        : 'bg-[#f5f5f5] text-[#626262] border-[#d6d6d6]'
-                    }`}
-                  >
-                    {isGuestMeal ? tr('✓ Guest Meal Mode', '✓ অতিথি মিল মোড') : tr('+ Guest Meal?', '+ অতিথি মিল?')}
-                  </button>
-
-                  {onAutoFillTodayMeals && (
-                    <button
-                      type="button"
-                      onClick={onAutoFillTodayMeals}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#d6d6d6] hover:bg-slate-50 text-[11px] font-sf-bold text-[#141414] cursor-pointer"
-                      title={tr(`Fill ${defaultDailyWeight} meals for IN members`, `চালু সদস্যদের জন্য ${n(defaultDailyWeight)} মিল যোগ করুন`)}
-                    >
-                      <Sparkles size={12} className="text-red-600" />
-                      <span>{tr('Auto-Fill IN', 'অটো-মিল (IN)')}</span>
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleSaveMeal}
-                  className="h-[40px] w-full rounded-[10px] bg-[#ff0000] font-sf-semibold text-[14px] text-white hover:bg-red-700 active:scale-[0.99] transition-all shadow-md shadow-red-600/20"
-                >
-                  {tr('Save', 'সংরক্ষণ করুন')}
-                </button>
-              </div>
-            )}
-          </div>
+          <HostelLogEntryCard
+            roommates={roommates}
+            hideEditButton={false}
+            onOpenEditModal={() => setIsDeleteModalOpen(true)}
+            defaultDailyWeight={defaultDailyWeight}
+            showToast={showToast}
+            onAddDeposit={onAddDeposit}
+            onAddExpense={onAddExpense}
+            onAddDailyMeal={onAddDailyMeal}
+            onAddGuestMeal={onAddGuestMeal}
+            onAutoFillTodayMeals={onAutoFillTodayMeals}
+          />
         </section>
 
         {/* Meal Cards Rail (Figma Frame 141-3406) */}

@@ -3518,6 +3518,7 @@ export default function App() {
             hostelNotices={hostelNotices}
             bazarRotation={currentHostel?.bazar_rotation || null}
             mealCutoffTime={currentHostel?.meal_cutoff_time || null}
+            showToast={showToast}
           />
         )
       ) : (

@@ -7,9 +7,9 @@ import {
   SheetCard,
   type DashboardView,
 } from '@/components/DashboardShared';
-import { Users, X, TrendingUp, Clock, Send, Utensils, Calendar } from 'lucide-react';
+import { Users, X, TrendingUp, Clock, Send } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
-import { ExpenseForm } from '@/app/components/ExpenseForm';
+import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import {
   getLocalDateStr,
@@ -58,6 +58,7 @@ interface MemberPageProps {
   hostelNotices?: HostelNoticeItem[];
   bazarRotation?: BazarRotationConfig | null;
   mealCutoffTime?: string | null;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export default function MemberPage({
@@ -89,15 +90,10 @@ export default function MemberPage({
   hostelNotices = [],
   bazarRotation,
   mealCutoffTime,
+  showToast,
 }: MemberPageProps) {
   const { tr, n, lang } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
-  const [memberSubmitTab, setMemberSubmitTab] = useState<'expense' | 'meal'>('expense');
-  const [mealLogCount, setMealLogCount] = useState<number>(1);
-  const [guestMealLogCount, setGuestMealLogCount] = useState<number>(0);
-  const [mealLogDate, setMealLogDate] = useState<string>(getLocalDateStr());
-  const [mealLogNote, setMealLogNote] = useState<string>('');
-  const [submittingMealLog, setSubmittingMealLog] = useState(false);
 
   // Prevent background scrolling when modal overlays are active
   useEffect(() => {
@@ -218,217 +214,18 @@ export default function MemberPage({
           </div>
         </section>
 
-        {/* Member Deposit / Expense / Daily Meal Submission Form (Shown only when Manager toggles ON in Settings; STRICTLY no pencil icon & Paid By locked) */}
+        {/* Member Deposit / Expense / Meal Log Form (Identical UI to Admin; STRICTLY no pencil icon & locked to member's name) */}
         {allowMemberExpenseForm && onSubmitMemberTransaction && registeredName && (
-          <section className="flex flex-col gap-[10px]">
-            <div className="rounded-[24px] bg-[#e5e6e1] p-[18px] space-y-3">
-              {/* Top Pill Tabs: Deposit / Expense [+] | Daily Meal [+] */}
-              <div className="flex items-center justify-end gap-[6px]">
-                <button
-                  type="button"
-                  onClick={() => setMemberSubmitTab('expense')}
-                  className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs cursor-pointer ${
-                    memberSubmitTab === 'expense'
-                      ? 'bg-white text-[#141414]'
-                      : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
-                  }`}
-                >
-                  <span>{tr('Deposit / Expense', 'জমা / খরচ')}</span>
-                  <span
-                    className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
-                      memberSubmitTab === 'expense' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
-                    }`}
-                  >
-                    +
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMemberSubmitTab('meal')}
-                  className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs cursor-pointer ${
-                    memberSubmitTab === 'meal'
-                      ? 'bg-white text-[#141414]'
-                      : 'bg-[#d8d9d4]/70 text-[#555] hover:bg-[#d0d1cc]'
-                  }`}
-                >
-                  <span>{tr('Daily Meal', 'দৈনিক মিল')}</span>
-                  <span
-                    className={`ml-1.5 flex h-[15px] w-[15px] items-center justify-center rounded-[3px] text-[10px] font-bold leading-none ${
-                      memberSubmitTab === 'meal' ? 'bg-[#ff0000] text-white' : 'bg-black text-white'
-                    }`}
-                  >
-                    +
-                  </span>
-                </button>
-              </div>
-
-              {memberSubmitTab === 'expense' ? (
-                <ExpenseForm
-                  roommates={roommates}
-                  onAddExpense={onSubmitMemberTransaction}
-                  hideEditButton={true}
-                  lockPaidByTo={registeredName}
-                  submitLabel={tr('Send for Approval', 'অনুমোদনের জন্য পাঠান')}
-                />
-              ) : (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const total = mealLogCount + guestMealLogCount;
-                    if (total <= 0) return;
-                    setSubmittingMealLog(true);
-                    try {
-                      await onSubmitMemberTransaction({
-                        category: 'Daily Meal',
-                        amount: total,
-                        meal_count: mealLogCount,
-                        guest_meal_count: guestMealLogCount,
-                        description:
-                          mealLogNote.trim() ||
-                          tr(
-                            `${mealLogCount} meal${guestMealLogCount > 0 ? ` + ${guestMealLogCount} guest` : ''}`,
-                            `${n(mealLogCount)} মিল${guestMealLogCount > 0 ? ` + ${n(guestMealLogCount)} অতিথি` : ''}`
-                          ),
-                        paidBy: registeredName,
-                        date: mealLogDate,
-                      });
-                      setMealLogCount(1);
-                      setGuestMealLogCount(0);
-                      setMealLogNote('');
-                    } finally {
-                      setSubmittingMealLog(false);
-                    }
-                  }}
-                  className="space-y-3 text-[#141414]"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-red-50 p-2.5 rounded-xl text-red-600 border border-red-100">
-                        <Utensils size={20} />
-                      </div>
-                      <div>
-                        <h3 className="font-sf-bold text-base text-[#141414]">{tr('Submit Daily Meal', 'দৈনিক মিল পাঠান')}</h3>
-                        <p className="font-sf-regular text-[10px] text-[#626262] uppercase tracking-wider">
-                          {tr('Manager Approval Required', 'ম্যানেজারের অনুমোদন প্রয়োজন')}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="relative flex items-center justify-center w-9 h-9 bg-white text-[#626262] rounded-[10px] border border-[#d6d6d6] cursor-pointer">
-                      <Calendar size={15} />
-                      <input
-                        type="date"
-                        value={mealLogDate}
-                        onChange={(e) => setMealLogDate(e.target.value)}
-                        className="absolute inset-0 opacity-0 cursor-pointer"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                        {tr('Member (Locked)', 'সদস্য (লকড)')}
-                      </label>
-                      <div className="w-full px-3 py-2.5 bg-[#f3f3f1] border border-[#d6d6d6] rounded-[12px] font-sf-bold text-xs text-[#626262] capitalize">
-                        {registeredName}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                        {tr('Date', 'তারিখ')}
-                      </label>
-                      <div className="w-full px-3 py-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-bold text-xs text-[#141414]">
-                        {n(mealLogDate)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                        {tr('My Meals', 'আমার মিল')}
-                      </label>
-                      <div className="grid grid-cols-[34px_1fr_34px] gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setMealLogCount((c) => Math.max(0, c - 1))}
-                          className="h-[38px] rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-base text-[#141414] cursor-pointer"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={mealLogCount}
-                          onChange={(e) => setMealLogCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
-                          className="h-[38px] w-full text-center rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-sm text-[#141414] outline-none focus:border-red-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setMealLogCount((c) => c + 1)}
-                          className="h-[38px] rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-base text-[#141414] cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                        {tr('Guest Meals', 'অতিথি মিল')}
-                      </label>
-                      <div className="grid grid-cols-[34px_1fr_34px] gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setGuestMealLogCount((c) => Math.max(0, c - 1))}
-                          className="h-[38px] rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-base text-[#141414] cursor-pointer"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={guestMealLogCount}
-                          onChange={(e) => setGuestMealLogCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
-                          className="h-[38px] w-full text-center rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-sm text-[#141414] outline-none focus:border-red-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setGuestMealLogCount((c) => c + 1)}
-                          className="h-[38px] rounded-[10px] bg-white border border-[#d6d6d6] font-sf-bold text-base text-[#141414] cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-sf-medium text-[10px] text-[#626262] uppercase mb-1">
-                      {tr('Note (Optional)', 'নোট (ঐচ্ছিক)')}
-                    </label>
-                    <input
-                      type="text"
-                      value={mealLogNote}
-                      onChange={(e) => setMealLogNote(e.target.value)}
-                      placeholder={tr('e.g. Lunch + Dinner', 'যেমন: দুপুর + রাত')}
-                      className="w-full p-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-medium text-xs text-[#141414] outline-none focus:border-red-500 placeholder-[#8e8e8e]"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={submittingMealLog || mealLogCount + guestMealLogCount <= 0}
-                    className="w-full py-2.5 px-4 bg-[#ff0000] hover:bg-red-700 disabled:opacity-50 text-white rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md shadow-red-600/20 cursor-pointer"
-                  >
-                    <Send size={13} />
-                    <span>{tr('Send Meal for Approval', 'অনুমোদনের জন্য মিল পাঠান')}</span>
-                  </button>
-                </form>
-              )}
-            </div>
+          <section className="flex flex-col gap-2.5">
+            <SectionTitle>{tr('Recent Expenses', 'সাম্প্রতিক খরচ')}</SectionTitle>
+            <HostelLogEntryCard
+              roommates={roommates}
+              lockPaidByTo={registeredName}
+              hideEditButton={true}
+              showToast={showToast}
+              onSubmitMemberTransaction={onSubmitMemberTransaction}
+              submitButtonLabel={tr('Send for Approval', 'অনুমোদনের জন্য পাঠান')}
+            />
 
             {myPendingTransactions.length > 0 && (
               <div className="rounded-[16px] bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
