@@ -5,7 +5,7 @@ export interface MealWeights {
 }
 
 export const DEFAULT_MEAL_WEIGHTS: MealWeights = {
-  breakfast: 0.5,
+  breakfast: 1,
   lunch: 1,
   dinner: 1,
 };
@@ -24,9 +24,11 @@ export interface PendingTransaction {
   month_id: string;
   submitted_by_user_id: string;
   submitted_by_name: string;
-  category: 'Account' | 'Meal' | 'Grocery' | 'Special';
+  category: 'Account' | 'Meal' | 'Grocery' | 'Special' | 'Daily Meal';
   paid_by: string;
   amount: number;
+  meal_count?: number;
+  guest_meal_count?: number;
   description: string;
   date: string;
   split_among?: string[] | null;
@@ -35,6 +37,22 @@ export interface PendingTransaction {
   reviewed_by_name?: string | null;
   created_at: string;
   updated_at?: string;
+}
+
+/** Formats summary amount or meal count cleanly for PendingTransaction badges. */
+export function formatPendingTxValue(
+  tx: PendingTransaction,
+  tr: (en: string, bn: string) => string,
+  n: (v: string | number) => string | number
+): string {
+  if (tx.category === 'Daily Meal') {
+    const m = Math.max(0, Math.round(Number(tx.meal_count || 0)));
+    const g = Math.max(0, Math.round(Number(tx.guest_meal_count || 0)));
+    if (m > 0 && g > 0) return `${n(m)} ${tr('Meal', 'মিল')} + ${n(g)} ${tr('Guest', 'অতিথি')}`;
+    if (g > 0) return `${n(g)} ${tr('Guest Meal', 'অতিথি মিল')}`;
+    return `${n(m || tx.amount)} ${tr('Meal', 'মিল')}`;
+  }
+  return `৳${n(Number(tx.amount).toLocaleString())}`;
 }
 
 export interface HostelNoticeItem {

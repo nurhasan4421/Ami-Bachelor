@@ -114,7 +114,7 @@ export default function AdminPage({
   onSaveBazarRotation,
   onAddGuestMeal,
   onAutoFillTodayMeals,
-  defaultDailyWeight = 2.5,
+  defaultDailyWeight = 3,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
   const todayStr = getLocalDateStr();
@@ -559,10 +559,12 @@ export default function AdminPage({
                   <div className="flex flex-col gap-[6px]">
                     <label className="font-sf-medium text-[12px] text-[#141414]">{tr('Amount', 'টাকা')}</label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       placeholder={tr('500', '৫০০')}
                       value={expenseAmount}
-                      onChange={(e) => setExpenseAmount(e.target.value)}
+                      onChange={(e) => setExpenseAmount(e.target.value.replace(/\D/g, ''))}
                       className="h-[38px] w-full rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] placeholder:text-[#8e8e8e] outline-none border border-transparent focus:border-red-500"
                     />
                   </div>
@@ -663,18 +665,23 @@ export default function AdminPage({
                     <div className="grid grid-cols-[38px_1fr_38px] gap-[8px]">
                       <button
                         type="button"
-                        onClick={() => setMealCount(Math.max(0, Math.round((mealCount - 0.5) * 10) / 10))}
-                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all"
+                        onClick={() => setMealCount(Math.max(0, Math.round(mealCount) - 1))}
+                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all cursor-pointer"
                       >
                         -
                       </button>
-                      <div className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[14px] text-[#141414]">
-                        {n(mealCount)}
-                      </div>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={mealCount}
+                        onChange={(e) => setMealCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
+                        className="h-[38px] w-full text-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[14px] text-[#141414] outline-none border border-transparent focus:border-red-500"
+                      />
                       <button
                         type="button"
-                        onClick={() => setMealCount(Math.round((mealCount + 0.5) * 10) / 10)}
-                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all"
+                        onClick={() => setMealCount(Math.round(mealCount) + 1)}
+                        className="flex h-[38px] items-center justify-center rounded-[10px] bg-[#f5f5f5] font-sf-bold text-[16px] text-[#141414] hover:bg-[#eaeaea] active:scale-95 transition-all cursor-pointer"
                       >
                         +
                       </button>

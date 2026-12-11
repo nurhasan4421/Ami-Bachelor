@@ -25,6 +25,7 @@ import {
   isPastCutoffTime,
   formatCutoffTime,
   getMealWeightTotal,
+  formatPendingTxValue,
   DEFAULT_MEAL_WEIGHTS,
   type MealWeights,
   type BazarRotationConfig,
@@ -194,12 +195,21 @@ export default function App() {
 
   // Member Revision Modal (when Manager sends back with a comment)
   const [editingRevisionTx, setEditingRevisionTx] = useState<PendingTransaction | null>(null);
-  const [revCategory, setRevCategory] = useState<'Account' | 'Meal' | 'Grocery' | 'Special'>('Grocery');
+  const [revCategory, setRevCategory] = useState<'Account' | 'Meal' | 'Grocery' | 'Special' | 'Daily Meal'>('Grocery');
   const [revAmount, setRevAmount] = useState('');
+  const [revMealCount, setRevMealCount] = useState<number>(1);
+  const [revGuestMealCount, setRevGuestMealCount] = useState<number>(0);
   const [revDesc, setRevDesc] = useState('');
   const [revDate, setRevDate] = useState(getLocalDateStr());
   const [revSplitAmong, setRevSplitAmong] = useState<string[]>([]);
   const [savingRevision, setSavingRevision] = useState(false);
+
+  // Refs to prevent stale closures in Realtime / polling callbacks
+  const isManagerRef = useRef(false);
+  const sessionUidRef = useRef<string | undefined>(undefined);
+  const hasLoadedPendingTxRef = useRef(false);
+  const knownPendingTxSigRef = useRef<Map<string, string>>(new Map());
+  const alertedTxSigRef = useRef<Set<string>>(new Set());
 
   // Manager Settings drafts (Meal Cutoff & Meal Weights)
   const [cutoffDraft, setCutoffDraft] = useState('');
@@ -242,6 +252,9 @@ export default function App() {
     const isSupervisor = myRoommateRecord?.role === 'supervisor';
     return isOwner || isSupervisor;
   }, [session, months, activeMonthId, roommatesData]);
+
+  isManagerRef.current = isManager;
+  sessionUidRef.current = session?.user?.id;
 
   const registeredName = useMemo(() => {
     const myRecord = roommatesData.find(r => r.user_id === session?.user?.id);
@@ -680,6 +693,56 @@ export default function App() {
 
   useEffect(() => { fetchSheetData(); }, [fetchSheetData]);
 
+  // Reset per-month pending tx alert tracking when switching months
+  useEffect(() => {
+    hasLoadedPendingTxRef.current = false;
+    knownPendingTxSigRef.current = new Map();
+    alertedTxSigRef.current = new Set();
+  }, [activeMonthId]);
+
+  const notifyAndUndismissPendingTx = useCallback((row: PendingTransaction, allowAlert: boolean) => {
+    const rowId = String(row.id);
+    const sig = `${rowId}:${row.status}:${row.updated_at || row.created_at || ''}`;
+    const alreadyAlerted = alertedTxSigRef.current.has(sig);
+    if (alreadyAlerted) return;
+
+    const mgr = isManagerRef.current;
+    const myUid = sessionUidRef.current;
+
+    if (row.status === 'pending' && mgr) {
+      alertedTxSigRef.current.add(sig);
+      setDismissedTxPopupIds((prev) => {
+        if (!prev.some((id) => String(id) === rowId)) return prev;
+        const next = prev.filter((id) => String(id) !== rowId);
+        try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
+        return next;
+      });
+      if (allowAlert) {
+        const valText = formatPendingTxValue(row, tr, n);
+        showToast(tr(`New entry from ${row.submitted_by_name} (${valText})`, `${row.submitted_by_name} একটি হিসাব পাঠিয়েছেন (${valText})`), 'info');
+        showPhonePushNotification(
+          tr('New Member Entry', 'সদস্যের নতুন হিসাব'),
+          tr(`${row.submitted_by_name}: ${row.category} ${valText}`, `${row.submitted_by_name}: ${row.category} ${valText}`)
+        );
+      }
+    } else if (row.status === 'needs_revision' && row.submitted_by_user_id === myUid) {
+      alertedTxSigRef.current.add(sig);
+      setDismissedTxPopupIds((prev) => {
+        if (!prev.some((id) => String(id) === rowId)) return prev;
+        const next = prev.filter((id) => String(id) !== rowId);
+        try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
+        return next;
+      });
+      if (allowAlert) {
+        showToast(tr('Manager commented on your entry', 'ম্যানেজার আপনার হিসাবে মন্তব্য করেছেন'), 'info');
+        showPhonePushNotification(
+          tr('Correction Requested', 'সংশোধন প্রয়োজন'),
+          row.manager_comment || row.description || ''
+        );
+      }
+    }
+  }, []);
+
   // Realtime Live Data Synchronization & System Notifications
   // Fetch & Live-Sync Hostel Notices (including silent Transaction approvals) + Pending Member Submissions
   const fetchPendingTransactions = useCallback(async () => {
@@ -694,9 +757,47 @@ export default function App() {
       .in('status', ['pending', 'needs_revision'])
       .order('created_at', { ascending: false });
     if (!error && data) {
-      setPendingTransactions(
-        data.map((row: any) => ({ ...row, amount: Number(row.amount || 0) })) as PendingTransaction[]
+      const normalized = data.map((row: any) => ({
+        ...row,
+        amount: Number(row.amount || 0),
+        meal_count: Number(row.meal_count || 0),
+        guest_meal_count: Number(row.guest_meal_count || 0),
+      })) as PendingTransaction[];
+
+      const prevKnown = knownPendingTxSigRef.current;
+      const nextKnown = new Map<string, string>();
+      normalized.forEach((row) => {
+        const sig = `${row.status}:${row.updated_at || row.created_at || ''}`;
+        nextKnown.set(String(row.id), sig);
+        if (hasLoadedPendingTxRef.current && prevKnown.get(String(row.id)) !== sig) {
+          notifyAndUndismissPendingTx(row, true);
+        } else if (!hasLoadedPendingTxRef.current) {
+          // On initial mount/reload, mark initial snapshot signatures so initial open still respects dismissed state cleanly
+          alertedTxSigRef.current.add(`${row.id}:${sig}`);
+        }
+      });
+      knownPendingTxSigRef.current = nextKnown;
+      hasLoadedPendingTxRef.current = true;
+      setPendingTransactions(normalized);
+    }
+  }, [session, activeMonthId, notifyAndUndismissPendingTx]);
+
+  const fetchHostelNotices = useCallback(async () => {
+    if (!session || !activeMonthId) return;
+    const { data } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('month_id', activeMonthId)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (data) {
+      setHostelNotices(data as HostelNoticeItem[]);
+      const firstAnnouncement = (data as HostelNoticeItem[]).find(
+        (item) => !item.silent && (!item.target_member_id || item.target_member_id === session?.user?.id)
       );
+      if (firstAnnouncement?.message) {
+        setBroadcastNotice(firstAnnouncement.message);
+      }
     }
   }, [session, activeMonthId]);
 
@@ -712,24 +813,7 @@ export default function App() {
   useEffect(() => {
     if (!session || !activeMonthId) return;
 
-    // Fetch notifications history (Announcements + silent Transaction items)
-    supabase
-      .from('notifications')
-      .select('*')
-      .eq('month_id', activeMonthId)
-      .order('created_at', { ascending: false })
-      .limit(30)
-      .then(({ data }) => {
-        if (data) {
-          setHostelNotices(data as HostelNoticeItem[]);
-          const firstAnnouncement = (data as HostelNoticeItem[]).find(
-            (n) => !n.silent && (!n.target_member_id || n.target_member_id === session?.user?.id)
-          );
-          if (firstAnnouncement?.message) {
-            setBroadcastNotice(firstAnnouncement.message);
-          }
-        }
-      });
+    fetchHostelNotices();
 
     let syncTimer: any = null;
     const triggerSilentSync = (msg?: string) => {
@@ -748,13 +832,12 @@ export default function App() {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `month_id=eq.${activeMonthId}`
         },
         (payload: any) => {
           const newNoti = payload.new as HostelNoticeItem;
-          if (!newNoti) return;
+          if (!newNoti || String(newNoti.month_id) !== String(activeMonthId)) return;
 
-          if (!newNoti.target_member_id || newNoti.target_member_id === session?.user?.id) {
+          if (!newNoti.target_member_id || newNoti.target_member_id === sessionUidRef.current) {
             setHostelNotices((prev) => [newNoti, ...prev.filter((x) => x.id !== newNoti.id)].slice(0, 30));
             // Silent notices appear inside Bell bar only — NO popup or toast
             if (!newNoti.silent) {
@@ -771,29 +854,33 @@ export default function App() {
           event: '*',
           schema: 'public',
           table: 'pending_transactions',
-          filter: `month_id=eq.${activeMonthId}`
         },
         (payload: any) => {
-          const row = payload.new as PendingTransaction | undefined;
-          if (payload.eventType === 'INSERT' && isManager && row?.status === 'pending') {
-            showToast(tr(`New entry from ${row.submitted_by_name} (৳${row.amount})`, `${row.submitted_by_name} একটি হিসাব পাঠিয়েছেন (৳${n(row.amount)})`), 'info');
-            showPhonePushNotification(
-              tr('New Member Entry', 'সদস্যের নতুন হিসাব'),
-              tr(`${row.submitted_by_name}: ${row.category} ৳${row.amount}`, `${row.submitted_by_name}: ${row.category} ৳${n(row.amount)}`)
-            );
+          const rawRow = (payload.new || payload.old) as PendingTransaction | undefined;
+          if (!rawRow || String(rawRow.month_id) !== String(activeMonthId)) return;
+
+          if (payload.eventType === 'DELETE') {
+            setPendingTransactions((prev) => prev.filter((t) => String(t.id) !== String(rawRow.id)));
+            return;
           }
-          if (
-            payload.eventType === 'UPDATE' &&
-            row?.status === 'needs_revision' &&
-            row?.submitted_by_user_id === session?.user?.id
-          ) {
-            // Un-dismiss so the comment popup opens immediately for the submitting member
-            setDismissedTxPopupIds((prev) => {
-              const next = prev.filter((id) => String(id) !== String(row.id));
-              try { localStorage.setItem('ami_dismissed_tx_popups', JSON.stringify(next)); } catch {}
-              return next;
-            });
-            showToast(tr('Manager commented on your entry', 'ম্যানেজার আপনার হিসাবে মন্তব্য করেছেন'), 'info');
+
+          const row: PendingTransaction = {
+            ...rawRow,
+            amount: Number(rawRow.amount || 0),
+            meal_count: Number(rawRow.meal_count || 0),
+            guest_meal_count: Number(rawRow.guest_meal_count || 0),
+          };
+
+          if (row.status === 'pending' || row.status === 'needs_revision') {
+            knownPendingTxSigRef.current.set(
+              String(row.id),
+              `${row.status}:${row.updated_at || row.created_at || ''}`
+            );
+            setPendingTransactions((prev) => [row, ...prev.filter((t) => String(t.id) !== String(row.id))]);
+            notifyAndUndismissPendingTx(row, true);
+          } else {
+            knownPendingTxSigRef.current.delete(String(row.id));
+            setPendingTransactions((prev) => prev.filter((t) => String(t.id) !== String(row.id)));
           }
           fetchPendingTransactions();
         }
@@ -833,11 +920,26 @@ export default function App() {
       })
       .subscribe();
 
+    const syncLiveQueues = () => {
+      if (document.visibilityState === 'visible') {
+        fetchPendingTransactions();
+        fetchHostelNotices();
+      }
+    };
+    window.addEventListener('focus', syncLiveQueues);
+    window.addEventListener('online', syncLiveQueues);
+    document.addEventListener('visibilitychange', syncLiveQueues);
+    const liveQueuePoll = setInterval(syncLiveQueues, 4000);
+
     return () => {
       if (syncTimer) clearTimeout(syncTimer);
+      clearInterval(liveQueuePoll);
+      window.removeEventListener('focus', syncLiveQueues);
+      window.removeEventListener('online', syncLiveQueues);
+      document.removeEventListener('visibilitychange', syncLiveQueues);
       supabase.removeChannel(channel);
     };
-  }, [session, activeMonthId, fetchSheetData]);
+  }, [session, activeMonthId, activeHostelId, fetchSheetData, fetchPendingTransactions, fetchHostelNotices, notifyAndUndismissPendingTx]);
 
   // Fetch & Live-Sync Pending Join Requests for Hostel Managers
   const fetchPendingJoinRequests = useCallback(async () => {
@@ -891,11 +993,15 @@ export default function App() {
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    const joinPoll = setInterval(handleVisibilityOrFocus, 6000);
 
     return () => {
+      clearInterval(joinPoll);
       supabase.removeChannel(reqChannel);
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [session, activeHostelId, isManager, fetchPendingJoinRequests]);
@@ -1618,8 +1724,17 @@ export default function App() {
     paidBy: string;
     date: string;
     split_among?: string[] | null;
+    meal_count?: number;
+    guest_meal_count?: number;
   }) => {
     if (!activeMonthId || !activeHostelId || !session?.user?.id || !registeredName) return;
+    const isMealLog = tx.category === 'Daily Meal';
+    const mealCountVal = isMealLog ? Math.max(0, Math.round(Number(tx.meal_count || 0))) : 0;
+    const guestMealCountVal = isMealLog ? Math.max(0, Math.round(Number(tx.guest_meal_count || 0))) : 0;
+    const effectiveAmount = isMealLog
+      ? Math.max(1, mealCountVal + guestMealCountVal)
+      : Math.max(1, Math.round(Number(tx.amount || 0)));
+
     const { error } = await supabase.from('pending_transactions').insert([{
       hostel_id: activeHostelId,
       month_id: activeMonthId,
@@ -1627,7 +1742,9 @@ export default function App() {
       submitted_by_name: registeredName,
       category: tx.category,
       paid_by: registeredName,
-      amount: Number(tx.amount),
+      amount: effectiveAmount,
+      meal_count: mealCountVal,
+      guest_meal_count: guestMealCountVal,
       description: tx.description,
       date: tx.date,
       split_among: tx.category === 'Special' ? tx.split_among : null,
@@ -1679,7 +1796,9 @@ export default function App() {
   const openRevisionModal = (tx: PendingTransaction) => {
     setEditingRevisionTx(tx);
     setRevCategory((tx.category as any) || 'Grocery');
-    setRevAmount(String(tx.amount || ''));
+    setRevAmount(String(Math.round(Number(tx.amount || 0)) || ''));
+    setRevMealCount(Math.max(0, Math.round(Number(tx.meal_count ?? 1))));
+    setRevGuestMealCount(Math.max(0, Math.round(Number(tx.guest_meal_count ?? 0))));
     setRevDesc(tx.description || '');
     setRevDate(tx.date || getLocalDateStr());
     setRevSplitAmong(Array.isArray(tx.split_among) && tx.split_among.length > 0 ? tx.split_among : roommates);
@@ -1688,17 +1807,29 @@ export default function App() {
   const handleResubmitRevisionTx = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRevisionTx) return;
-    const amt = Number(revAmount);
-    if (!amt || amt <= 0 || !revDesc.trim()) return;
+    const isMealLog = revCategory === 'Daily Meal';
+    const amt = isMealLog
+      ? Math.max(0, revMealCount + revGuestMealCount)
+      : Math.max(0, parseInt(revAmount.replace(/\D/g, '') || '0', 10) || 0);
+    if (amt <= 0) return;
+    if (!isMealLog && !revDesc.trim()) return;
+    const finalDesc =
+      revDesc.trim() ||
+      tr(
+        `${revMealCount} meal${revGuestMealCount > 0 ? ` + ${revGuestMealCount} guest` : ''}`,
+        `${n(revMealCount)} মিল${revGuestMealCount > 0 ? ` + ${n(revGuestMealCount)} অতিথি` : ''}`
+      );
     setSavingRevision(true);
     try {
       const { error } = await supabase.rpc('resubmit_pending_transaction', {
         p_id: editingRevisionTx.id,
         p_category: revCategory,
         p_amount: amt,
-        p_description: revDesc.trim(),
+        p_description: finalDesc,
         p_date: revDate,
         p_split_among: revCategory === 'Special' ? revSplitAmong : null,
+        p_meal_count: isMealLog ? revMealCount : 0,
+        p_guest_meal_count: isMealLog ? revGuestMealCount : 0,
       });
       if (error) throw error;
       const doneId = editingRevisionTx.id;
@@ -2616,7 +2747,7 @@ export default function App() {
                             )}
                           </div>
                           <span className="font-sf-black text-base text-[#141414] shrink-0">
-                            ৳{n(Number(tx.amount).toLocaleString())}
+                            {formatPendingTxValue(tx, tr, n)}
                           </span>
                         </div>
 
@@ -2772,7 +2903,7 @@ export default function App() {
                     <div key={tx.id} className="rounded-[16px] bg-white border border-amber-200 p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-sf-bold text-[#141414]">
-                          {tx.category} • ৳{n(Number(tx.amount).toLocaleString())}
+                          {tx.category} • {formatPendingTxValue(tx, tr, n)}
                         </span>
                         <span className="text-[10px] text-[#8e8e8e]">{tx.date}</span>
                       </div>
@@ -2861,6 +2992,7 @@ export default function App() {
                     <option value="Meal">{tr('Meal Deposit', 'মিল জমা')}</option>
                     <option value="Account">{tr('Account Deposit', 'অ্যাকাউন্ট জমা')}</option>
                     <option value="Special">{tr('Special Feast (Split)', 'বিশেষ ভোজ (ভাগ)')}</option>
+                    <option value="Daily Meal">{tr('Daily Meal Log', 'দৈনিক মিল লগ')}</option>
                   </select>
                 </div>
                 {revCategory === 'Special' && roommates.length > 0 && (
@@ -2893,41 +3025,118 @@ export default function App() {
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
-                      {tr('Amount (৳)', 'টাকা (৳)')}
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      step="any"
-                      required
-                      value={revAmount}
-                      onChange={(e) => setRevAmount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
-                    />
+                {revCategory === 'Daily Meal' ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                          {tr('My Meals', 'আমার মিল')}
+                        </label>
+                        <div className="grid grid-cols-[30px_1fr_30px] gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setRevMealCount((c) => Math.max(0, c - 1))}
+                            className="h-[34px] rounded-[8px] bg-white border border-[#d6d6d6] font-sf-bold text-sm cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={revMealCount}
+                            onChange={(e) => setRevMealCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
+                            className="h-[34px] w-full text-center rounded-[8px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setRevMealCount((c) => c + 1)}
+                            className="h-[34px] rounded-[8px] bg-white border border-[#d6d6d6] font-sf-bold text-sm cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                          {tr('Guest Meals', 'অতিথি মিল')}
+                        </label>
+                        <div className="grid grid-cols-[30px_1fr_30px] gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setRevGuestMealCount((c) => Math.max(0, c - 1))}
+                            className="h-[34px] rounded-[8px] bg-white border border-[#d6d6d6] font-sf-bold text-sm cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={revGuestMealCount}
+                            onChange={(e) => setRevGuestMealCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0))}
+                            className="h-[34px] w-full text-center rounded-[8px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setRevGuestMealCount((c) => c + 1)}
+                            className="h-[34px] rounded-[8px] bg-white border border-[#d6d6d6] font-sf-bold text-sm cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                        {tr('Date', 'তারিখ')}
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={revDate}
+                        onChange={(e) => setRevDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
-                      {tr('Date', 'তারিখ')}
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={revDate}
-                      onChange={(e) => setRevDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
-                    />
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                        {tr('Amount (৳)', 'টাকা (৳)')}
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        required
+                        value={revAmount}
+                        onChange={(e) => setRevAmount(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
+                        {tr('Date', 'তারিখ')}
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={revDate}
+                        onChange={(e) => setRevDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-bold outline-none"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
                 <div>
                   <label className="text-[10px] font-sf-bold uppercase text-[#8e8e8e] block mb-1">
-                    {tr('Description', 'বিবরণ')}
+                    {revCategory === 'Daily Meal' ? tr('Note (Optional)', 'নোট (ঐচ্ছিক)') : tr('Description', 'বিবরণ')}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={revCategory !== 'Daily Meal'}
                     value={revDesc}
                     onChange={(e) => setRevDesc(e.target.value)}
                     className="w-full px-3 py-2 rounded-[10px] bg-white border border-[#d6d6d6] text-xs font-sf-medium outline-none"
@@ -4221,14 +4430,14 @@ export default function App() {
                                   {slot === 'breakfast' ? tr('Breakfast', 'সকাল') : slot === 'lunch' ? tr('Lunch', 'দুপুর') : tr('Dinner', 'রাত')}
                                 </span>
                                 <input
-                                  type="number"
-                                  step="0.5"
-                                  min="0"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
                                   value={weightsDraft[slot]}
                                   onChange={(e) =>
                                     setWeightsDraft((prev) => ({
                                       ...prev,
-                                      [slot]: Math.max(0, Number(e.target.value) || 0),
+                                      [slot]: Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10) || 0),
                                     }))
                                   }
                                   className="w-full px-2 py-1 text-xs font-sf-bold rounded-[8px] border border-[#d6d6d6] bg-[#f8f8f6] text-[#141414] outline-none text-center"

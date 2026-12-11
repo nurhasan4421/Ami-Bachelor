@@ -29,7 +29,7 @@ export function MealSpreadsheet({
   isManager,
   onSaveMeals,
   onAutoFillToday,
-  defaultDailyWeight = 2.5,
+  defaultDailyWeight = 3,
 }: Props) {
   const { tr, n, lang } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
@@ -66,14 +66,16 @@ export function MealSpreadsheet({
   }, [draftMeals, roommates]);
 
   const updateDraftMeal = (date: string, name: string, val: string) => {
-    const num = Math.max(0, Number(val) || 0);
+    const clean = val.replace(/\D/g, '');
+    const num = Math.max(0, parseInt(clean || '0', 10) || 0);
     setDraftMeals((prev) =>
       prev.map((d) => (d.date === date ? { ...d, meals: { ...d.meals, [name]: num } } : d))
     );
   };
 
   const updateDraftGuestMeal = (date: string, name: string, val: string) => {
-    const num = Math.max(0, Number(val) || 0);
+    const clean = val.replace(/\D/g, '');
+    const num = Math.max(0, parseInt(clean || '0', 10) || 0);
     setDraftMeals((prev) =>
       prev.map((d) =>
         d.date === date ? { ...d, guest_meals: { ...(d.guest_meals || {}), [name]: num } } : d
@@ -199,9 +201,9 @@ export function MealSpreadsheet({
                           {isEditing ? (
                             <div className="flex flex-col items-center gap-1">
                               <input
-                                type="number"
-                                min="0"
-                                step="0.5"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 value={count}
                                 onChange={(e) => updateDraftMeal(date, r, e.target.value)}
                                 className="w-14 mx-auto p-1 text-center bg-white border border-[#d6d6d6] rounded-[6px] font-sf-bold text-xs focus:border-red-500 focus:ring-1 focus:ring-red-400 outline-none"
@@ -209,9 +211,9 @@ export function MealSpreadsheet({
                               <div className="flex items-center gap-0.5 text-[9px] text-[#626262]">
                                 <span>{tr('G:', 'অ:')}</span>
                                 <input
-                                  type="number"
-                                  min="0"
-                                  step="0.5"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
                                   value={guestCount}
                                   onChange={(e) => updateDraftGuestMeal(date, r, e.target.value)}
                                   className="w-10 p-0.5 text-center bg-amber-50 border border-amber-200 rounded text-[10px] font-bold outline-none"

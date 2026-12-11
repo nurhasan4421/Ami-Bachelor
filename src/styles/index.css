@@ -23,6 +23,16 @@
     -webkit-user-select: text;
     user-select: text;
   }
+  /* Hide browser up/down stepper arrows on all numeric inputs */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
   /* iOS auto-zooms whenever font-size on input/select is < 16px. Enforcing 16px minimum on touch prevents zoom while keeping layout intact */
   @media (max-width: 768px) {
     input, select, textarea {

@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
-import type { PendingTransaction, HostelNoticeItem } from '../lib/hostelFeatures';
+import { formatPendingTxValue, type PendingTransaction, type HostelNoticeItem } from '../lib/hostelFeatures';
 
 export type DashboardView =
   | 'dashboard'
@@ -937,7 +937,7 @@ export function DashboardHeader({
                                       <span className="text-[9px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-white border border-blue-200 text-blue-700">
                                         {tx.category}
                                       </span>
-                                      <span className="font-sf-black text-xs text-red-600">৳{n(tx.amount)}</span>
+                                      <span className="font-sf-black text-xs text-red-600">{formatPendingTxValue(tx, tr, n)}</span>
                                     </div>
                                     <p className="text-[11px] font-sf-medium text-[#2c2c2c] mt-0.5 break-words">
                                       {tx.description}
@@ -1056,7 +1056,7 @@ export function DashboardHeader({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-sf-bold text-xs text-[#141414]">
-                                  {tx.category} • ৳{n(tx.amount)}
+                                  {tx.category} • {formatPendingTxValue(tx, tr, n)}
                                 </span>
                                 <span className="text-[10px] text-[#626262]">{n(tx.date)}</span>
                               </div>

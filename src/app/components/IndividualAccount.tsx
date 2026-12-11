@@ -215,10 +215,10 @@ export function IndividualAccount({
               </label>
               <div className="flex gap-2">
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="numeric"
                   value={adjustAmount}
-                  onChange={(e) => setAdjustAmount(e.target.value)}
+                  onChange={(e) => setAdjustAmount(e.target.value.replace(/(?!^-)[^0-9]/g, ''))}
                   placeholder={tr('Amount (+/- e.g. 100 or -50)', 'টাকা (+/- যেমন: 100 বা -50)')}
                   className="flex-1 px-3 py-2 bg-white/10 border border-white/20 rounded-[10px] font-sf-medium text-xs text-white outline-none focus:border-red-500 placeholder-white/40"
                 />

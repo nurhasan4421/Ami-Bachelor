@@ -563,7 +563,18 @@ const mockSupabase = {
       if (!tx) return { data: null, error: { message: 'Pending entry not found' } };
       if (params.p_action === 'approve') {
         tx.status = 'approved';
-        if (tx.category === 'Meal' || tx.category === 'Deposit') {
+        if (tx.category === 'Daily Meal') {
+          db.daily_meals = db.daily_meals || [];
+          let day = db.daily_meals.find((d: any) => d.month_id === tx.month_id && d.date === tx.date);
+          if (!day) {
+            day = { id: `m-${Date.now()}`, date: tx.date, meals: {}, guest_meals: {}, month_id: tx.month_id };
+            db.daily_meals.push(day);
+          }
+          day.meals = day.meals || {};
+          day.guest_meals = day.guest_meals || {};
+          if (tx.meal_count > 0) day.meals[tx.submitted_by_name] = (Number(day.meals[tx.submitted_by_name]) || 0) + Number(tx.meal_count);
+          if (tx.guest_meal_count > 0) day.guest_meals[tx.submitted_by_name] = (Number(day.guest_meals[tx.submitted_by_name]) || 0) + Number(tx.guest_meal_count);
+        } else if (tx.category === 'Meal' || tx.category === 'Deposit') {
           db.food_deposits = db.food_deposits || [];
           db.food_deposits.push({
             id: `d-${Date.now()}`,
@@ -589,7 +600,10 @@ const mockSupabase = {
         db.notifications.push({
           id: `n-${Date.now()}`,
           month_id: tx.month_id,
-          message: `${tx.submitted_by_name} added ৳${tx.amount} (${tx.category}: ${tx.description}) — approved by ${params.p_reviewer_name || 'Manager'}`,
+          message:
+            tx.category === 'Daily Meal'
+              ? `${tx.submitted_by_name} (Daily Meal): ${tx.meal_count || 0} Meal${tx.guest_meal_count ? ` +${tx.guest_meal_count} Guest` : ''}`
+              : `${tx.submitted_by_name} added ৳${tx.amount} (${tx.category}: ${tx.description}) — approved by ${params.p_reviewer_name || 'Manager'}`,
           category: 'Transaction',
           silent: true,
           created_at: new Date().toISOString(),
@@ -612,6 +626,8 @@ const mockSupabase = {
         tx.description = params.p_description;
         tx.date = params.p_date;
         tx.split_among = params.p_split_among || null;
+        tx.meal_count = params.p_meal_count || 0;
+        tx.guest_meal_count = params.p_guest_meal_count || 0;
         tx.status = 'pending';
         saveLocalDB(db);
       }

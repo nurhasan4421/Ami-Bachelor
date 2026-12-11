@@ -244,11 +244,12 @@ export function ExpenseForm({
                   ৳
                 </span>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder={tr('0.00', '০.০০')}
-                  step="0.01"
+                  onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+                  placeholder={tr('0', '০')}
                   className="w-full pl-8 pr-3 py-2.5 bg-white border border-[#d6d6d6] rounded-[12px] font-sf-bold text-sm text-[#141414] outline-none focus:border-red-500 transition-all placeholder-[#8e8e8e]"
                   required
                 />

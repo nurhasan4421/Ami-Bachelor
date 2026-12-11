@@ -147,9 +147,11 @@ export function FixedCostsManager({
                 <span className="font-sf-bold text-xs text-[#626262] mr-1">৳</span>
                 {isEditing ? (
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={c.amount || ''}
-                    onChange={(e) => handleUpdate(i, 'amount', e.target.value)}
+                    onChange={(e) => handleUpdate(i, 'amount', e.target.value.replace(/\D/g, ''))}
                     className="w-24 text-right font-sf-bold text-sm outline-none transition-all bg-transparent text-black"
                   />
                 ) : (
