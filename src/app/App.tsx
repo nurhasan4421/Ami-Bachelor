@@ -34,7 +34,7 @@ interface HostelData {
   transaction_id?: string;
 }
 interface MonthSheet { id: string; name: string; owner_id?: string; security_code?: string; hostel_id?: number; show_actions_to_members?: boolean; hostels?: { id: number; name: string; security_code: string; telegram_link_code?: string; bot_enabled?: boolean; status?: string; }; }
-interface Roommate { id: string; name: string; username?: string; user_id: string | null; month_id: string; role?: string; email?: string; phone?: string; address?: string; joined_date?: string; }
+interface Roommate { id: string; name: string; username?: string; user_id: string | null; month_id: string; role?: string; plan?: 'both' | 'meal' | 'flat'; email?: string; phone?: string; address?: string; joined_date?: string; }
 interface Expense { id: string; description: string; amount: number; category: string; paidBy: string; date: string; }
 interface DailyMeal { id?: string; date: string; meals: { [person: string]: number }; }
 interface FoodDeposit { id: string; person: string; amount: number; date: string; }
@@ -726,6 +726,7 @@ export default function App() {
               month_id: newMonth[0].id,
               user_id: r.user_id,
               role: r.role || 'member',
+              plan: r.plan || 'both',
               email: r.email || null,
               phone: r.phone || null,
               address: r.address || null,
@@ -755,6 +756,7 @@ export default function App() {
           month_id: newMonth[0].id,
           user_id: r.user_id,
           role: r.role || 'member',
+          plan: r.plan || 'both',
           email: r.email || null,
           phone: r.phone || null,
           address: r.address || null,
@@ -782,16 +784,24 @@ export default function App() {
 
     if (claimRoommateId) {
       const target = roommatesData.find((r) => r.id === claimRoommateId);
-      const { error: claimErr } = await supabase
+      if (!target || target.user_id !== null) {
+        showToast('This flatmate profile is already linked to an account. Rename or reject this request.', 'error');
+        return false;
+      }
+      const { data: claimedRow, error: claimErr } = await supabase
         .from('roommates')
         .update({
           user_id: userId || null,
           email: email || null,
           username: username || null,
         })
-        .eq('id', claimRoommateId);
-      if (claimErr) {
-        showToast(claimErr.message || 'Failed to link flatmate profile', 'error');
+        .eq('id', claimRoommateId)
+        .eq('month_id', activeMonthId)
+        .is('user_id', null)
+        .select('id')
+        .maybeSingle();
+      if (claimErr || !claimedRow) {
+        showToast(claimErr?.message || 'Failed to link flatmate profile', 'error');
         return false;
       }
       if (target && target.name.trim().toLowerCase() !== cleanName.toLowerCase()) {
@@ -1196,12 +1206,15 @@ export default function App() {
     const costPerMeal = totalMeals > 0 ? totalMealCost / totalMeals : 0;
     const count = roommates.length || 1;
 
-    // Helper to get roommate plan ('both' | 'meal' | 'flat')
+    // Helper to get roommate plan ('both' | 'meal' | 'flat') from DB first, then localStorage fallback
     const getRoommatePlan = (personName: string): 'both' | 'meal' | 'flat' => {
       try {
+        const rm = roommatesData.find(r => r.name.toLowerCase() === personName.toLowerCase());
+        if (rm?.plan === 'meal' || rm?.plan === 'flat' || rm?.plan === 'both') {
+          return rm.plan;
+        }
         const mapKey = `ami_member_plans_${activeMonthId || 'default'}`;
         const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
-        const rm = roommatesData.find(r => r.name.toLowerCase() === personName.toLowerCase());
         const plan = savedMap[personName.toLowerCase()] || (rm ? savedMap[rm.id] : undefined) || 'both';
         return plan;
       } catch {

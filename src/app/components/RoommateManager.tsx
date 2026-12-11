@@ -9,6 +9,7 @@ interface Roommate {
   user_id: string | null;
   month_id: string;
   role?: string;
+  plan?: 'both' | 'meal' | 'flat';
   email?: string;
   phone?: string;
   address?: string;
@@ -100,13 +101,21 @@ export function RoommateManager({
   };
 
   const handleTransferOwnership = async (r: Roommate) => {
+    if (!r.user_id) {
+      window.alert('Cannot transfer ownership to a manually added flatmate. They must join with a signed-in account first.');
+      return;
+    }
     if (!window.confirm(`Transfer Workspace Ownership to ${r.name}? You will be demoted to Member.`))
       return;
-    const currentMonth = roommates.find((rm) => rm.id === r.id)?.month_id;
-    if (hostelId && currentMonth) {
-      await supabase.from('hostels').update({ owner_id: r.user_id }).eq('id', hostelId);
-      await supabase.from('months').update({ owner_id: r.user_id }).eq('id', currentMonth);
-      await supabase.from('roommates').update({ role: 'member' }).eq('user_id', currentUserId);
+    if (hostelId) {
+      const { error: txErr } = await supabase.rpc('transfer_hostel_ownership', {
+        p_hostel_id: hostelId,
+        p_new_owner_roommate_id: r.id,
+      });
+      if (txErr) {
+        window.alert(txErr.message || 'Failed to transfer ownership.');
+        return;
+      }
       setOpenMenuId(null);
       if (onUpdated) onUpdated();
     }
@@ -153,8 +162,16 @@ export function RoommateManager({
         console.warn('Failed saving plan to localStorage:', e);
       }
 
-      // 2. Save phone and address to Supabase
-      await supabase.from('roommates').update({ phone: editPhone, address: editAddress }).eq('id', r.id);
+      // 2. Save phone, address, and plan to Supabase
+      const { error: updErr } = await supabase
+        .from('roommates')
+        .update({ phone: editPhone, address: editAddress, plan: editPlan })
+        .eq('id', r.id);
+      if (updErr) {
+        setProfileError(updErr.message || 'Could not update profile.');
+        setSavingId(null);
+        return;
+      }
 
       setExpandedId(null);
       if (didRename && onRenamed) onRenamed(r.name, effectiveName);
@@ -177,14 +194,14 @@ export function RoommateManager({
     setEditPhone(r.phone || '');
     setEditAddress(r.address || '');
 
-    // Read plan from localStorage or roommate data
+    // Read plan from DB first, then localStorage fallback
     try {
       const mapKey = `ami_member_plans_${r.month_id || 'default'}`;
       const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
-      const savedPlan = savedMap[r.name.toLowerCase()] || savedMap[r.id] || (r as any).plan || 'both';
+      const savedPlan = r.plan || savedMap[r.name.toLowerCase()] || savedMap[r.id] || 'both';
       setEditPlan(savedPlan);
     } catch {
-      setEditPlan((r as any).plan || 'both');
+      setEditPlan(r.plan || 'both');
     }
   };
 
@@ -340,9 +357,9 @@ export function RoommateManager({
 
       {/* Flatmates Directory */}
       <div>
-        {roommates.map((r, i) => (
+        {roommates.map((r) => (
           <div
-            key={i}
+            key={r.id}
             className="border-b border-[#d6d6d6] last:border-b-0 transition-all"
           >
             <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-black/5 transition-colors">
@@ -365,7 +382,7 @@ export function RoommateManager({
                       try {
                         const mapKey = `ami_member_plans_${r.month_id || 'default'}`;
                         const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
-                        const p = (savedMap[r.name.toLowerCase()] || savedMap[r.id] || (r as any).plan || 'both').toLowerCase();
+                        const p = (r.plan || savedMap[r.name.toLowerCase()] || savedMap[r.id] || 'both').toLowerCase();
                         if (p === 'meal') return <span className="text-[8px] bg-emerald-50 text-emerald-700 border border-emerald-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">meal</span>;
                         if (p === 'flat') return <span className="text-[8px] bg-blue-50 text-blue-700 border border-blue-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">flat</span>;
                         return <span className="text-[8px] bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded-full lowercase tracking-wide font-sf-bold">both</span>;
@@ -422,12 +439,14 @@ export function RoommateManager({
                             Demote to Member
                           </button>
                         )}
-                        <button
-                          onClick={() => handleTransferOwnership(r)}
-                          className="text-left px-3 py-1.5 font-sf-medium text-xs text-orange-600 hover:bg-orange-50 rounded-[6px]"
-                        >
-                          Transfer Ownership
-                        </button>
+                        {r.user_id && (
+                          <button
+                            onClick={() => handleTransferOwnership(r)}
+                            className="text-left px-3 py-1.5 font-sf-medium text-xs text-orange-600 hover:bg-orange-50 rounded-[6px]"
+                          >
+                            Transfer Ownership
+                          </button>
+                        )}
                         <button
                           onClick={() => onRemoveRoommate(r.name)}
                           className="text-left px-3 py-1.5 font-sf-medium text-xs text-red-600 hover:bg-red-50 rounded-[6px]"

@@ -43,6 +43,7 @@ export function HostelOnboarding({
   const [managerName, setManagerName] = useState('');
   const [username, setUsername] = useState('');
   const [savedUsername, setSavedUsername] = useState<string | null>(null);
+  const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [transactionId, setTransactionId] = useState('');
   const [paymentPhone, setPaymentPhone] = useState('');
@@ -72,7 +73,10 @@ export function HostelOnboarding({
         if (data?.username) {
           setSavedUsername(data.username);
           setUsername(data.username);
+          setIsEditingUsername(false);
           setUsernameStatus('available');
+        } else {
+          setIsEditingUsername(true);
         }
       });
   }, [session?.user?.id]);
@@ -215,15 +219,18 @@ export function HostelOnboarding({
       if (mError) throw mError;
       
       const today = new Date().toISOString().split('T')[0];
-      await supabase.from('roommates').insert([{ 
+      const { error: rError } = await supabase.from('roommates').insert([{ 
         name: cleanManagerName, 
         username: claimedUsername,
         month_id: month.id, 
         user_id: session.user.id, 
         email: session.user.email, 
         joined_date: today,
-        role: 'manager'
+        role: 'manager',
+        plan: 'both'
       }]);
+      if (rError) throw rError;
+      setIsEditingUsername(false);
       
       setCreatedData({ id: month.id, code: generatedCode, isPending: true });
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
@@ -286,29 +293,6 @@ export function HostelOnboarding({
         throw new Error(`The name "${nameStatus.existing_name}" is currently pending approval for another user. Choose a suggestion below or use another name.`);
       }
 
-      // Check previous months (ordered by newest first so manager renames are respected)
-      const { data: allMonths } = await supabase
-        .from('months')
-        .select('id, created_at')
-        .eq('hostel_id', hostel.id)
-        .order('created_at', { ascending: false });
-      if (allMonths && allMonths.length > 0) {
-        const monthIds = allMonths.map((m: any) => m.id);
-        const { data: pastHistory } = await supabase
-          .from('roommates')
-          .select('name, month_id')
-          .in('month_id', monthIds)
-          .eq('user_id', session.user.id);
-        if (pastHistory && pastHistory.length > 0) {
-          const latestMonthWithUser = allMonths.find((m: any) => pastHistory.some((p: any) => p.month_id === m.id));
-          const latestRecord = pastHistory.find((p: any) => p.month_id === latestMonthWithUser?.id) || pastHistory[0];
-          const requiredName = latestRecord.name;
-          if (cleanName.toLowerCase() !== requiredName.toLowerCase()) {
-            throw new Error(`Welcome back! You must rejoin using your previously registered name: "${requiredName}".`);
-          }
-        }
-      }
-
       // If an unlinked manual flatmate profile matches this name, ask user to confirm claiming it
       let resolvedClaimId: string | null = confirmedClaimId || null;
       if (nameStatus?.status === 'unclaimed' && nameStatus.claim_roommate_id) {
@@ -327,6 +311,7 @@ export function HostelOnboarding({
       });
       if (userErr) throw new Error(userErr.message || 'Could not claim username.');
       setSavedUsername(claimedUsername);
+      setIsEditingUsername(false);
 
       const { error: insertErr } = await supabase.from('join_requests').insert([{
         hostel_id: hostel.id,
@@ -354,52 +339,87 @@ export function HostelOnboarding({
   const cleanUsernameVal = username.trim().replace(/^@+/, '').toLowerCase();
   const isUsernameValid = /^[a-z0-9._]{3,24}$/.test(cleanUsernameVal) && usernameStatus !== 'taken' && usernameStatus !== 'checking';
 
-  const renderUsernameField = () => (
-    <div className="space-y-1">
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-          <AtSign className="text-slate-400" size={15} />
+  const renderUsernameField = () => {
+    if (savedUsername && !isEditingUsername) {
+      return (
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-white border border-emerald-200 rounded-xl text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <AtSign size={15} className="text-emerald-600 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-mono font-bold text-slate-800 truncate">@{savedUsername}</p>
+              <p className="text-[9px] font-bold text-emerald-700">Saved Ami Bachelor username</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsEditingUsername(true)}
+            className="text-[10px] font-bold text-blue-600 hover:text-blue-800 px-2 py-1 rounded-lg hover:bg-blue-50 cursor-pointer shrink-0"
+          >
+            Change
+          </button>
         </div>
-        <input
-          type="text"
-          placeholder="Unique Username (e.g. nur.hasan)"
-          value={username}
-          onChange={(e) => handleUsernameInput(e.target.value)}
-          maxLength={24}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className={`w-full pl-9 pr-8 py-2.5 bg-white hover:bg-slate-50 border rounded-xl focus:bg-white focus:ring-2 transition-all font-mono font-bold text-slate-800 outline-none lowercase text-xs ${
-            usernameStatus === 'taken' || usernameStatus === 'invalid'
-              ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-              : usernameStatus === 'available'
-              ? 'border-emerald-300 focus:border-emerald-400 focus:ring-emerald-100'
-              : 'border-slate-200 focus:border-blue-400 focus:ring-blue-100'
-          }`}
-        />
-        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-          {usernameStatus === 'checking' && <Loader2 size={14} className="animate-spin text-slate-400" />}
-          {usernameStatus === 'available' && <CheckCircle2 size={14} className="text-emerald-600" />}
-          {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <XCircle size={14} className="text-red-500" />}
+      );
+    }
+
+    return (
+      <div className="space-y-1">
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <AtSign className="text-slate-400" size={15} />
+          </div>
+          <input
+            type="text"
+            placeholder="Unique Username (e.g. nur.hasan)"
+            value={username}
+            onChange={(e) => handleUsernameInput(e.target.value)}
+            maxLength={24}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className={`w-full pl-9 pr-8 py-2.5 bg-white hover:bg-slate-50 border rounded-xl focus:bg-white focus:ring-2 transition-all font-mono font-bold text-slate-800 outline-none lowercase text-xs ${
+              usernameStatus === 'taken' || usernameStatus === 'invalid'
+                ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
+                : usernameStatus === 'available'
+                ? 'border-emerald-300 focus:border-emerald-400 focus:ring-emerald-100'
+                : 'border-slate-200 focus:border-blue-400 focus:ring-blue-100'
+            }`}
+          />
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            {usernameStatus === 'checking' && <Loader2 size={14} className="animate-spin text-slate-400" />}
+            {usernameStatus === 'available' && <CheckCircle2 size={14} className="text-emerald-600" />}
+            {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <XCircle size={14} className="text-red-500" />}
+          </div>
         </div>
+        {usernameStatus === 'available' && (
+          <p className="text-[10px] font-bold text-emerald-700 pl-1">
+            {savedUsername === cleanUsernameVal ? `Your Ami Bachelor username (@${cleanUsernameVal})` : `@${cleanUsernameVal} is available`}
+          </p>
+        )}
+        {usernameStatus === 'taken' && (
+          <p className="text-[10px] font-bold text-red-600 pl-1">
+            @{cleanUsernameVal} is already taken. Try adding numbers or dots.
+          </p>
+        )}
+        {usernameStatus === 'invalid' && (
+          <p className="text-[10px] font-bold text-amber-700 pl-1">
+            3–24 chars: lowercase letters, numbers, (.) or (_)
+          </p>
+        )}
+        {savedUsername && (
+          <button
+            type="button"
+            onClick={() => {
+              setUsername(savedUsername);
+              setIsEditingUsername(false);
+            }}
+            className="text-[10px] font-bold text-slate-500 hover:text-slate-700 pl-1 cursor-pointer"
+          >
+            Cancel change (keep @{savedUsername})
+          </button>
+        )}
       </div>
-      {usernameStatus === 'available' && (
-        <p className="text-[10px] font-bold text-emerald-700 pl-1">
-          {savedUsername === cleanUsernameVal ? `Your Ami Bachelor username (@${cleanUsernameVal})` : `@${cleanUsernameVal} is available`}
-        </p>
-      )}
-      {usernameStatus === 'taken' && (
-        <p className="text-[10px] font-bold text-red-600 pl-1">
-          @{cleanUsernameVal} is already taken. Try adding numbers or dots.
-        </p>
-      )}
-      {usernameStatus === 'invalid' && (
-        <p className="text-[10px] font-bold text-amber-700 pl-1">
-          3–24 chars: lowercase letters, numbers, (.) or (_)
-        </p>
-      )}
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="flex flex-col min-h-dvh h-dvh max-h-dvh overflow-y-auto overscroll-none bg-[#f3f3f1] text-[#141414] font-sans">

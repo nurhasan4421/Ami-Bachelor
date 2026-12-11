@@ -431,6 +431,28 @@ const mockSupabase = {
       return { data: cleanNew, error: null };
     }
 
+    if (fnName === 'transfer_hostel_ownership') {
+      const target = (db.roommates || []).find((r: any) => r.id === params.p_new_owner_roommate_id);
+      if (!target || !target.user_id) {
+        return { data: null, error: { message: 'Cannot transfer ownership to an unlinked flatmate.' } };
+      }
+      const hostel = (db.hostels || []).find((h: any) => h.id === params.p_hostel_id);
+      const oldOwner = hostel?.owner_id;
+      if (hostel) hostel.owner_id = target.user_id;
+      (db.months || []).forEach((m: any) => {
+        if (m.hostel_id === params.p_hostel_id) m.owner_id = target.user_id;
+      });
+      const hostelMonthIds = (db.months || []).filter((m: any) => m.hostel_id === params.p_hostel_id).map((m: any) => m.id);
+      (db.roommates || []).forEach((r: any) => {
+        if (hostelMonthIds.includes(r.month_id)) {
+          if (r.user_id === oldOwner) r.role = 'member';
+          if (r.user_id === target.user_id) r.role = 'manager';
+        }
+      });
+      saveLocalDB(db);
+      return { data: null, error: null };
+    }
+
     return { data: null, error: null };
   },
   auth: {
