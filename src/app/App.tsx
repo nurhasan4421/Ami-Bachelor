@@ -34,7 +34,7 @@ interface HostelData {
   transaction_id?: string;
 }
 interface MonthSheet { id: string; name: string; owner_id?: string; security_code?: string; hostel_id?: number; show_actions_to_members?: boolean; hostels?: { id: number; name: string; security_code: string; telegram_link_code?: string; bot_enabled?: boolean; status?: string; }; }
-interface Roommate { id: string; name: string; user_id: string | null; month_id: string; role?: string; email?: string; phone?: string; address?: string; joined_date?: string; }
+interface Roommate { id: string; name: string; username?: string; user_id: string | null; month_id: string; role?: string; email?: string; phone?: string; address?: string; joined_date?: string; }
 interface Expense { id: string; description: string; amount: number; category: string; paidBy: string; date: string; }
 interface DailyMeal { id?: string; date: string; meals: { [person: string]: number }; }
 interface FoodDeposit { id: string; person: string; amount: number; date: string; }
@@ -703,15 +703,39 @@ export default function App() {
     }});
   };
 
+  const copyMemberPlansToMonth = (fromMonthId: string, toMonthId: string) => {
+    try {
+      const oldPlans = localStorage.getItem(`ami_member_plans_${fromMonthId}`);
+      if (oldPlans) {
+        localStorage.setItem(`ami_member_plans_${toMonthId}`, oldPlans);
+      }
+    } catch {}
+  };
+
   const handleCloneMonth = (m: MonthSheet) => {
     setDialog({ isOpen: true, type: 'prompt', title: 'Clone Month', defaultValue: `${m.name} (Copy)`, onConfirm: async (newName: string | undefined) => {
       if (!newName) return;
       const { data: newMonth } = await supabase.from('months').insert([{ name: newName, owner_id: session?.user.id, hostel_id: m.hostel_id, security_code: m.security_code }]).select('*, hostels(id, name, security_code)');
       if (newMonth) { 
         const { data: oldRooms } = await supabase.from('roommates').select('*').eq('month_id', m.id);
-        if (oldRooms) await supabase.from('roommates').insert(oldRooms.map(r => ({ name: r.name, month_id: newMonth[0].id, user_id: r.user_id })));
+        if (oldRooms) {
+          await supabase.from('roommates').insert(
+            oldRooms.map(r => ({
+              name: r.name,
+              username: r.username || null,
+              month_id: newMonth[0].id,
+              user_id: r.user_id,
+              role: r.role || 'member',
+              email: r.email || null,
+              phone: r.phone || null,
+              address: r.address || null,
+              joined_date: r.joined_date || null,
+            }))
+          );
+        }
         const { data: oldFixed } = await supabase.from('fixed_costs').select('*').eq('month_id', m.id);
         if (oldFixed) await supabase.from('fixed_costs').insert(oldFixed.map(f => ({ category: f.category, amount: f.amount, month_id: newMonth[0].id })));
+        copyMemberPlansToMonth(m.id, newMonth[0].id);
         setMonths([...months, newMonth[0]]); setActiveMonthId(newMonth[0].id); logAction(`Cloned month: ${newName}`); 
         showToast("Month cloned successfully");
       }
@@ -725,12 +749,104 @@ export default function App() {
       const { data: oldRooms } = await supabase.from('roommates').select('*').eq('month_id', activeMonthId);
       const { data: newMonth } = await supabase.from('months').insert([{ name, owner_id: session?.user.id, hostel_id: currentHostel?.hostel_id, security_code: currentHostel?.hostels?.security_code }]).select('*, hostels(id, name, security_code)');
       if (newMonth && oldRooms) { 
-        const roomsToInsert = oldRooms.map(r => ({ name: r.name, month_id: newMonth[0].id, user_id: r.user_id }));
+        const roomsToInsert = oldRooms.map(r => ({
+          name: r.name,
+          username: r.username || null,
+          month_id: newMonth[0].id,
+          user_id: r.user_id,
+          role: r.role || 'member',
+          email: r.email || null,
+          phone: r.phone || null,
+          address: r.address || null,
+          joined_date: r.joined_date || null,
+        }));
         await supabase.from('roommates').insert(roomsToInsert);
+        if (activeMonthId) copyMemberPlansToMonth(activeMonthId, newMonth[0].id);
         setMonths([...months, newMonth[0]]); setActiveMonthId(newMonth[0].id); logAction(`Added new month: ${name}`); 
         showToast("New month created!");
       }
     }});
+  };
+
+  const handleAddRoommate = async (
+    n: string,
+    userId?: string,
+    requestId?: string,
+    email?: string,
+    username?: string,
+    claimRoommateId?: string | null
+  ): Promise<boolean> => {
+    if (!activeMonthId) return false;
+    const cleanName = n.trim().replace(/\s+/g, ' ');
+    if (!cleanName) return false;
+
+    if (claimRoommateId) {
+      const target = roommatesData.find((r) => r.id === claimRoommateId);
+      const { error: claimErr } = await supabase
+        .from('roommates')
+        .update({
+          user_id: userId || null,
+          email: email || null,
+          username: username || null,
+        })
+        .eq('id', claimRoommateId);
+      if (claimErr) {
+        showToast(claimErr.message || 'Failed to link flatmate profile', 'error');
+        return false;
+      }
+      if (target && target.name.trim().toLowerCase() !== cleanName.toLowerCase()) {
+        await supabase.rpc('rename_roommate_in_month', {
+          p_month_id: activeMonthId,
+          p_roommate_id: claimRoommateId,
+          p_new_name: cleanName,
+        });
+      }
+      if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
+      logAction(`Linked account to flatmate: ${cleanName}${username ? ` (@${username})` : ''}`);
+      fetchSheetData();
+      showToast(`Profile linked for ${cleanName}`);
+      return true;
+    }
+
+    if (roommates.map((r) => r.trim().toLowerCase()).includes(cleanName.toLowerCase())) {
+      showToast(`"${cleanName}" already exists in this month! Edit the name before approving.`, 'error');
+      return false;
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const { error: insErr } = await supabase.from('roommates').insert([
+      {
+        name: cleanName,
+        username: username || null,
+        month_id: activeMonthId,
+        user_id: userId || null,
+        email: email || null,
+        joined_date: today,
+      },
+    ]);
+    if (insErr) {
+      showToast(insErr.message || 'Could not add flatmate', 'error');
+      return false;
+    }
+    if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
+    logAction(`Added flatmate: ${cleanName}${username ? ` (@${username})` : ''}`);
+    fetchSheetData();
+    showToast('Flatmate added');
+    return true;
+  };
+
+  const handleRemoveRoommate = async (n: string) => {
+    if (!activeMonthId) return;
+    await supabase.from('roommates').delete().eq('name', n).eq('month_id', activeMonthId);
+    logAction(`Removed flatmate: ${n}`);
+    fetchSheetData();
+    showToast('Flatmate removed');
+  };
+
+  const handleRenamedRoommate = (oldName: string, newName: string) => {
+    logAction(`Renamed flatmate: ${oldName} → ${newName}`);
+    fetchSheetData();
+    showToast(`Renamed ${oldName} to ${newName}`);
   };
 
   const handleDeleteTimelineMonth = (mId: string) => {
@@ -1451,20 +1567,9 @@ export default function App() {
                   fetchSheetData();
                   showToast("Flatmate details updated");
                 }}
-                onAddRoommate={async (n, userId, requestId, email) => { 
-                  const cleanName = n.trim();
-                  if (roommates.map(r => r.toLowerCase()).includes(cleanName.toLowerCase())) { showToast("Name exists!", "error"); return; }
-                  const today = new Date().toISOString().split('T')[0];
-                  await supabase.from('roommates').insert([{ name: cleanName, month_id: activeMonthId, user_id: userId || null, email: email || null, joined_date: today }]); 
-                  if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
-                  logAction(`Added flatmate: ${cleanName}`); fetchSheetData();
-                  showToast("Flatmate added");
-                }} 
-                onRemoveRoommate={async (n) => { 
-                  await supabase.from('roommates').delete().eq('name', n).eq('month_id', activeMonthId); 
-                  logAction(`Removed flatmate: ${n}`); fetchSheetData();
-                  showToast("Flatmate removed");
-                }} 
+                onRenamed={handleRenamedRoommate}
+                onAddRoommate={handleAddRoommate}
+                onRemoveRoommate={handleRemoveRoommate}
               />
             </div>
           </div>
@@ -2364,33 +2469,9 @@ export default function App() {
                       fetchSheetData();
                       showToast("Flatmate details updated");
                     }}
-                    onAddRoommate={async (n, userId, requestId, email) => {
-                      const cleanName = n.trim();
-                      if (roommates.map((r) => r.toLowerCase()).includes(cleanName.toLowerCase())) {
-                        showToast('Name exists!', 'error');
-                        return;
-                      }
-                      const today = new Date().toISOString().split('T')[0];
-                      await supabase.from('roommates').insert([
-                        {
-                          name: cleanName,
-                          month_id: activeMonthId,
-                          user_id: userId || null,
-                          email: email || null,
-                          joined_date: today,
-                        },
-                      ]);
-                      if (requestId) await supabase.from('join_requests').delete().eq('id', requestId);
-                      logAction(`Added flatmate: ${cleanName}`);
-                      fetchSheetData();
-                      showToast('Flatmate added');
-                    }}
-                    onRemoveRoommate={async (n) => {
-                      await supabase.from('roommates').delete().eq('name', n).eq('month_id', activeMonthId);
-                      logAction(`Removed flatmate: ${n}`);
-                      fetchSheetData();
-                      showToast('Flatmate removed');
-                    }}
+                    onRenamed={handleRenamedRoommate}
+                    onAddRoommate={handleAddRoommate}
+                    onRemoveRoommate={handleRemoveRoommate}
                   />
                 </div>
               </div>

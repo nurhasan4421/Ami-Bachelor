@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../supabaseClient';
-import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut } from 'lucide-react';
+import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut, AtSign, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 
 interface HostelData { 
   id: number | string; 
@@ -41,11 +41,16 @@ export function HostelOnboarding({
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
+  const [username, setUsername] = useState('');
+  const [savedUsername, setSavedUsername] = useState<string | null>(null);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [transactionId, setTransactionId] = useState('');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [memberName, setMemberName] = useState('');
   const [securityCode, setSecurityCode] = useState('');
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
+  const [claimCandidate, setClaimCandidate] = useState<{ id: string; name: string } | null>(null);
   const [createdData, setCreatedData] = useState<{ id: string; code: string; isPending?: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -54,6 +59,64 @@ export function HostelOnboarding({
 
   const canCreate = managedHostels.length < MAX_HOSTELS;
   const canJoin = joinedHostels.length < MAX_HOSTELS;
+
+  // Load saved global @username if user already set one before
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    supabase
+      .from('user_profiles')
+      .select('username')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+      .then(({ data }: { data: { username?: string } | null }) => {
+        if (data?.username) {
+          setSavedUsername(data.username);
+          setUsername(data.username);
+          setUsernameStatus('available');
+        }
+      });
+  }, [session?.user?.id]);
+
+  // Live debounced global username availability check
+  useEffect(() => {
+    const clean = username.trim().replace(/^@+/, '').toLowerCase();
+    if (!clean) {
+      setUsernameStatus('idle');
+      return;
+    }
+    if (!/^[a-z0-9._]{3,24}$/.test(clean)) {
+      setUsernameStatus('invalid');
+      return;
+    }
+    if (savedUsername && clean === savedUsername.toLowerCase()) {
+      setUsernameStatus('available');
+      return;
+    }
+
+    setUsernameStatus('checking');
+    const timer = setTimeout(async () => {
+      try {
+        const { data: isAvail, error: checkErr } = await supabase.rpc('check_username_available', {
+          p_username: clean,
+        });
+        if (checkErr) {
+          setUsernameStatus('idle');
+        } else {
+          setUsernameStatus(isAvail ? 'available' : 'taken');
+        }
+      } catch {
+        setUsernameStatus('idle');
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [username, savedUsername]);
+
+  const handleUsernameInput = (raw: string) => {
+    const sanitized = raw.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '').slice(0, 24);
+    setUsername(sanitized);
+    setError('');
+  };
 
   const handleDeleteWorkspace = async (h: HostelData, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -78,7 +141,19 @@ export function HostelOnboarding({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canCreate) { setError(`You have reached the maximum limit of ${MAX_HOSTELS} managed hostels.`); return; }
-    if (!hostelName.trim() || !managerName.trim()) { setError("Please fill in both the hostel name and your name."); return; }
+    const cleanHostelName = hostelName.trim().replace(/\s+/g, ' ');
+    const cleanManagerName = managerName.trim().replace(/\s+/g, ' ');
+    const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
+
+    if (!cleanHostelName || !cleanManagerName) { setError("Please fill in both the hostel name and your name."); return; }
+    if (!/^[a-z0-9._]{3,24}$/.test(cleanUsername)) {
+      setError("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).");
+      return;
+    }
+    if (usernameStatus === 'taken') {
+      setError(`Username "@${cleanUsername}" is already taken. Please choose another.`);
+      return;
+    }
 
     let cleanPhone: string | null = null;
     let cleanTrx: string | null = null;
@@ -109,10 +184,18 @@ export function HostelOnboarding({
     }
 
     setLoading(true);
+    setError('');
     const generatedCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     try {
+      // Claim global unique @username first
+      const { data: claimedUsername, error: userErr } = await supabase.rpc('claim_or_set_username', {
+        p_username: cleanUsername,
+      });
+      if (userErr) throw new Error(userErr.message || 'Could not claim username.');
+      setSavedUsername(claimedUsername);
+
       const { data: hostel, error: hError } = await supabase.from('hostels').insert([{ 
-        name: hostelName.trim(), 
+        name: cleanHostelName, 
         security_code: generatedCode, 
         owner_id: session.user.id,
         status: 'pending',
@@ -133,7 +216,8 @@ export function HostelOnboarding({
       
       const today = new Date().toISOString().split('T')[0];
       await supabase.from('roommates').insert([{ 
-        name: managerName.trim(), 
+        name: cleanManagerName, 
+        username: claimedUsername,
         month_id: month.id, 
         user_id: session.user.id, 
         email: session.user.email, 
@@ -145,13 +229,24 @@ export function HostelOnboarding({
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
   };
 
-  const handleJoin = async (e: React.FormEvent) => {
+  const handleJoin = async (e: React.FormEvent, confirmedClaimId?: string) => {
     e.preventDefault();
     if (!canJoin) { setError(`You have reached the maximum limit of ${MAX_HOSTELS} joined hostels.`); return; }
     const cleanCode = securityCode.trim().toUpperCase();
-    const cleanName = memberName.trim();
+    const cleanName = memberName.trim().replace(/\s+/g, ' ');
+    const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
+
     if (!cleanCode || !cleanName) { setError("Please fill in both your name and the code."); return; }
-    setLoading(true); setError(''); setJoinSuccessMsg('');
+    if (!/^[a-z0-9._]{3,24}$/.test(cleanUsername)) {
+      setError("Username must be 3–24 characters using lowercase letters, numbers, dots (.), or underscores (_).");
+      return;
+    }
+    if (usernameStatus === 'taken') {
+      setError(`Username "@${cleanUsername}" is already taken. Please choose another.`);
+      return;
+    }
+
+    setLoading(true); setError(''); setJoinSuccessMsg(''); setNameSuggestions([]);
     try {
       const { data: lookupData, error: lookupErr } = await supabase.rpc('lookup_hostel_by_security_code', { p_code: cleanCode });
       const hostel = lookupData && lookupData.length > 0 ? lookupData[0] : null;
@@ -160,41 +255,151 @@ export function HostelOnboarding({
       const month = { id: hostel.latest_month_id };
       if (!month.id) throw new Error("Hostel found, but no active months are available.");
 
-      const { data: allMonths } = await supabase.from('months').select('id').eq('hostel_id', hostel.id);
-      if (allMonths && allMonths.length > 0) {
-          const monthIds = allMonths.map(m => m.id);
-          const { data: pastHistory } = await supabase.from('roommates').select('name').in('month_id', monthIds).eq('user_id', session.user.id).limit(1);
-          if (pastHistory && pastHistory.length > 0) {
-              const requiredName = pastHistory[0].name;
-              if (cleanName.toLowerCase() !== requiredName.toLowerCase()) {
-                   throw new Error(`Welcome back! You must rejoin using your previously registered name: "${requiredName}".`);
-              }
-          }
+      // Check RLS-safe status for membership, pending requests, unclaimed profiles, and duplicate names
+      const { data: nameStatus, error: statusErr } = await supabase.rpc('check_join_name_status', {
+        p_hostel_id: hostel.id,
+        p_month_id: month.id,
+        p_name: cleanName,
+      });
+      if (statusErr) throw statusErr;
+
+      if (nameStatus?.status === 'already_member') {
+        const claimedName = nameStatus.existing_name;
+        if (cleanName.toLowerCase() !== claimedName.toLowerCase()) {
+          throw new Error(`You are already a member of this hostel as "${claimedName}". Please enter "${claimedName}".`);
+        }
+        onJoined(month.id);
+        return;
       }
 
-      const { data: myRecords } = await supabase.from('roommates').select('*').eq('month_id', month.id).eq('user_id', session.user.id);
-      if (myRecords && myRecords.length > 0) {
-        const claimedName = myRecords[0].name;
-        if (cleanName.toLowerCase() !== claimedName.toLowerCase()) throw new Error(`You already joined this hostel previously! You must use your registered name: "${claimedName}".`);
-        else { onJoined(month.id); return; }
-      } 
-      const { data: pendingReq } = await supabase.from('join_requests').select('*').eq('hostel_id', hostel.id).eq('user_id', session.user.id).maybeSingle();
-      if (pendingReq) throw new Error(`You already have a pending request sent as "${pendingReq.name}". Please ask the manager to approve you.`);
-      const { data: nameInRoommates } = await supabase.from('roommates').select('*').eq('month_id', month.id).ilike('name', cleanName).maybeSingle();
-      if (nameInRoommates && nameInRoommates.user_id !== session.user.id) throw new Error(`The name "${cleanName}" is already taken by another member. Please choose a different name.`);
-      const { data: nameInReqs } = await supabase.from('join_requests').select('*').eq('hostel_id', hostel.id).ilike('name', cleanName).maybeSingle();
-      if (nameInReqs && nameInReqs.user_id !== session.user.id) throw new Error(`The name "${cleanName}" is currently pending approval by another user.`);
-      
-      const { error: insertErr } = await supabase.from('join_requests').insert([{ hostel_id: hostel.id, user_id: session.user.id, name: cleanName, email: session.user.email }]);
+      if (nameStatus?.status === 'pending_self') {
+        throw new Error(`You already have a pending request sent as "${nameStatus.existing_name}". Please ask the manager to approve you.`);
+      }
+
+      if (nameStatus?.status === 'taken') {
+        setNameSuggestions(Array.isArray(nameStatus.suggestions) ? nameStatus.suggestions : []);
+        throw new Error(`The name "${nameStatus.existing_name}" is already taken by another member. Choose a suggestion below or add a nickname.`);
+      }
+
+      if (nameStatus?.status === 'pending_other') {
+        setNameSuggestions(Array.isArray(nameStatus.suggestions) ? nameStatus.suggestions : []);
+        throw new Error(`The name "${nameStatus.existing_name}" is currently pending approval for another user. Choose a suggestion below or use another name.`);
+      }
+
+      // Check previous months (ordered by newest first so manager renames are respected)
+      const { data: allMonths } = await supabase
+        .from('months')
+        .select('id, created_at')
+        .eq('hostel_id', hostel.id)
+        .order('created_at', { ascending: false });
+      if (allMonths && allMonths.length > 0) {
+        const monthIds = allMonths.map((m: any) => m.id);
+        const { data: pastHistory } = await supabase
+          .from('roommates')
+          .select('name, month_id')
+          .in('month_id', monthIds)
+          .eq('user_id', session.user.id);
+        if (pastHistory && pastHistory.length > 0) {
+          const latestMonthWithUser = allMonths.find((m: any) => pastHistory.some((p: any) => p.month_id === m.id));
+          const latestRecord = pastHistory.find((p: any) => p.month_id === latestMonthWithUser?.id) || pastHistory[0];
+          const requiredName = latestRecord.name;
+          if (cleanName.toLowerCase() !== requiredName.toLowerCase()) {
+            throw new Error(`Welcome back! You must rejoin using your previously registered name: "${requiredName}".`);
+          }
+        }
+      }
+
+      // If an unlinked manual flatmate profile matches this name, ask user to confirm claiming it
+      let resolvedClaimId: string | null = confirmedClaimId || null;
+      if (nameStatus?.status === 'unclaimed' && nameStatus.claim_roommate_id) {
+        if (resolvedClaimId !== nameStatus.claim_roommate_id) {
+          setClaimCandidate({ id: nameStatus.claim_roommate_id, name: nameStatus.existing_name });
+          setLoading(false);
+          return;
+        }
+      } else {
+        setClaimCandidate(null);
+      }
+
+      // Claim global unique @username
+      const { data: claimedUsername, error: userErr } = await supabase.rpc('claim_or_set_username', {
+        p_username: cleanUsername,
+      });
+      if (userErr) throw new Error(userErr.message || 'Could not claim username.');
+      setSavedUsername(claimedUsername);
+
+      const { error: insertErr } = await supabase.from('join_requests').insert([{
+        hostel_id: hostel.id,
+        user_id: session.user.id,
+        name: cleanName,
+        username: claimedUsername,
+        email: session.user.email,
+        claim_roommate_id: resolvedClaimId,
+      }]);
       if (insertErr) throw insertErr;
-      setJoinSuccessMsg(`Success! Request sent to "${hostel.name}". The manager must approve you in their Flatmates tab before you can enter.`);
-      setMemberName(''); setSecurityCode('');
+
+      setJoinSuccessMsg(
+        resolvedClaimId
+          ? `Claim request sent to "${hostel.name}" for "${cleanName}" (@${claimedUsername}). Once the manager approves, your existing records will link automatically.`
+          : `Request sent to "${hostel.name}" as ${cleanName} (@${claimedUsername}). The manager must approve you in their Flatmates tab before you can enter.`
+      );
+      setMemberName(''); setSecurityCode(''); setClaimCandidate(null); setNameSuggestions([]);
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
   };
 
   const copyToClipboard = () => {
     if (createdData) { navigator.clipboard.writeText(createdData.code); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
+
+  const cleanUsernameVal = username.trim().replace(/^@+/, '').toLowerCase();
+  const isUsernameValid = /^[a-z0-9._]{3,24}$/.test(cleanUsernameVal) && usernameStatus !== 'taken' && usernameStatus !== 'checking';
+
+  const renderUsernameField = () => (
+    <div className="space-y-1">
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+          <AtSign className="text-slate-400" size={15} />
+        </div>
+        <input
+          type="text"
+          placeholder="Unique Username (e.g. nur.hasan)"
+          value={username}
+          onChange={(e) => handleUsernameInput(e.target.value)}
+          maxLength={24}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`w-full pl-9 pr-8 py-2.5 bg-white hover:bg-slate-50 border rounded-xl focus:bg-white focus:ring-2 transition-all font-mono font-bold text-slate-800 outline-none lowercase text-xs ${
+            usernameStatus === 'taken' || usernameStatus === 'invalid'
+              ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
+              : usernameStatus === 'available'
+              ? 'border-emerald-300 focus:border-emerald-400 focus:ring-emerald-100'
+              : 'border-slate-200 focus:border-blue-400 focus:ring-blue-100'
+          }`}
+        />
+        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+          {usernameStatus === 'checking' && <Loader2 size={14} className="animate-spin text-slate-400" />}
+          {usernameStatus === 'available' && <CheckCircle2 size={14} className="text-emerald-600" />}
+          {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <XCircle size={14} className="text-red-500" />}
+        </div>
+      </div>
+      {usernameStatus === 'available' && (
+        <p className="text-[10px] font-bold text-emerald-700 pl-1">
+          {savedUsername === cleanUsernameVal ? `Your Ami Bachelor username (@${cleanUsernameVal})` : `@${cleanUsernameVal} is available`}
+        </p>
+      )}
+      {usernameStatus === 'taken' && (
+        <p className="text-[10px] font-bold text-red-600 pl-1">
+          @{cleanUsernameVal} is already taken. Try adding numbers or dots.
+        </p>
+      )}
+      {usernameStatus === 'invalid' && (
+        <p className="text-[10px] font-bold text-amber-700 pl-1">
+          3–24 chars: lowercase letters, numbers, (.) or (_)
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex flex-col min-h-dvh h-dvh max-h-dvh overflow-y-auto overscroll-none bg-[#f3f3f1] text-[#141414] font-sans">
@@ -222,7 +427,7 @@ export function HostelOnboarding({
         ) : (
           <>
             <button 
-              onClick={() => { setMode('select'); setError(''); setJoinSuccessMsg(''); }} 
+              onClick={() => { setMode('select'); setError(''); setJoinSuccessMsg(''); setNameSuggestions([]); setClaimCandidate(null); }} 
               className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer py-1 px-1 -ml-1"
             >
               <ArrowLeft size={16} /> <span>Back</span>
@@ -360,6 +565,9 @@ export function HostelOnboarding({
                         />
                       </div>
 
+                      {/* Field 3: Global Unique Username */}
+                      {renderUsernameField()}
+
                       {SHOW_PAYMENT_FIELDS && (
                         <>
                           {/* Divider */}
@@ -410,7 +618,7 @@ export function HostelOnboarding({
 
                       <button 
                         type="submit" 
-                        disabled={!hostelName.trim() || !managerName.trim() || (SHOW_PAYMENT_FIELDS && (!paymentPhone.trim() || !transactionId.trim() || !paymentMethod)) || loading} 
+                        disabled={!hostelName.trim() || !managerName.trim() || !isUsernameValid || (SHOW_PAYMENT_FIELDS && (!paymentPhone.trim() || !transactionId.trim() || !paymentMethod)) || loading} 
                         className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/20 active:scale-98"
                       >
                         {loading ? <Loader2 className="animate-spin" size={16} /> : 'Create Hostel'}
@@ -424,6 +632,7 @@ export function HostelOnboarding({
                     <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-3">Awaiting Super Admin Approval</p>
                     <div className="bg-white border border-slate-200 rounded-xl p-3.5 mb-4 text-xs text-slate-600 space-y-1.5 text-left">
                       <p><strong>Hostel:</strong> {hostelName}</p>
+                      <p><strong>Username:</strong> <span className="font-mono font-bold text-slate-800">@{cleanUsernameVal}</span></p>
                       {SHOW_PAYMENT_FIELDS && paymentMethod && <p><strong>Method:</strong> <span className="font-bold text-slate-800">{paymentMethod}</span></p>}
                       {SHOW_PAYMENT_FIELDS && paymentPhone && <p><strong>Number:</strong> {paymentPhone}</p>}
                       {SHOW_PAYMENT_FIELDS && transactionId && <p><strong>Transaction ID:</strong> <span className="font-mono text-blue-600 font-bold">{transactionId}</span></p>}
@@ -451,17 +660,90 @@ export function HostelOnboarding({
                     <button onClick={() => { setMode('select'); setJoinSuccessMsg(''); }} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs transition-all">Return Home</button>
                   </div>
                 ) : (
-                  <form onSubmit={handleJoin} className="space-y-3">
+                  <form onSubmit={(e) => handleJoin(e)} className="space-y-3">
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><UserCircle className="text-slate-400" size={16} /></div>
-                      <input type="text" placeholder="Your Full Name" value={memberName} onChange={(e) => setMemberName(e.target.value)} className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-bold text-slate-800 outline-none capitalize text-xs" autoFocus />
+                      <input
+                        type="text"
+                        placeholder="Your Display Name"
+                        value={memberName}
+                        onChange={(e) => {
+                          setMemberName(e.target.value);
+                          setError('');
+                          setNameSuggestions([]);
+                          setClaimCandidate(null);
+                        }}
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-bold text-slate-800 outline-none capitalize text-xs"
+                        autoFocus
+                      />
                     </div>
+
+                    {renderUsernameField()}
+
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"><KeyRound className="text-slate-400" size={16} /></div>
-                      <input type="text" placeholder="6-DIGIT CODE" value={securityCode} onChange={(e) => setSecurityCode(e.target.value.toUpperCase())} maxLength={6} className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-black text-center text-lg tracking-[0.3em] text-slate-800 outline-none uppercase placeholder:tracking-normal placeholder:font-medium placeholder:text-left text-xs" />
+                      <input type="text" placeholder="6-DIGIT CODE" value={securityCode} onChange={(e) => { setSecurityCode(e.target.value.toUpperCase()); setError(''); setClaimCandidate(null); setNameSuggestions([]); }} maxLength={6} className="w-full pl-10 pr-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-100 focus:border-slate-400 transition-all font-black text-center text-lg tracking-[0.3em] text-slate-800 outline-none uppercase placeholder:tracking-normal placeholder:font-medium placeholder:text-left text-xs" />
                     </div>
+
+                    {nameSuggestions.length > 0 && (
+                      <div className="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+                        <p className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                          <Sparkles size={12} className="text-blue-500" /> Available names you can use:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {nameSuggestions.map((sug) => (
+                            <button
+                              key={sug}
+                              type="button"
+                              onClick={() => {
+                                setMemberName(sug);
+                                setNameSuggestions([]);
+                                setError('');
+                              }}
+                              className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold cursor-pointer transition-colors"
+                            >
+                              {sug}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {claimCandidate && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-2 text-left">
+                        <p className="text-[11px] font-bold text-blue-900 leading-snug">
+                          An unlinked flatmate profile <strong>"{claimCandidate.name}"</strong> was added by the manager. Is this you?
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={loading || !isUsernameValid}
+                            onClick={(e) => handleJoin(e as any, claimCandidate.id)}
+                            className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[11px] cursor-pointer transition-all disabled:opacity-50"
+                          >
+                            Confirm & Claim Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setClaimCandidate(null)}
+                            className="px-3 py-2 bg-white border border-blue-200 text-slate-600 rounded-lg font-bold text-[11px] cursor-pointer hover:bg-slate-50"
+                          >
+                            Change Name
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {error && <p className="text-red-500 text-xs font-bold text-center bg-red-50 p-2.5 rounded-xl flex items-center justify-center gap-1"><AlertCircle size={14} /> {error}</p>}
-                    <div className="pt-1"><button type="submit" disabled={securityCode.length < 4 || !memberName.trim() || loading} className="w-full py-3 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-slate-900/10 active:scale-95">{loading ? <Loader2 className="animate-spin" size={16} /> : 'Request Access'}</button></div>
+                    <div className="pt-1">
+                      <button
+                        type="submit"
+                        disabled={securityCode.length < 4 || !memberName.trim() || !isUsernameValid || loading}
+                        className="w-full py-3 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-slate-900/10 active:scale-95"
+                      >
+                        {loading ? <Loader2 className="animate-spin" size={16} /> : 'Request Access'}
+                      </button>
+                    </div>
                   </form>
                 )}
               </motion.div>

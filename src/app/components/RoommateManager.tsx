@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, Trash2, CheckCircle2, XCircle, ShieldAlert, MoreVertical, ChevronDown, Save, ShieldCheck } from 'lucide-react';
+import { UserPlus, Trash2, CheckCircle2, XCircle, ShieldAlert, MoreVertical, ChevronDown, Save, ShieldCheck, Pencil, Check, X, AlertCircle } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 
 interface Roommate {
   id: string;
   name: string;
+  username?: string;
   user_id: string | null;
   month_id: string;
   role?: string;
@@ -18,7 +19,9 @@ interface JoinRequest {
   id: string;
   user_id: string;
   name: string;
+  username?: string;
   email: string;
+  claim_roommate_id?: string | null;
   created_at: string;
 }
 
@@ -27,8 +30,16 @@ interface Props {
   isManager: boolean;
   hostelId?: number;
   currentUserId?: string;
-  onAddRoommate: (name: string, userId?: string, reqId?: string, email?: string) => void;
+  onAddRoommate: (
+    name: string,
+    userId?: string,
+    reqId?: string,
+    email?: string,
+    username?: string,
+    claimRoommateId?: string | null
+  ) => Promise<boolean | void> | boolean | void;
   onRemoveRoommate: (name: string) => void;
+  onRenamed?: (oldName: string, newName: string) => void;
   onUpdated?: () => void;
 }
 
@@ -39,16 +50,22 @@ export function RoommateManager({
   currentUserId,
   onAddRoommate,
   onRemoveRoommate,
+  onRenamed,
   onUpdated,
 }: Props) {
   const [newName, setNewName] = useState('');
   const [requests, setRequests] = useState<JoinRequest[]>([]);
+  const [editingReqId, setEditingReqId] = useState<string | null>(null);
+  const [editingReqName, setEditingReqName] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editPlan, setEditPlan] = useState<'both' | 'meal' | 'flat'>('both');
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState('');
 
   useEffect(() => {
     if (isManager && hostelId) {
@@ -96,32 +113,67 @@ export function RoommateManager({
   };
 
   const handleSaveProfile = async (r: Roommate) => {
-    // 1. Save plan to localStorage map
-    try {
-      const mapKey = `ami_member_plans_${r.month_id || 'default'}`;
-      const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
-      savedMap[r.name.toLowerCase()] = editPlan;
-      savedMap[r.id] = editPlan;
-      localStorage.setItem(mapKey, JSON.stringify(savedMap));
-    } catch (e) {
-      console.warn('Failed saving plan to localStorage:', e);
+    setProfileError('');
+    const cleanNewName = editName.trim().replace(/\s+/g, ' ');
+    if (isManager && !cleanNewName) {
+      setProfileError('Display name cannot be empty.');
+      return;
     }
 
-    // 2. Also try saving to Supabase (using address or dedicated field if available)
+    setSavingId(r.id);
     try {
-      await supabase.from('roommates').update({ phone: editPhone, address: editAddress }).eq('id', r.id);
-    } catch {}
+      let effectiveName = r.name;
+      const didRename = isManager && cleanNewName !== r.name;
 
-    setExpandedId(null);
-    if (onUpdated) onUpdated();
+      if (didRename) {
+        const { data: renamedName, error: renameErr } = await supabase.rpc('rename_roommate_in_month', {
+          p_month_id: r.month_id,
+          p_roommate_id: r.id,
+          p_new_name: cleanNewName,
+        });
+        if (renameErr) {
+          setProfileError(renameErr.message || 'Failed to rename flatmate.');
+          setSavingId(null);
+          return;
+        }
+        effectiveName = renamedName || cleanNewName;
+      }
+
+      // 1. Save plan to localStorage map (migrating key if renamed)
+      try {
+        const mapKey = `ami_member_plans_${r.month_id || 'default'}`;
+        const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
+        if (didRename && r.name.toLowerCase() !== effectiveName.toLowerCase()) {
+          delete savedMap[r.name.toLowerCase()];
+        }
+        savedMap[effectiveName.toLowerCase()] = editPlan;
+        savedMap[r.id] = editPlan;
+        localStorage.setItem(mapKey, JSON.stringify(savedMap));
+      } catch (e) {
+        console.warn('Failed saving plan to localStorage:', e);
+      }
+
+      // 2. Save phone and address to Supabase
+      await supabase.from('roommates').update({ phone: editPhone, address: editAddress }).eq('id', r.id);
+
+      setExpandedId(null);
+      if (didRename && onRenamed) onRenamed(r.name, effectiveName);
+      if (onUpdated) onUpdated();
+    } catch (err: any) {
+      setProfileError(err?.message || 'Could not save profile.');
+    } finally {
+      setSavingId(null);
+    }
   };
 
   const openProfile = (r: Roommate) => {
+    setProfileError('');
     if (expandedId === r.id) {
       setExpandedId(null);
       return;
     }
     setExpandedId(r.id);
+    setEditName(r.name);
     setEditPhone(r.phone || '');
     setEditAddress(r.address || '');
 
@@ -148,37 +200,118 @@ export function RoommateManager({
                 Pending Join Requests
               </p>
               <div className="space-y-2">
-                {requests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="flex items-center justify-between bg-white p-3 rounded-[12px] border border-[#d6d6d6]"
-                  >
-                    <div>
-                      <p className="font-sf-bold text-xs text-[#141414]">{req.name}</p>
-                      <p className="font-sf-regular text-[9px] text-[#8e8e8e]">Waiting for approval</p>
+                {requests.map((req) => {
+                  const isEditingThis = editingReqId === req.id;
+                  return (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between gap-2 bg-white p-3 rounded-[12px] border border-[#d6d6d6]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        {isEditingThis ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={editingReqName}
+                              onChange={(e) => setEditingReqName(e.target.value)}
+                              className="w-full max-w-[170px] px-2 py-1 bg-slate-50 border border-slate-300 rounded-[8px] font-sf-bold text-xs text-[#141414] outline-none focus:border-red-500 capitalize"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const clean = editingReqName.trim().replace(/\s+/g, ' ');
+                                if (clean) {
+                                  setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, name: clean } : r)));
+                                }
+                                setEditingReqId(null);
+                              }}
+                              className="p-1 bg-emerald-100 text-emerald-700 rounded-[6px] cursor-pointer"
+                              title="Apply name"
+                            >
+                              <Check size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingReqId(null)}
+                              className="p-1 bg-slate-100 text-slate-600 rounded-[6px] cursor-pointer"
+                              title="Cancel"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="font-sf-bold text-xs text-[#141414] capitalize">{req.name}</p>
+                              {req.username && (
+                                <span className="font-mono text-[10px] font-bold text-[#626262] bg-[#f3f3f1] px-1.5 py-0.5 rounded-md">
+                                  @{req.username}
+                                </span>
+                              )}
+                              {req.claim_roommate_id && (
+                                <span className="text-[8px] font-sf-bold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                                  Claim Profile
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-sf-regular text-[9px] text-[#8e8e8e]">Waiting for approval</p>
+                          </>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {!isEditingThis && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReqId(req.id);
+                              setEditingReqName(req.name);
+                            }}
+                            className="p-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-[8px] cursor-pointer"
+                            title="Rename before approving"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const finalName = isEditingThis
+                              ? editingReqName.trim().replace(/\s+/g, ' ') || req.name
+                              : req.name;
+                            const ok = await onAddRoommate(
+                              finalName,
+                              req.user_id,
+                              req.id,
+                              req.email,
+                              req.username,
+                              req.claim_roommate_id
+                            );
+                            if (ok !== false) {
+                              setRequests((prev) => prev.filter((r) => r.id !== req.id));
+                              setEditingReqId(null);
+                            }
+                          }}
+                          className="p-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-[8px] cursor-pointer"
+                          title="Approve"
+                        >
+                          <CheckCircle2 size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setRequests((prev) => prev.filter((r) => r.id !== req.id));
+                            await supabase.from('join_requests').delete().eq('id', req.id);
+                          }}
+                          className="p-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-[8px] cursor-pointer"
+                          title="Reject"
+                        >
+                          <XCircle size={16} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          setRequests((prev) => prev.filter((r) => r.id !== req.id));
-                          onAddRoommate(req.name, req.user_id, req.id, req.email);
-                        }}
-                        className="p-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-[8px]"
-                      >
-                        <CheckCircle2 size={16} />
-                      </button>
-                      <button
-                        onClick={async () => {
-                          setRequests((prev) => prev.filter((r) => r.id !== req.id));
-                          await supabase.from('join_requests').delete().eq('id', req.id);
-                        }}
-                        className="p-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-[8px]"
-                      >
-                        <XCircle size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -241,8 +374,10 @@ export function RoommateManager({
                       }
                     })()}
                   </p>
-                  <p className="font-sf-regular text-[9px] text-[#626262] mt-0.5">
-                    {r.phone || 'No phone number'}
+                  <p className="font-sf-regular text-[9px] text-[#626262] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    {r.username && <span className="font-mono font-bold text-[#444]">@{r.username}</span>}
+                    {r.username && <span>•</span>}
+                    <span>{r.phone || 'No phone number'}</span>
                   </p>
                 </div>
               </div>
@@ -308,6 +443,29 @@ export function RoommateManager({
 
             {expandedId === r.id && (
               <div className="px-4 sm:px-5 py-3.5 bg-black/5 border-t border-[#d6d6d6] space-y-2.5">
+                {isManager && (
+                  <div className="bg-white p-2.5 rounded-[10px] border border-[#d6d6d6]">
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-sf-bold text-[8px] text-[#8e8e8e] uppercase tracking-wider">
+                        Display Name (All meals & bills auto-sync)
+                      </label>
+                      {r.username && (
+                        <span className="font-mono text-[9px] font-bold text-[#626262]">@{r.username}</span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => {
+                        setEditName(e.target.value);
+                        setProfileError('');
+                      }}
+                      placeholder="Flatmate name..."
+                      className="w-full p-2 bg-[#f8f8f6] border border-[#d6d6d6] rounded-[8px] font-sf-bold text-xs text-[#141414] outline-none focus:border-red-500 capitalize"
+                    />
+                  </div>
+                )}
+
                 {/* 1-Line Minimal Calculation Type: placed before email row */}
                 {isManager ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-[10px] border border-[#d6d6d6]">
@@ -407,12 +565,19 @@ export function RoommateManager({
                   </div>
                 </div>
 
+                {profileError && (
+                  <p className="text-red-600 text-xs font-sf-bold bg-red-50 border border-red-200 p-2 rounded-[8px] flex items-center gap-1.5">
+                    <AlertCircle size={14} className="shrink-0" /> {profileError}
+                  </p>
+                )}
+
                 {isManager && (
                   <button
                     onClick={() => handleSaveProfile(r)}
-                    className="w-full bg-red-600 text-white p-2.5 rounded-[8px] font-sf-semibold text-xs hover:bg-red-700 transition-colors shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                    disabled={savingId === r.id}
+                    className="w-full bg-red-600 text-white p-2.5 rounded-[8px] font-sf-semibold text-xs hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Save size={14} /> Save Profile
+                    <Save size={14} /> {savingId === r.id ? 'Saving...' : 'Save Profile'}
                   </button>
                 )}
               </div>

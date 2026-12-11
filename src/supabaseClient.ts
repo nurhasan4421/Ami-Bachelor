@@ -326,6 +326,113 @@ const mockSupabase = {
   from(tableName: string) {
     return new MockQueryBuilder(tableName);
   },
+  async rpc(fnName: string, params: Record<string, any> = {}) {
+    const db = getLocalDB();
+    const uid = MOCK_USER.id;
+
+    if (fnName === 'lookup_hostel_by_security_code') {
+      const code = String(params.p_code || '').trim().toUpperCase();
+      const hostel = (db.hostels || []).find(
+        (h: any) => String(h.security_code || '').trim().toUpperCase() === code && h.status === 'active'
+      );
+      if (!hostel) return { data: [], error: null };
+      const months = (db.months || [])
+        .filter((m: any) => m.hostel_id === hostel.id)
+        .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      return {
+        data: [{ ...hostel, latest_month_id: months[0]?.id || null }],
+        error: null
+      };
+    }
+
+    if (fnName === 'check_username_available') {
+      const clean = String(params.p_username || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9._]{3,24}$/.test(clean)) return { data: false, error: null };
+      const profiles = db.user_profiles || [];
+      const taken = profiles.some((p: any) => String(p.username || '').toLowerCase() === clean && p.user_id !== uid);
+      return { data: !taken, error: null };
+    }
+
+    if (fnName === 'claim_or_set_username') {
+      const clean = String(params.p_username || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9._]{3,24}$/.test(clean)) {
+        return { data: null, error: { message: 'Username must be 3-24 characters using a-z, 0-9, ., or _.' } };
+      }
+      db.user_profiles = db.user_profiles || [];
+      const taken = db.user_profiles.some((p: any) => String(p.username || '').toLowerCase() === clean && p.user_id !== uid);
+      if (taken) {
+        return { data: null, error: { message: `Username "@${clean}" is already taken.` } };
+      }
+      const idx = db.user_profiles.findIndex((p: any) => p.user_id === uid);
+      if (idx >= 0) db.user_profiles[idx].username = clean;
+      else db.user_profiles.push({ user_id: uid, username: clean });
+      (db.roommates || []).forEach((r: any) => {
+        if (r.user_id === uid) r.username = clean;
+      });
+      saveLocalDB(db);
+      return { data: clean, error: null };
+    }
+
+    if (fnName === 'check_join_name_status') {
+      const clean = String(params.p_name || '').trim().replace(/\s+/g, ' ');
+      const roommates = (db.roommates || []).filter((r: any) => r.month_id === params.p_month_id);
+      const reqs = (db.join_requests || []).filter((jr: any) => jr.hostel_id === params.p_hostel_id);
+      const selfRoom = roommates.find((r: any) => r.user_id === uid);
+      if (selfRoom) return { data: { status: 'already_member', existing_name: selfRoom.name }, error: null };
+      const selfReq = reqs.find((jr: any) => jr.user_id === uid);
+      if (selfReq) return { data: { status: 'pending_self', existing_name: selfReq.name }, error: null };
+      const matchRoom = roommates.find((r: any) => r.name.trim().toLowerCase() === clean.toLowerCase());
+      if (matchRoom) {
+        if (!matchRoom.user_id) {
+          return { data: { status: 'unclaimed', existing_name: matchRoom.name, claim_roommate_id: matchRoom.id }, error: null };
+        }
+        const suggestions = [2, 3, 4]
+          .map((n) => `${clean} ${n}`)
+          .filter((cand) => !roommates.some((r: any) => r.name.toLowerCase() === cand.toLowerCase()));
+        return { data: { status: 'taken', existing_name: matchRoom.name, suggestions }, error: null };
+      }
+      const matchReq = reqs.find((jr: any) => jr.user_id !== uid && jr.name.trim().toLowerCase() === clean.toLowerCase());
+      if (matchReq) {
+        const suggestions = [2, 3, 4].map((n) => `${clean} ${n}`);
+        return { data: { status: 'pending_other', existing_name: matchReq.name, suggestions }, error: null };
+      }
+      return { data: { status: 'ok' }, error: null };
+    }
+
+    if (fnName === 'rename_roommate_in_month') {
+      const cleanNew = String(params.p_new_name || '').trim().replace(/\s+/g, ' ');
+      const roommates = db.roommates || [];
+      const target = roommates.find((r: any) => r.id === params.p_roommate_id && r.month_id === params.p_month_id);
+      if (!target) return { data: null, error: { message: 'Flatmate not found.' } };
+      const oldName = target.name;
+      if (roommates.some((r: any) => r.month_id === params.p_month_id && r.id !== target.id && r.name.toLowerCase() === cleanNew.toLowerCase())) {
+        return { data: null, error: { message: `Another flatmate named "${cleanNew}" already exists.` } };
+      }
+      target.name = cleanNew;
+      (db.daily_meals || []).forEach((dm: any) => {
+        if (dm.month_id === params.p_month_id && dm.meals) {
+          const nextMeals: Record<string, any> = {};
+          Object.entries(dm.meals).forEach(([k, v]) => {
+            nextMeals[k.toLowerCase() === oldName.toLowerCase() ? cleanNew : k] = v;
+          });
+          dm.meals = nextMeals;
+        }
+      });
+      (db.expenses || []).forEach((e: any) => {
+        if (e.month_id === params.p_month_id && String(e.paidBy).toLowerCase() === oldName.toLowerCase()) e.paidBy = cleanNew;
+      });
+      (db.food_deposits || []).forEach((d: any) => {
+        if (d.month_id === params.p_month_id && String(d.person).toLowerCase() === oldName.toLowerCase()) d.person = cleanNew;
+      });
+      (db.manual_adjustments || []).forEach((a: any) => {
+        if (a.month_id === params.p_month_id && String(a.person).toLowerCase() === oldName.toLowerCase()) a.person = cleanNew;
+      });
+      saveLocalDB(db);
+      return { data: cleanNew, error: null };
+    }
+
+    return { data: null, error: null };
+  },
   auth: {
     async getSession() {
       return { data: { session: MOCK_SESSION }, error: null };
