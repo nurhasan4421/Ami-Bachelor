@@ -40,6 +40,10 @@ const INITIAL_DB: Record<string, any[]> = {
       transaction_id: 'TRX_INIT_DEMO',
       payment_method: 'bKash',
       payment_phone: '01700-000000',
+      allow_member_expense_form: false,
+      meal_cutoff_time: null,
+      meal_weights: { breakfast: 1, lunch: 1, dinner: 1 },
+      bazar_rotation: null,
       created_at: new Date('2026-10-01').toISOString(),
       last_active_at: new Date().toISOString()
     }
@@ -132,6 +136,32 @@ function saveLocalDB(db: Record<string, any[]>) {
   } catch (e) {
     console.warn('Failed to save to localStorage:', e);
   }
+}
+
+interface MockChannelListener {
+  event: string;
+  table?: string;
+  filter?: string;
+  cb: (payload: any) => void;
+}
+
+const mockChannels = new Set<{ name: string; listeners: MockChannelListener[] }>();
+
+function notifyMockSubscribers(tableName: string, eventType: 'INSERT' | 'UPDATE' | 'DELETE', newRow?: any, oldRow?: any) {
+  mockChannels.forEach((ch) => {
+    ch.listeners.forEach((l) => {
+      if (l.table && l.table !== tableName) return;
+      if (l.event !== '*' && l.event !== eventType) return;
+      if (l.filter && l.filter.includes('=eq.')) {
+        const [col, val] = l.filter.split('=eq.');
+        const row = newRow || oldRow;
+        if (row && String(row[col]) !== String(val)) return;
+      }
+      setTimeout(() => {
+        l.cb({ eventType, table: tableName, new: newRow || null, old: oldRow || null });
+      }, 10);
+    });
+  });
 }
 
 class MockQueryBuilder {
@@ -236,6 +266,7 @@ class MockQueryBuilder {
         inserted.push(item);
       }
       saveLocalDB(db);
+      inserted.forEach((it) => notifyMockSubscribers(this.tableName, 'INSERT', it, null));
 
       // Handle relations if needed (e.g. months -> hostels)
       if (this.tableName === 'months') {
@@ -253,13 +284,16 @@ class MockQueryBuilder {
 
     if (this.action === 'update') {
       const updated: any[] = [];
+      const olds: any[] = [];
       table.forEach((item: any, idx: number) => {
         if (this.filters.every(fn => fn(item))) {
+          olds.push(item);
           table[idx] = { ...item, ...this.updatePayload };
           updated.push(table[idx]);
         }
       });
       saveLocalDB(db);
+      updated.forEach((it, i) => notifyMockSubscribers(this.tableName, 'UPDATE', it, olds[i]));
       return {
         data: this.isSingle || this.isMaybeSingle ? updated[0] || null : updated,
         error: null,
@@ -269,8 +303,10 @@ class MockQueryBuilder {
 
     if (this.action === 'delete') {
       const beforeCount = table.length;
+      const deletedRows = table.filter((item: any) => this.filters.every(fn => fn(item)));
       db[this.tableName] = table.filter((item: any) => !this.filters.every(fn => fn(item)));
       saveLocalDB(db);
+      deletedRows.forEach((it: any) => notifyMockSubscribers(this.tableName, 'DELETE', null, it));
       return {
         data: null,
         error: null,
@@ -553,6 +589,7 @@ const mockSupabase = {
         if (params.p_meal_weights) hostel.meal_weights = params.p_meal_weights;
         if (params.p_bazar_rotation) hostel.bazar_rotation = params.p_bazar_rotation;
         saveLocalDB(db);
+        notifyMockSubscribers('hostels', 'UPDATE', hostel, null);
       }
       return { data: { ok: true }, error: null };
     }
@@ -614,7 +651,13 @@ const mockSupabase = {
         tx.status = 'needs_revision';
         tx.manager_comment = params.p_comment || '';
       }
+      tx.updated_at = new Date().toISOString();
       saveLocalDB(db);
+      notifyMockSubscribers('pending_transactions', 'UPDATE', tx, null);
+      if (params.p_action === 'approve') {
+        const lastNoti = (db.notifications || [])[db.notifications.length - 1];
+        if (lastNoti) notifyMockSubscribers('notifications', 'INSERT', lastNoti, null);
+      }
       return { data: { ok: true }, error: null };
     }
 
@@ -629,12 +672,32 @@ const mockSupabase = {
         tx.meal_count = params.p_meal_count || 0;
         tx.guest_meal_count = params.p_guest_meal_count || 0;
         tx.status = 'pending';
+        tx.manager_comment = null;
+        tx.updated_at = new Date().toISOString();
         saveLocalDB(db);
+        notifyMockSubscribers('pending_transactions', 'UPDATE', tx, null);
       }
       return { data: { ok: true }, error: null };
     }
 
     return { data: null, error: null };
+  },
+  channel(name: string) {
+    const chObj = { name, listeners: [] as MockChannelListener[] };
+    const api = {
+      on(_type: string, opts: { event?: string; table?: string; filter?: string }, cb: (payload: any) => void) {
+        chObj.listeners.push({ event: opts.event || '*', table: opts.table, filter: opts.filter, cb });
+        return api;
+      },
+      subscribe() {
+        mockChannels.add(chObj);
+        return chObj;
+      },
+    };
+    return api;
+  },
+  removeChannel(ch: any) {
+    if (ch) mockChannels.delete(ch);
   },
   auth: {
     async getSession() {

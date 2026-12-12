@@ -1817,12 +1817,21 @@ export default function App() {
       : Math.max(0, parseInt(revAmount.replace(/\D/g, '') || '0', 10) || 0);
     if (amt <= 0) return;
     if (!isMealLog && !revDesc.trim()) return;
+    const isAutoMealDesc =
+      !revDesc.trim() ||
+      /^\d+\s*(guest\s*)?meal(\(s\))?(\s*\+\s*\d+\s*guest)?$/i.test(revDesc.trim()) ||
+      /^[\d০-৯]+(টি)?\s*(অতিথি\s*)?মিল/.test(revDesc.trim());
     const finalDesc =
-      revDesc.trim() ||
-      tr(
-        `${revMealCount} meal${revGuestMealCount > 0 ? ` + ${revGuestMealCount} guest` : ''}`,
-        `${n(revMealCount)} মিল${revGuestMealCount > 0 ? ` + ${n(revGuestMealCount)} অতিথি` : ''}`
-      );
+      isMealLog && isAutoMealDesc
+        ? tr(
+            `${revMealCount} meal${revGuestMealCount > 0 ? ` + ${revGuestMealCount} guest` : ''}`,
+            `${n(revMealCount)} মিল${revGuestMealCount > 0 ? ` + ${n(revGuestMealCount)} অতিথি` : ''}`
+          )
+        : revDesc.trim() ||
+          tr(
+            `${revMealCount} meal${revGuestMealCount > 0 ? ` + ${revGuestMealCount} guest` : ''}`,
+            `${n(revMealCount)} মিল${revGuestMealCount > 0 ? ` + ${n(revGuestMealCount)} অতিথি` : ''}`
+          );
     setSavingRevision(true);
     try {
       const { error } = await supabase.rpc('resubmit_pending_transaction', {
@@ -2396,7 +2405,7 @@ export default function App() {
 
       {/* Manager Live Join Request Popup */}
       <AnimatePresence>
-        {isManager &&
+        {effectiveIsManager &&
           !isHostelLocked &&
           activeMonthId &&
           activeView !== 'super-admin' &&
@@ -2676,7 +2685,7 @@ export default function App() {
 
       {/* Manager Pending Member Entry Approval Popup */}
       <AnimatePresence>
-        {isManager &&
+        {effectiveIsManager &&
           !isHostelLocked &&
           activeMonthId &&
           activeView !== 'super-admin' &&
@@ -2861,7 +2870,8 @@ export default function App() {
 
       {/* Member Returned Entry Popup (Manager Comment -> Resubmit) */}
       <AnimatePresence>
-        {!editingRevisionTx &&
+        {!effectiveIsManager &&
+          !editingRevisionTx &&
           !isHostelLocked &&
           activeMonthId &&
           activeView !== 'super-admin' &&
@@ -3199,6 +3209,8 @@ export default function App() {
                     <AtSign className="text-slate-400" size={15} />
                   </div>
                   <input
+                    id="claim-username"
+                    name="claim_username"
                     type="text"
                     placeholder={tr('e.g. nur.hasan', 'যেমন: nur.hasan')}
                     value={claimInput}
@@ -4348,35 +4360,9 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Member Deposit / Expense Form 1-Line Toggle + Meal Cutoff & Weights */}
+                {/* Meal Cutoff & Weights + Member Deposit / Expense Form 1-Line Toggle (right before ManagerBro) */}
                 {effectiveIsManager && (
                   <div className="space-y-3">
-                    <div className="rounded-[18px] bg-[#e5e6e1] px-[18px] py-[13px] border border-[#d6d6d6] flex items-center justify-between gap-3">
-                      <span className="font-sf-bold text-xs text-[#141414] truncate">
-                        {tr('Show Deposit / Expense Form to Members', 'সদস্যদের জমা / খরচ ফর্ম দেখান')}
-                      </span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={Boolean(currentHostel?.allow_member_expense_form)}
-                        onClick={() =>
-                          handleSaveFeatureSettings({
-                            allowMemberExpenseForm: !Boolean(currentHostel?.allow_member_expense_form),
-                          })
-                        }
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                          currentHostel?.allow_member_expense_form ? 'bg-emerald-600' : 'bg-[#bdbdbd]'
-                        }`}
-                        title={tr('Toggle Deposit/Expense form visibility for members', 'সদস্যদের জন্য ফর্ম চালু বা বন্ধ করুন')}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
-                            currentHostel?.allow_member_expense_form ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-
                     <div className="rounded-[24px] bg-[#e5e6e1] p-[18px] border border-[#d6d6d6] space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
@@ -4474,6 +4460,32 @@ export default function App() {
                           {savingMealSettings ? tr('Saving...', 'সংরক্ষণ হচ্ছে...') : tr('Save Meal Rules', 'নিয়ম সংরক্ষণ করুন')}
                         </button>
                       </div>
+                    </div>
+
+                    <div className="rounded-[18px] bg-[#e5e6e1] px-[18px] py-[13px] border border-[#d6d6d6] flex items-center justify-between gap-3">
+                      <span className="font-sf-bold text-xs text-[#141414] truncate">
+                        {tr('Show Deposit / Expense Form to Members', 'সদস্যদের জমা / খরচ ফর্ম দেখান')}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(currentHostel?.allow_member_expense_form)}
+                        onClick={() =>
+                          handleSaveFeatureSettings({
+                            allowMemberExpenseForm: !Boolean(currentHostel?.allow_member_expense_form),
+                          })
+                        }
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                          currentHostel?.allow_member_expense_form ? 'bg-emerald-600' : 'bg-[#bdbdbd]'
+                        }`}
+                        title={tr('Toggle Deposit/Expense form visibility for members', 'সদস্যদের জন্য ফর্ম চালু বা বন্ধ করুন')}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                            currentHostel?.allow_member_expense_form ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
                     </div>
                   </div>
                 )}

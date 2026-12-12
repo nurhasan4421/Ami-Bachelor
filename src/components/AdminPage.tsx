@@ -631,7 +631,7 @@ export default function AdminPage({
             <SectionTitle>{tr('Meals To Cook', 'আজকের খাবারের মেনু')}</SectionTitle>
             <span className="text-[10px] text-[#8e8e8e] font-sf-medium">{tr("Tap meal to edit today's menu", "মেনু পরিবর্তন করতে ট্যাপ করুন")}</span>
           </div>
-          <div className="flex h-[76px] items-center justify-center gap-[24px] rounded-[16px] bg-[#e5e6e1] p-[10px]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-5 rounded-[16px] bg-[#e5e6e1] p-3">
             {[
               { type: 'breakfast' as const, label: tr('BREAKFAST', 'সকাল'), value: mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : tr('Roti + Dal', 'রুটি + ডাল') },
               { type: 'lunch' as const, label: tr('LUNCH', 'দুপুর'), value: mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : tr('Rice + Fish', 'ভাত + মাছ') },
@@ -643,13 +643,13 @@ export default function AdminPage({
                   setEditingMealType(type);
                   setMealMenuInput(value);
                 }}
-                className="flex w-[80px] flex-col items-center gap-[4px] hover:scale-105 transition-transform"
+                className="flex min-w-0 flex-col items-center gap-[4px] hover:scale-105 transition-transform cursor-pointer"
                 key={label}
               >
                 <span className="font-sf-semibold text-[8px] text-[#626262] uppercase tracking-wider">
                   {label}
                 </span>
-                <span className="flex h-[28px] w-full items-center justify-center rounded-[6px] bg-[#f3f3f1] font-sf-bold text-[11px] text-red-600 border border-[#d6d6d6] px-1 truncate">
+                <span className="block h-[28px] w-full truncate rounded-[6px] bg-[#f3f3f1] px-2 text-center font-sf-bold text-[11px] leading-[26px] text-red-600 border border-[#d6d6d6]">
                   {value}
                 </span>
               </button>
