@@ -26,7 +26,9 @@ import {
   RotateCcw,
   Save,
   AlertTriangle,
-  Zap
+  Zap,
+  Star,
+  MessageSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
@@ -96,7 +98,16 @@ export default function SuperAdminPage({
   const { tr, n, lang } = useLanguage();
   const [hostels, setHostels] = useState<SuperAdminHostel[]>([]);
   const [managersDir, setManagersDir] = useState<ManagerDirectoryEntry[]>([]);
-  const [viewTab, setViewTab] = useState<'managers' | 'hostels'>('managers');
+  const [feedbackList, setFeedbackList] = useState<Array<{
+    id: string;
+    user_id: string;
+    user_email: string;
+    user_name?: string | null;
+    rating: number;
+    comment: string;
+    created_at: string;
+  }>>([]);
+  const [viewTab, setViewTab] = useState<'managers' | 'hostels' | 'feedback'>('managers');
   const [expandedManagerId, setExpandedManagerId] = useState<string | null>(null);
   const [managerDraftChecked, setManagerDraftChecked] = useState<Record<string, Array<number | string>>>({});
   const [savingManagerId, setSavingManagerId] = useState<string | null>(null);
@@ -228,6 +239,15 @@ export default function SuperAdminPage({
       });
 
       setHostels(aggregated);
+
+      // 3. Fetch user feedback & ratings
+      const { data: fbRows } = await supabase
+        .from('app_feedback')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (Array.isArray(fbRows)) {
+        setFeedbackList(fbRows as any[]);
+      }
     } catch (err: any) {
       console.error('Error fetching admin hostels:', err);
       if (showToast) showToast(err.message || tr('Failed to load hostels', 'হোস্টেল তথ্য লোড করা যায়নি'), 'error');
@@ -281,6 +301,18 @@ export default function SuperAdminPage({
       return matchesSearch && matchesStatus;
     });
   }, [hostels, searchQuery, statusFilter]);
+
+  // Filtered feedback
+  const filteredFeedback = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return feedbackList;
+    return feedbackList.filter(
+      (fb) =>
+        (fb.user_email || '').toLowerCase().includes(q) ||
+        (fb.user_name || '').toLowerCase().includes(q) ||
+        (fb.comment || '').toLowerCase().includes(q)
+    );
+  }, [feedbackList, searchQuery]);
 
   // Counts
   const stats = useMemo(() => {
@@ -443,6 +475,16 @@ export default function SuperAdminPage({
     } finally {
       setTogglingAutoApprove(false);
     }
+  };
+
+  const handleDeleteFeedback = async (id: string) => {
+    const { error } = await supabase.from('app_feedback').delete().eq('id', id);
+    if (error) {
+      showToast?.(error.message || tr('Failed to delete feedback', 'মতামত মোছা যায়নি'), 'error');
+      return;
+    }
+    setFeedbackList((prev) => prev.filter((f) => f.id !== id));
+    showToast?.(tr('Feedback deleted', 'মতামত মুছে ফেলা হয়েছে'), 'info');
   };
 
   // Actions
@@ -748,6 +790,21 @@ export default function SuperAdminPage({
                   {n(hostels.length)}
                 </span>
               </button>
+              <button
+                type="button"
+                onClick={() => setViewTab('feedback')}
+                className={`px-3.5 py-1.5 rounded-[9px] font-sf-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 ${
+                  viewTab === 'feedback'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <MessageSquare size={14} />
+                <span>{tr('Feedback', 'মতামত')}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${viewTab === 'feedback' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {n(feedbackList.length)}
+                </span>
+              </button>
             </div>
 
             {/* Search Box */}
@@ -758,6 +815,8 @@ export default function SuperAdminPage({
                 placeholder={
                   viewTab === 'managers'
                     ? tr('Search manager Gmail, name, @username, or hostel...', 'ম্যানেজার ইমেইল, নাম, @ইউজারনেম বা হোস্টেল খুঁজুন...')
+                    : viewTab === 'feedback'
+                    ? tr('Search feedback by Gmail, name, or comment...', 'ইমেইল, নাম বা মন্তব্য দিয়ে মতামত খুঁজুন...')
                     : tr('Search by hostel, code, manager, email, or TrxID...', 'হোস্টেল, কোড, ম্যানেজার, ইমেইল বা TrxID দিয়ে খুঁজুন...')
                 }
                 value={searchQuery}
@@ -1051,7 +1110,7 @@ export default function SuperAdminPage({
               })
             )}
           </div>
-        ) : (
+        ) : viewTab === 'hostels' ? (
         /* VIEW 2: ALL HOSTELS LIST */
         <div className="space-y-3">
           {loading ? (
@@ -1447,6 +1506,67 @@ export default function SuperAdminPage({
                 </div>
               );
             })
+          )}
+        </div>
+        ) : (
+        /* VIEW 3: USER FEEDBACK & 5-STAR RATINGS */
+        <div className="space-y-3">
+          {loading ? (
+            <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-400 font-sf-medium text-sm flex flex-col items-center gap-3">
+              <RefreshCw size={24} className="animate-spin text-red-600" />
+              <span>{tr('Loading user feedback...', 'মতামত লোড হচ্ছে...')}</span>
+            </div>
+          ) : filteredFeedback.length === 0 ? (
+            <div className="bg-white rounded-[24px] border border-slate-200 p-12 text-center text-slate-500 font-sf-medium text-sm">
+              {tr('No feedback or comments received yet.', 'এখনো কোনো মতামত পাওয়া যায়নি।')}
+            </div>
+          ) : (
+            filteredFeedback.map((fb) => (
+              <div
+                key={fb.id}
+                className="bg-white rounded-[20px] border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 font-sf-bold text-xs sm:text-sm text-slate-900">
+                        <Mail size={13} className="text-red-600 shrink-0" />
+                        <span>{fb.user_email}</span>
+                      </span>
+                      {fb.user_name && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-sf-semibold text-slate-600 capitalize">
+                          {fb.user_name}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 mt-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={13}
+                          className={star <= fb.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}
+                        />
+                      ))}
+                      <span className="ml-1 font-sf-bold text-[11px] text-slate-700">
+                        {n(fb.rating)}/{n(5)}
+                      </span>
+                      <span className="text-[10px] text-slate-400 ml-2">{formatDate(fb.created_at)}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteFeedback(fb.id)}
+                    className="p-2 rounded-[10px] bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/70 transition-colors cursor-pointer shrink-0"
+                    title={tr('Delete feedback', 'মতামত মুছুন')}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+                <p className="text-xs sm:text-[13px] font-sf-regular text-slate-700 leading-relaxed bg-[#f8f8f6] rounded-[12px] p-3 border border-slate-200/60 whitespace-pre-wrap">
+                  {fb.comment}
+                </p>
+              </div>
+            ))
           )}
         </div>
         )}

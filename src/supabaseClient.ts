@@ -113,6 +113,7 @@ const INITIAL_DB: Record<string, any[]> = {
   join_requests: [],
   pending_transactions: [],
   notifications: [],
+  app_feedback: [],
   platform_settings: [{ id: 'global', auto_approve_hostels: false }]
 };
 

@@ -1,14 +1,56 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ChevronRight, Globe, Send, Shield, Sparkles, Heart, ExternalLink, HelpCircle, FileText } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Globe, Send, Shield, Sparkles, Heart, ExternalLink, HelpCircle, FileText, Star, MessageSquare, X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
+import { supabase } from '../supabaseClient';
 
 interface AboutPageProps {
   onBack?: () => void;
+  userId?: string;
+  userEmail?: string;
+  userName?: string;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export function AboutPage({ onBack }: AboutPageProps) {
-  const { tr, lang } = useLanguage();
+export function AboutPage({ onBack, userId, userEmail, userName, showToast }: AboutPageProps) {
+  const { tr, n, lang } = useLanguage();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackRating, setFeedbackRating] = useState<number>(5);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [sendingFeedback, setSendingFeedback] = useState(false);
+
+  const handleSubmitFeedback = async () => {
+    const cleanComment = feedbackComment.trim();
+    if (!cleanComment) {
+      showToast?.(tr('Please write a comment before sending', 'পাঠানোর আগে অনুগ্রহ করে আপনার মন্তব্য লিখুন'), 'error');
+      return;
+    }
+    if (!userId) {
+      showToast?.(tr('Please sign in to send feedback', 'মতামত পাঠাতে লগইন করুন'), 'error');
+      return;
+    }
+    setSendingFeedback(true);
+    try {
+      const { error } = await supabase.from('app_feedback').insert([
+        {
+          user_id: userId,
+          user_email: userEmail || 'unknown@user',
+          user_name: userName || null,
+          rating: feedbackRating,
+          comment: cleanComment,
+        },
+      ]);
+      if (error) throw error;
+      setFeedbackComment('');
+      setFeedbackRating(5);
+      setShowFeedbackModal(false);
+      showToast?.(tr('Thank you! Your feedback has been sent.', 'ধন্যবাদ! আপনার মতামত সফলভাবে পাঠানো হয়েছে।'), 'success');
+    } catch (err: any) {
+      showToast?.(err?.message || tr('Failed to send feedback', 'মতামত পাঠানো যায়নি'), 'error');
+    } finally {
+      setSendingFeedback(false);
+    }
+  };
 
   const socials = [
     {
@@ -108,6 +150,120 @@ export function AboutPage({ onBack }: AboutPageProps) {
           </div>
         </div>
       </section>
+
+      {/* 1-Line Feedback Trigger Card (Clean UI, strictly no border & no border-radius, before FAQ card) */}
+      <button
+        type="button"
+        onClick={() => setShowFeedbackModal(true)}
+        className="w-full bg-white border-0 rounded-none px-4 py-3.5 shadow-xs flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <MessageSquare size={16} className="text-red-600 shrink-0" />
+          <span className="font-sf-medium text-xs sm:text-[13px] text-[#626262] truncate">
+            {tr('Share how you feel or how we can improve our app...', 'অ্যাপটি কেমন লাগছে বা কীভাবে উন্নতি করা যায় লিখুন...')}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {[1, 2, 3, 4, 5].map((s) => (
+            <Star key={s} size={12} className="fill-amber-400 text-amber-400" />
+          ))}
+        </div>
+      </button>
+
+      {/* Big Feedback & 5-Star Rating Popup Card (Clean UI, no border & no border-radius) */}
+      {showFeedbackModal && (
+        <div
+          className="fixed inset-0 z-[270] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          onClick={() => !sendingFeedback && setShowFeedbackModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] bg-white border-0 rounded-none shadow-2xl p-5 sm:p-6 space-y-4 text-[#141414]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-sf-bold text-base text-[#141414]">
+                  {tr('Share Your Feedback', 'আপনার মতামত জানান')}
+                </h3>
+                <p className="font-sf-regular text-[11px] text-[#626262] mt-0.5">
+                  {tr('Tell us how you feel or how we can improve the app.', 'অ্যাপটি আপনার কেমন লাগছে বা কীভাবে আরও ভালো করা যায় লিখুন।')}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={sendingFeedback}
+                onClick={() => setShowFeedbackModal(false)}
+                className="p-1.5 text-[#626262] hover:text-black cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* 5-Star Rating Selector inside same Comment Card */}
+            <div className="flex items-center justify-between bg-[#f5f5f3] border-0 rounded-none px-4 py-3">
+              <span className="font-sf-bold text-xs text-[#141414]">
+                {tr('Your Rating', 'আপনার রেটিং')}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setFeedbackRating(star)}
+                    className="p-0.5 transition-transform active:scale-90 cursor-pointer"
+                    title={`${star}/5`}
+                  >
+                    <Star
+                      size={22}
+                      className={
+                        star <= feedbackRating
+                          ? 'fill-amber-400 text-amber-400'
+                          : 'text-[#c9c9c7]'
+                      }
+                    />
+                  </button>
+                ))}
+                <span className="ml-1.5 font-sf-bold text-xs text-[#626262]">
+                  {n(feedbackRating)}/{n(5)}
+                </span>
+              </div>
+            </div>
+
+            {/* Clean Big Typing Area — Enter sends */}
+            <textarea
+              id="app-feedback-comment"
+              name="app_feedback_comment"
+              rows={5}
+              autoFocus
+              value={feedbackComment}
+              onChange={(e) => setFeedbackComment(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (!sendingFeedback) handleSubmitFeedback();
+                }
+              }}
+              placeholder={tr('Write your comment here... (Press Enter to send)', 'এখানে আপনার মন্তব্য লিখুন... (পাঠাতে Enter চাপুন)')}
+              className="w-full bg-[#f5f5f3] border-0 rounded-none p-3.5 font-sf-regular text-sm text-[#141414] placeholder:text-[#8e8e8e] outline-none resize-none"
+            />
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-sf-regular text-[10px] text-[#8e8e8e] truncate">
+                {userEmail ? `${tr('Sending as:', 'প্রেরক:')} ${userEmail}` : ''}
+              </span>
+              <button
+                type="button"
+                disabled={sendingFeedback || !feedbackComment.trim()}
+                onClick={handleSubmitFeedback}
+                className="flex items-center gap-1.5 px-5 py-2.5 bg-[#141414] hover:bg-black disabled:opacity-40 text-white border-0 rounded-none font-sf-bold text-xs transition-colors cursor-pointer shrink-0"
+              >
+                {sendingFeedback ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                <span>{tr('Send', 'পাঠান')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Grouped iOS List Menu (like reference image) */}
       <div className="rounded-[20px] bg-white border border-[#d6d6d6] shadow-sm overflow-hidden divide-y divide-[#e5e6e1]">

@@ -4784,7 +4784,13 @@ export default function App() {
 
             {/* View: About */}
             {activeView === 'about' && (
-              <AboutPage onBack={() => handleNavClick('dashboard')} />
+              <AboutPage
+                onBack={() => handleNavClick('dashboard')}
+                userId={session?.user?.id}
+                userEmail={session?.user?.email}
+                userName={registeredName || session?.user?.user_metadata?.full_name}
+                showToast={showToast}
+              />
             )}
           </main>
         </div>
