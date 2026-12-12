@@ -25,7 +25,8 @@ import {
   Trash2,
   RotateCcw,
   Save,
-  AlertTriangle
+  AlertTriangle,
+  Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
@@ -106,6 +107,8 @@ export default function SuperAdminPage({
   const [expandedHostelId, setExpandedHostelId] = useState<string | number | null>(null);
   const [copiedTxId, setCopiedTxId] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | number | null>(null);
+  const [autoApproveHostels, setAutoApproveHostels] = useState<boolean>(false);
+  const [togglingAutoApprove, setTogglingAutoApprove] = useState<boolean>(false);
 
   // Rejection modal state
   const [rejectingHostel, setRejectingHostel] = useState<SuperAdminHostel | null>(null);
@@ -122,6 +125,16 @@ export default function SuperAdminPage({
   const fetchHostelsData = async () => {
     setLoading(true);
     try {
+      // 0. Fetch global Auto-Approve Hostels setting
+      const { data: platformRow } = await supabase
+        .from('platform_settings')
+        .select('auto_approve_hostels')
+        .eq('id', 'global')
+        .maybeSingle();
+      if (platformRow && typeof platformRow.auto_approve_hostels === 'boolean') {
+        setAutoApproveHostels(platformRow.auto_approve_hostels);
+      }
+
       // 1. Fetch manager checklist directory (with real auth emails)
       const { data: mgrData, error: mgrErr } = await supabase.rpc('get_super_admin_managers_directory');
       if (!mgrErr && Array.isArray(mgrData)) {
@@ -396,6 +409,42 @@ export default function SuperAdminPage({
     }
   };
 
+  const handleToggleAutoApprove = async () => {
+    if (togglingAutoApprove) return;
+    const nextVal = !autoApproveHostels;
+    setTogglingAutoApprove(true);
+    try {
+      const { error } = await supabase.rpc('set_auto_approve_hostels', {
+        p_enabled: nextVal,
+      });
+      if (error) throw error;
+      setAutoApproveHostels(nextVal);
+      if (showToast) {
+        showToast(
+          nextVal
+            ? tr(
+                'Auto-Approve ON: New hostels approve & enter immediately.',
+                'অটো-অ্যাপ্রুভ চালু: নতুন হোস্টেল সাথে সাথে অনুমোদিত হয়ে প্রবেশ করবে।'
+              )
+            : tr(
+                'Manual Review ON: New hostels wait for Super Admin approval.',
+                'ম্যানুয়াল রিভিউ চালু: নতুন হোস্টেল সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায় থাকবে।'
+              ),
+          nextVal ? 'success' : 'info'
+        );
+      }
+    } catch (err: any) {
+      if (showToast) {
+        showToast(
+          err?.message || tr('Failed to update auto-approve setting', 'অটো-অ্যাপ্রুভ সেটিংস পরিবর্তন ব্যর্থ হয়েছে'),
+          'error'
+        );
+      }
+    } finally {
+      setTogglingAutoApprove(false);
+    }
+  };
+
   // Actions
   const handleApprove = async (hostel: SuperAdminHostel) => {
     setActionLoadingId(hostel.id);
@@ -577,6 +626,58 @@ export default function SuperAdminPage({
       <div className="h-[calc(64px+env(safe-area-inset-top,0px))] mb-6 shrink-0 pointer-events-none" aria-hidden="true" />
 
       <main className="mx-auto mt-6 w-[calc(100%-32px)] flex flex-col gap-6 lg:max-w-[1100px]">
+        {/* Global Hostel Approval Mode Toggle (Auto vs Manual) */}
+        <div className="rounded-[20px] bg-white border border-slate-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-[12px] shrink-0 ${
+                autoApproveHostels ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+              }`}
+            >
+              <Zap size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-sf-bold text-sm text-[#141414]">
+                  {tr('Auto-Approve Hostel Creation', 'হোস্টেল তৈরি অটো-অ্যাপ্রুভ')}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[9px] font-sf-black uppercase tracking-wider ${
+                    autoApproveHostels
+                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                      : 'bg-amber-100 text-amber-700 border border-amber-200'
+                  }`}
+                >
+                  {autoApproveHostels ? tr('AUTO', 'অটো') : tr('MANUAL', 'ম্যানুয়াল')}
+                </span>
+              </div>
+              <p className="font-sf-regular text-[11px] text-[#626262] mt-0.5 truncate">
+                {autoApproveHostels
+                  ? tr('ON: New hostels approve & enter dashboard instantly.', 'চালু: নতুন হোস্টেল সাথে সাথে অনুমোদিত হয়ে ড্যাশবোর্ডে প্রবেশ করবে।')
+                  : tr('OFF: New hostels wait for your manual approval.', 'বন্ধ: নতুন হোস্টেল আপনার ম্যানুয়াল অনুমোদনের অপেক্ষায় থাকবে।')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoApproveHostels}
+            disabled={togglingAutoApprove}
+            onClick={handleToggleAutoApprove}
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${
+              autoApproveHostels ? 'bg-emerald-600' : 'bg-slate-300'
+            }`}
+            title={tr('Toggle Auto vs Manual hostel creation approval', 'অটো বা ম্যানুয়াল অনুমোদন পরিবর্তন করুন')}
+          >
+            <span
+              className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${
+                autoApproveHostels ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
         {/* Metric Cards Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div className="rounded-[20px] bg-white border border-slate-200/80 p-4 shadow-xs">

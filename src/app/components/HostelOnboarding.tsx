@@ -218,11 +218,24 @@ export function HostelOnboarding({
       setSavedUsername(claimedUsername);
       if (onProfileUpdated) onProfileUpdated();
 
+      // Check global Auto-Approve Hostels toggle set by Super Admin
+      let isAutoApprove = false;
+      try {
+        const { data: psRow } = await supabase
+          .from('platform_settings')
+          .select('auto_approve_hostels')
+          .eq('id', 'global')
+          .maybeSingle();
+        isAutoApprove = Boolean(psRow?.auto_approve_hostels);
+      } catch {}
+
       const { data: hostel, error: hError } = await supabase.from('hostels').insert([{ 
         name: cleanHostelName, 
         security_code: generatedCode, 
         owner_id: session.user.id,
-        status: 'pending',
+        status: isAutoApprove ? 'active' : 'pending',
+        approved_at: isAutoApprove ? new Date().toISOString() : null,
+        approved_by: isAutoApprove ? 'auto' : null,
         transaction_id: cleanTrx,
         payment_method: SHOW_PAYMENT_FIELDS ? paymentMethod : null,
         payment_phone: cleanPhone
@@ -251,7 +264,13 @@ export function HostelOnboarding({
       }]);
       if (rError) throw rError;
       setIsEditingUsername(false);
-      
+
+      // When Auto-Approve is ON (server returned status === 'active'), enter dashboard instantly!
+      if (hostel?.status === 'active' || isAutoApprove) {
+        onJoined(month.id);
+        return;
+      }
+
       setCreatedData({ id: month.id, code: generatedCode, isPending: true });
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
   };

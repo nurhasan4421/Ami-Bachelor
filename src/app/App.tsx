@@ -3378,8 +3378,9 @@ export default function App() {
           onLogout={handleLogout}
           onRefreshHostels={fetchMonthsAndHostels}
           onJoined={async (id: string) => {
-            setActiveMonthId(id);
             await fetchMonthsAndHostels();
+            setActiveMonthId(id);
+            setActiveView('dashboard');
             await fetchSheetData();
           }}
         />

@@ -112,7 +112,8 @@ const INITIAL_DB: Record<string, any[]> = {
   ],
   join_requests: [],
   pending_transactions: [],
-  notifications: []
+  notifications: [],
+  platform_settings: [{ id: 'global', auto_approve_hostels: false }]
 };
 
 const DB_KEY = '__AMI_BACHELOR_LOCAL_DB__';
@@ -262,6 +263,16 @@ class MockQueryBuilder {
           created_at: rawItem.created_at || new Date().toISOString(),
           ...rawItem
         };
+        if (this.tableName === 'hostels') {
+          const ps = (db['platform_settings'] || [])[0];
+          if (ps?.auto_approve_hostels) {
+            item.status = 'active';
+            item.approved_at = item.approved_at || new Date().toISOString();
+            item.approved_by = item.approved_by || 'auto';
+          } else {
+            item.status = 'pending';
+          }
+        }
         table.push(item);
         inserted.push(item);
       }
@@ -678,6 +689,18 @@ const mockSupabase = {
         notifyMockSubscribers('pending_transactions', 'UPDATE', tx, null);
       }
       return { data: { ok: true }, error: null };
+    }
+
+    if (fnName === 'set_auto_approve_hostels') {
+      db.platform_settings = db.platform_settings || [{ id: 'global', auto_approve_hostels: false }];
+      db.platform_settings[0] = {
+        ...db.platform_settings[0],
+        id: 'global',
+        auto_approve_hostels: Boolean(params.p_enabled),
+        updated_at: new Date().toISOString(),
+      };
+      saveLocalDB(db);
+      return { data: Boolean(params.p_enabled), error: null };
     }
 
     return { data: null, error: null };
