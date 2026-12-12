@@ -1578,7 +1578,11 @@ export default function App() {
   const handleAddExpense = async (ed: Omit<Expense, 'id'>) => {
     if (!activeMonthId) return;
     const { data, error } = await supabase.from('expenses').insert([{ ...ed, amount: Number(ed.amount), month_id: activeMonthId }]).select();
-    if (!error && data) { 
+    if (error) {
+      showToast(error.message || tr("Failed to save entry", "এন্ট্রি সংরক্ষণ ব্যর্থ হয়েছে"), "error");
+      return;
+    }
+    if (data) { 
       setExpenses(prev => [{ ...data[0], amount: Number(data[0].amount) }, ...prev]); 
       logAction(`Logged expense: ${ed.description} (৳${ed.amount})`); 
       fetchSheetData();
