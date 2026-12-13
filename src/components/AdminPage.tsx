@@ -285,7 +285,7 @@ export default function AdminPage({
           <div className="flex items-end justify-between">
             <div className="flex flex-col gap-[2px]">
               {monthName && (
-                <span className="font-sf-medium text-[10px] text-[#a3a3a3] uppercase tracking-wider">
+                <span className="font-sf-bold text-[15px] leading-tight text-white uppercase tracking-wide">
                   {monthName}
                 </span>
               )}

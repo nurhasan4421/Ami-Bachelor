@@ -3976,7 +3976,7 @@ export default function App() {
                 <BazarDutyStrip
                   config={currentHostel?.bazar_rotation}
                   roommates={roommates}
-                  targetDate={scheduleDate}
+                  targetDate={getLocalDateStr()}
                   isManager={effectiveIsManager}
                   onSaveConfig={async (cfg) => {
                     await handleSaveFeatureSettings({ bazarRotation: cfg });

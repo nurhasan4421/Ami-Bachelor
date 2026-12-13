@@ -6,7 +6,9 @@ import { useLanguage } from '../lib/i18n';
 import {
   getLocalDateStr,
   getBazarDutyForDate,
+  buildDefaultWeeklyRanges,
   type BazarRotationConfig,
+  type BazarCustomWeek,
 } from '../lib/hostelFeatures';
 
 interface BazarDutyStripProps {
@@ -27,34 +29,80 @@ export function BazarDutyStrip({
   const { tr, n, lang } = useLanguage();
   const [showSetup, setShowSetup] = useState(false);
 
+  const initialMembers = config?.members?.length ? config.members : roommates;
+  const initialStart = config?.start_date || targetDate;
+
   const [enabled, setEnabled] = useState<boolean>(Boolean(config?.enabled));
   const [mode, setMode] = useState<'daily' | 'weekly'>(config?.mode || 'daily');
-  const [startDate, setStartDate] = useState<string>(config?.start_date || targetDate);
-  const [orderedMembers, setOrderedMembers] = useState<string[]>(
-    config?.members?.length ? config.members : roommates
-  );
+  const [startDate, setStartDate] = useState<string>(initialStart);
+  const [orderedMembers, setOrderedMembers] = useState<string[]>(initialMembers);
   const [overrides, setOverrides] = useState<Record<string, string>>(config?.overrides || {});
+  const [hasCustomWeeks, setHasCustomWeeks] = useState<boolean>(Boolean(config?.custom_weeks?.length));
+  const [customWeeks, setCustomWeeks] = useState<BazarCustomWeek[]>(
+    config?.custom_weeks?.length
+      ? config.custom_weeks
+      : buildDefaultWeeklyRanges(initialStart, initialMembers)
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const nextStart = config?.start_date || targetDate;
+    const nextMembers = config?.members?.length ? config.members : roommates;
     setEnabled(Boolean(config?.enabled));
     setMode(config?.mode || 'daily');
-    setStartDate(config?.start_date || targetDate);
-    setOrderedMembers(config?.members?.length ? config.members : roommates);
+    setStartDate(nextStart);
+    setOrderedMembers(nextMembers);
     setOverrides(config?.overrides || {});
+    const customPresent = Boolean(config?.custom_weeks?.length);
+    setHasCustomWeeks(customPresent);
+    setCustomWeeks(
+      customPresent && config?.custom_weeks
+        ? config.custom_weeks
+        : buildDefaultWeeklyRanges(nextStart, nextMembers)
+    );
   }, [config, roommates, targetDate]);
 
+  const effectiveMembers = orderedMembers.length > 0 ? orderedMembers : roommates;
   const liveDuty = getBazarDutyForDate(config, targetDate, roommates);
   const previewDuty = getBazarDutyForDate(
-    { enabled: true, mode, start_date: startDate, members: orderedMembers, overrides },
+    {
+      enabled: true,
+      mode,
+      start_date: startDate,
+      members: effectiveMembers,
+      overrides,
+      custom_weeks: mode === 'weekly' && hasCustomWeeks ? customWeeks : undefined,
+    },
     targetDate,
     roommates
   );
 
-  const toggleMember = (name: string) => {
-    setOrderedMembers((prev) =>
-      prev.includes(name) ? prev.filter((m) => m !== name) : [...prev, name]
+  const syncWeeklyRows = (nextStart: string, nextMembers: string[], preserveCustom = hasCustomWeeks) => {
+    if (!preserveCustom) {
+      setCustomWeeks(buildDefaultWeeklyRanges(nextStart, nextMembers));
+      return;
+    }
+    setCustomWeeks((prev) =>
+      nextMembers.map((member, idx) => {
+        const existing = prev[idx];
+        if (existing) return { ...existing, member };
+        const fallbackStart = buildDefaultWeeklyRanges(nextStart, nextMembers)[idx]?.start_date || nextStart;
+        return { start_date: fallbackStart, end_date: fallbackStart, member };
+      })
     );
+  };
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    syncWeeklyRows(val, orderedMembers, hasCustomWeeks);
+  };
+
+  const toggleMember = (name: string) => {
+    const nextMembers = orderedMembers.includes(name)
+      ? orderedMembers.filter((m) => m !== name)
+      : [...orderedMembers, name];
+    setOrderedMembers(nextMembers);
+    syncWeeklyRows(startDate, nextMembers, hasCustomWeeks);
   };
 
   const moveMember = (index: number, dir: -1 | 1) => {
@@ -63,6 +111,22 @@ export function BazarDutyStrip({
     const copy = [...orderedMembers];
     [copy[index], copy[nextIndex]] = [copy[nextIndex], copy[index]];
     setOrderedMembers(copy);
+    syncWeeklyRows(startDate, copy, hasCustomWeeks);
+  };
+
+  const updateCustomWeekField = (idx: number, field: 'start_date' | 'end_date', value: string) => {
+    setHasCustomWeeks(true);
+    setCustomWeeks((prev) => {
+      const base = prev.length === effectiveMembers.length ? [...prev] : buildDefaultWeeklyRanges(startDate, effectiveMembers);
+      const target = base[idx] || { start_date: startDate, end_date: startDate, member: effectiveMembers[idx] || '' };
+      base[idx] = { ...target, [field]: value };
+      return base;
+    });
+  };
+
+  const resetWeeklyAutoDates = () => {
+    setHasCustomWeeks(false);
+    setCustomWeeks(buildDefaultWeeklyRanges(startDate, effectiveMembers));
   };
 
   const handleSave = async () => {
@@ -73,8 +137,9 @@ export function BazarDutyStrip({
         enabled,
         mode,
         start_date: startDate,
-        members: orderedMembers.length > 0 ? orderedMembers : roommates,
+        members: effectiveMembers,
         overrides,
+        custom_weeks: mode === 'weekly' && hasCustomWeeks ? customWeeks : undefined,
       });
       setShowSetup(false);
     } finally {
@@ -84,16 +149,18 @@ export function BazarDutyStrip({
 
   const handleSwapToday = async () => {
     if (!onSaveConfig || !config || !liveDuty.nextMember) return;
-    const nextOverrides = { ...(config.overrides || {}), [targetDate]: liveDuty.nextMember };
+    const overrideKey = config.mode === 'weekly' ? liveDuty.currentRange?.start || targetDate : targetDate;
+    const nextOverrides = { ...(config.overrides || {}), [overrideKey]: liveDuty.nextMember };
     await onSaveConfig({ ...config, overrides: nextOverrides });
   };
 
   const formatShortDate = (dStr: string) => {
     try {
       return n(
-        new Date(dStr + 'T00:00:00').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        new Date(dStr + 'T00:00:00Z').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
           day: '2-digit',
           month: 'short',
+          timeZone: 'UTC',
         })
       );
     } catch {
@@ -101,36 +168,122 @@ export function BazarDutyStrip({
     }
   };
 
+  const formatWeekdayName = (dStr: string) => {
+    try {
+      return new Date(dStr + 'T00:00:00Z').toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+        weekday: 'long',
+        timeZone: 'UTC',
+      });
+    } catch {
+      return dStr;
+    }
+  };
+
+  const formatDateRangeShort = (startStr: string, endStr: string) => {
+    try {
+      const s = new Date(startStr + 'T00:00:00Z');
+      const e = new Date(endStr + 'T00:00:00Z');
+      if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${n(startStr)}-${n(endStr)}`;
+      const locale = lang === 'bn' ? 'bn-BD' : 'en-US';
+      const sDay = n(s.getUTCDate());
+      const eDay = n(e.getUTCDate());
+      const sMonth = s.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' });
+      const eMonth = e.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' });
+      if (startStr === endStr) return `${sDay} ${sMonth}`;
+      if (s.getUTCFullYear() === e.getUTCFullYear() && s.getUTCMonth() === e.getUTCMonth()) {
+        return `${sDay}-${eDay} ${sMonth}`;
+      }
+      return `${sDay} ${sMonth}-${eDay} ${eMonth}`;
+    } catch {
+      return `${n(startStr)}-${n(endStr)}`;
+    }
+  };
+
   if (!isManager && !liveDuty.currentMember) return null;
+
+  const isWeeklyActive = config?.mode === 'weekly';
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white border border-[#d6d6d6] px-3 py-2 shadow-2xs">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-red-50 text-red-600 shrink-0">
-            <ShoppingBag size={14} />
+      <div className="flex items-start justify-between gap-2.5 rounded-[16px] bg-white border border-[#d6d6d6] px-3.5 py-2.5 shadow-2xs">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-red-50 text-red-600 shrink-0 mt-0.5">
+            <ShoppingBag size={15} />
           </div>
           {liveDuty.currentMember ? (
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-sf-bold text-[#141414] truncate">
-                {tr("Today's Bazar:", 'আজকের বাজার:')}{' '}
-                <span className="text-red-600 capitalize">{liveDuty.currentMember}</span>
-                {liveDuty.nextMember && (
-                  <span className="text-[#626262] font-sf-medium">
-                    {' '}• {tr('Next:', 'পরবর্তী:')} <span className="capitalize">{liveDuty.nextMember}</span>
-                  </span>
-                )}
-              </p>
+            <div className="min-w-0 flex-1 space-y-1">
+              {isWeeklyActive ? (
+                <>
+                  <p className="text-[12px] leading-snug font-sf-bold text-[#141414]">
+                    <span>{tr("Today's Bazar:", 'আজকের বাজার:')} </span>
+                    <span className="text-red-600 capitalize">{liveDuty.currentMember}</span>
+                    {liveDuty.currentRange && (
+                      <span className="text-[#626262] font-sf-medium">
+                        {' '}({formatDateRangeShort(liveDuty.currentRange.start, liveDuty.currentRange.end)})
+                      </span>
+                    )}
+                    {liveDuty.nextMember && (
+                      <>
+                        <span className="text-[#8e8e8e]">, </span>
+                        <span>{tr('Next:', 'পরবর্তী:')} </span>
+                        <span className="capitalize text-[#141414]">{liveDuty.nextMember}</span>
+                        {liveDuty.nextRange && (
+                          <span className="text-[#626262] font-sf-medium">
+                            {' '}({formatDateRangeShort(liveDuty.nextRange.start, liveDuty.nextRange.end)})
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </p>
+                  {liveDuty.upcoming.length > 2 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {liveDuty.upcoming.slice(2, 5).map((u) => (
+                        <span
+                          key={`${u.date}-${u.endDate}`}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[7px] bg-[#f3f3f1] text-[10px] font-sf-medium text-[#626262]"
+                        >
+                          <span className="capitalize font-sf-bold text-[#141414]">{u.member}</span>
+                          <span>({formatDateRangeShort(u.date, u.endDate)})</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="text-[12px] leading-snug font-sf-bold text-[#141414]">
+                    <span>{tr("Today's Bazar:", 'আজকের বাজার:')} </span>
+                    <span className="text-red-600 capitalize">{liveDuty.currentMember}</span>
+                    {liveDuty.nextMember && (
+                      <>
+                        <span className="text-[#8e8e8e]">, </span>
+                        <span>{tr('Tomorrow:', 'আগামীকাল:')} </span>
+                        <span className="capitalize text-[#141414]">{liveDuty.nextMember}</span>
+                      </>
+                    )}
+                  </p>
+                  {liveDuty.upcoming.length > 2 && (
+                    <p className="text-[11px] leading-snug text-[#626262] font-sf-medium flex flex-wrap gap-x-2.5 gap-y-0.5">
+                      {liveDuty.upcoming.slice(2, 7).map((u) => (
+                        <span key={u.date}>
+                          {formatWeekdayName(u.date)}{' '}
+                          <span className="capitalize font-sf-bold text-[#141414]">{u.member}</span>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           ) : (
-            <p className="text-[11px] font-sf-medium text-[#626262] truncate">
+            <p className="text-[11px] font-sf-medium text-[#626262] self-center">
               {tr('Set daily or weekly Bazar duty rotation', 'দৈনিক বা সাপ্তাহিক বাজারের পালা সেট করুন')}
             </p>
           )}
         </div>
 
         {isManager && (
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
             {liveDuty.currentMember && liveDuty.nextMember && (
               <button
                 type="button"
@@ -245,7 +398,7 @@ export function BazarDutyStrip({
                         <input
                           type="date"
                           value={startDate}
-                          onChange={(e) => setStartDate(e.target.value)}
+                          onChange={(e) => handleStartDateChange(e.target.value)}
                           className="w-full px-2 py-1.5 bg-[#f3f3f1] border border-[#d6d6d6] rounded-[8px] text-xs font-sf-bold text-[#141414] outline-none"
                         />
                       </div>
@@ -321,7 +474,61 @@ export function BazarDutyStrip({
                       )}
                     </div>
 
-                    {/* Preview Upcoming 5 Turns */}
+                    {/* Weekly Date Ranges (Set by Admin) */}
+                    {mode === 'weekly' && effectiveMembers.length > 0 && (
+                      <div className="bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-sf-bold uppercase text-[#626262]">
+                            {tr('Weekly Duty Dates (Admin Set)', 'সাপ্তাহিক তারিখ (অ্যাডমিন সেট)')}
+                          </span>
+                          {hasCustomWeeks && (
+                            <button
+                              type="button"
+                              onClick={resetWeeklyAutoDates}
+                              className="text-[10px] font-sf-bold text-red-600 hover:underline cursor-pointer"
+                            >
+                              {tr('Auto 7 Days', 'অটো ৭ দিন')}
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          {effectiveMembers.map((member, idx) => {
+                            const row = customWeeks[idx] || buildDefaultWeeklyRanges(startDate, effectiveMembers)[idx];
+                            if (!row) return null;
+                            return (
+                              <div
+                                key={`${member}-${idx}`}
+                                className="flex flex-col gap-1.5 p-2 rounded-[10px] bg-[#f8f8f6] border border-[#e5e6e1]"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-sf-bold text-[#141414] capitalize">{member}</span>
+                                  <span className="text-[10px] font-sf-semibold text-red-600">
+                                    ({formatDateRangeShort(row.start_date, row.end_date)})
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <input
+                                    type="date"
+                                    value={row.start_date}
+                                    onChange={(e) => updateCustomWeekField(idx, 'start_date', e.target.value)}
+                                    className="w-full px-2 py-1 bg-white border border-[#d6d6d6] rounded-[7px] text-[11px] font-sf-medium text-[#141414] outline-none"
+                                  />
+                                  <input
+                                    type="date"
+                                    value={row.end_date}
+                                    min={row.start_date}
+                                    onChange={(e) => updateCustomWeekField(idx, 'end_date', e.target.value)}
+                                    className="w-full px-2 py-1 bg-white border border-[#d6d6d6] rounded-[7px] text-[11px] font-sf-medium text-[#141414] outline-none"
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Preview Upcoming Turns */}
                     {previewDuty.upcoming.length > 0 && (
                       <div className="bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-1.5">
                         <p className="text-[10px] font-sf-bold uppercase text-[#626262]">
@@ -330,14 +537,17 @@ export function BazarDutyStrip({
                         <div className="flex flex-wrap gap-1.5">
                           {previewDuty.upcoming.map((u, i) => (
                             <div
-                              key={u.date}
+                              key={`${u.date}-${u.endDate}-${i}`}
                               className={`px-2.5 py-1 rounded-[8px] border text-[10px] font-sf-bold ${
                                 i === 0
                                   ? 'bg-red-50 border-red-200 text-red-700'
                                   : 'bg-[#f8f8f6] border-[#e5e6e1] text-[#141414]'
                               }`}
                             >
-                              {formatShortDate(u.date)}: <span className="capitalize">{u.member}</span>
+                              {mode === 'weekly'
+                                ? formatDateRangeShort(u.date, u.endDate)
+                                : `${formatWeekdayName(u.date).slice(0, 3)} ${formatShortDate(u.date)}`}
+                              : <span className="capitalize">{u.member}</span>
                             </div>
                           ))}
                         </div>
