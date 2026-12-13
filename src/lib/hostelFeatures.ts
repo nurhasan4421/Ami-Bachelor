@@ -10,19 +10,13 @@ export const DEFAULT_MEAL_WEIGHTS: MealWeights = {
   dinner: 1,
 };
 
-export interface BazarCustomWeek {
-  start_date: string; // YYYY-MM-DD
-  end_date: string;   // YYYY-MM-DD
-  member: string;
-}
-
 export interface BazarRotationConfig {
   enabled: boolean;
   mode: 'daily' | 'weekly';
   start_date: string; // YYYY-MM-DD
+  period_days?: number; // Number of days per member in weekly/custom-day mode (default 7)
   members: string[];
   overrides?: Record<string, string>;
-  custom_weeks?: BazarCustomWeek[];
 }
 
 export interface PendingTransaction {
@@ -129,17 +123,7 @@ export interface BazarDutySlot {
   isOverride: boolean;
 }
 
-/** Generates default consecutive 7-day weekly ranges starting from startDate for each member. */
-export function buildDefaultWeeklyRanges(startDate: string, members: string[]): BazarCustomWeek[] {
-  const base = startDate || getLocalDateStr();
-  return members.map((member, idx) => {
-    const start = addDaysToDateStr(base, idx * 7);
-    const end = addDaysToDateStr(start, 6);
-    return { start_date: start, end_date: end, member };
-  });
-}
-
-/** Computes assigned bazar duty member for targetDateStr plus upcoming turns and week date ranges. */
+/** Computes assigned bazar duty member for targetDateStr plus upcoming turns and date ranges. */
 export function getBazarDutyForDate(
   config: BazarRotationConfig | null | undefined,
   targetDateStr: string = getLocalDateStr(),
@@ -168,88 +152,35 @@ export function getBazarDutyForDate(
 
   const startDateKey = config.start_date || targetDateStr;
   const startMs = parseDateKeyUtc(startDateKey);
+  const targetMs = parseDateKeyUtc(targetDateStr);
+  const stepDays =
+    config.mode === 'weekly'
+      ? Math.max(1, Math.min(31, Math.round(Number(config.period_days || 7))))
+      : 1;
+
+  const diffDays = isNaN(startMs) || isNaN(targetMs) ? 0 : Math.floor((targetMs - startMs) / 86400000);
+  const currentSlot =
+    diffDays >= 0
+      ? Math.floor(diffDays / stepDays)
+      : Math.floor((diffDays - stepDays + 1) / stepDays);
+
+  const count = config.mode === 'weekly' ? 5 : 7;
   const upcoming: BazarDutySlot[] = [];
 
-  if (config.mode === 'weekly') {
-    const validCustomWeeks = Array.isArray(config.custom_weeks)
-      ? config.custom_weeks.filter((w) => w.start_date && w.end_date && w.member)
-      : [];
-
-    if (validCustomWeeks.length > 0) {
-      const sortedWeeks = [...validCustomWeeks].sort((a, b) => a.start_date.localeCompare(b.start_date));
-      let matchIdx = sortedWeeks.findIndex((w) => w.start_date <= targetDateStr && targetDateStr <= w.end_date);
-      if (matchIdx === -1 && targetDateStr < sortedWeeks[0].start_date) {
-        // Before first scheduled custom range: show from first configured range onward
-        matchIdx = 0;
-      }
-
-      if (matchIdx >= 0) {
-        for (let i = matchIdx; i < sortedWeeks.length && upcoming.length < 5; i++) {
-          const w = sortedWeeks[i];
-          const override = config.overrides?.[w.start_date] || (i === matchIdx ? config.overrides?.[targetDateStr] : undefined);
-          upcoming.push({
-            date: w.start_date,
-            endDate: w.end_date,
-            member: override || w.member,
-            isOverride: Boolean(override),
-          });
-        }
-        // Extend smoothly past the last configured custom week using 7-day cadence
-        let cursorStart = addDaysToDateStr(sortedWeeks[sortedWeeks.length - 1].end_date, 1);
-        let extIdx = sortedWeeks.length;
-        while (upcoming.length < 5) {
-          const endD = addDaysToDateStr(cursorStart, 6);
-          const override = config.overrides?.[cursorStart];
-          const member = override || pool[extIdx % pool.length];
-          upcoming.push({ date: cursorStart, endDate: endD, member, isOverride: Boolean(override) });
-          cursorStart = addDaysToDateStr(endD, 1);
-          extIdx++;
-        }
-      }
-    }
-
-    if (upcoming.length === 0) {
-      const baseDate =
-        validCustomWeeks.length > 0
-          ? addDaysToDateStr(
-              [...validCustomWeeks].sort((a, b) => a.end_date.localeCompare(b.end_date)).slice(-1)[0].end_date,
-              1
-            )
-          : startDateKey;
-      const baseMs = parseDateKeyUtc(baseDate);
-      const targetMs = parseDateKeyUtc(targetDateStr);
-      const diffDays = isNaN(baseMs) || isNaN(targetMs) ? 0 : Math.floor((targetMs - baseMs) / 86400000);
-      const currentSlot = diffDays >= 0 ? Math.floor(diffDays / 7) : Math.floor((diffDays - 6) / 7);
-
-      for (let i = 0; i < 5; i++) {
-        const s = currentSlot + i;
-        const slotStart = addDaysToDateStr(baseDate, s * 7);
-        const slotEnd = addDaysToDateStr(slotStart, 6);
-        const override = config.overrides?.[slotStart] || (i === 0 ? config.overrides?.[targetDateStr] : undefined);
-        const idx = ((s % pool.length) + pool.length) % pool.length;
-        upcoming.push({
-          date: slotStart,
-          endDate: slotEnd,
-          member: override || pool[idx],
-          isOverride: Boolean(override),
-        });
-      }
-    }
-  } else {
-    const resolveForDay = (dateStr: string): { member: string; isOverride: boolean } => {
-      const override = config.overrides?.[dateStr];
-      if (override) return { member: override, isOverride: true };
-      const targetMs = parseDateKeyUtc(dateStr);
-      const diffDays = isNaN(startMs) || isNaN(targetMs) ? 0 : Math.floor((targetMs - startMs) / 86400000);
-      const idx = ((diffDays % pool.length) + pool.length) % pool.length;
-      return { member: pool[idx], isOverride: false };
-    };
-
-    for (let i = 0; i < 7; i++) {
-      const dStr = addDaysToDateStr(targetDateStr, i);
-      const resolved = resolveForDay(dStr);
-      upcoming.push({ date: dStr, endDate: dStr, member: resolved.member, isOverride: resolved.isOverride });
-    }
+  for (let i = 0; i < count; i++) {
+    const s = currentSlot + i;
+    const slotStart = addDaysToDateStr(startDateKey, s * stepDays);
+    const slotEnd = addDaysToDateStr(slotStart, stepDays - 1);
+    const override =
+      config.overrides?.[slotStart] ||
+      (i === 0 && targetDateStr !== slotStart ? config.overrides?.[targetDateStr] : undefined);
+    const idx = ((s % pool.length) + pool.length) % pool.length;
+    upcoming.push({
+      date: slotStart,
+      endDate: slotEnd,
+      member: override || pool[idx],
+      isOverride: Boolean(override),
+    });
   }
 
   const first = upcoming[0] || null;
