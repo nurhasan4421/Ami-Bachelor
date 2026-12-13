@@ -37,6 +37,7 @@ export function BazarDutyStrip({
   const [orderedMembers, setOrderedMembers] = useState<string[]>(initialMembers);
   const [overrides, setOverrides] = useState<Record<string, string>>(config?.overrides || {});
   const [saving, setSaving] = useState(false);
+  const [swapping, setSwapping] = useState(false);
 
   useEffect(() => {
     const nextStart = config?.start_date || targetDate;
@@ -89,7 +90,7 @@ export function BazarDutyStrip({
         start_date: startDate,
         period_days: mode === 'weekly' ? parsedPeriodDays : undefined,
         members: effectiveMembers,
-        overrides,
+        overrides: {},
       });
       setShowSetup(false);
     } finally {
@@ -98,17 +99,26 @@ export function BazarDutyStrip({
   };
 
   const handleSwapToday = async () => {
-    if (!onSaveConfig || !config || !liveDuty.currentMember || !liveDuty.nextMember) return;
+    if (!onSaveConfig || !config || !liveDuty.currentMember || swapping) return;
     const curKey = liveDuty.currentRange?.start || targetDate;
-    const nextKey = liveDuty.nextRange?.start;
-    if (!nextKey || curKey === nextKey) return;
+    const curLower = liveDuty.currentMember.toLowerCase();
+    const nextDistinct = liveDuty.upcoming.find(
+      (u, idx) => idx >= 1 && u.member.toLowerCase() !== curLower
+    );
+    const nextKey = nextDistinct?.date;
+    if (!nextKey || curKey === nextKey || !nextDistinct) return;
 
-    const nextOverrides = { ...(config.overrides || {}) };
-    if (targetDate !== curKey) delete nextOverrides[targetDate];
-    // Swap today's turn and the next turn so the skipped member moves 1 step behind (not last in line)
-    nextOverrides[curKey] = liveDuty.nextMember;
-    nextOverrides[nextKey] = liveDuty.currentMember;
-    await onSaveConfig({ ...config, overrides: nextOverrides });
+    setSwapping(true);
+    try {
+      const nextOverrides = { ...(config.overrides || {}) };
+      if (targetDate !== curKey) delete nextOverrides[targetDate];
+      // Swap today's slot with the next distinct member's slot so the skipped person goes behind, not last
+      nextOverrides[curKey] = nextDistinct.member;
+      nextOverrides[nextKey] = liveDuty.currentMember;
+      await onSaveConfig({ ...config, overrides: nextOverrides });
+    } finally {
+      setSwapping(false);
+    }
   };
 
   const formatShortDate = (dStr: string) => {
@@ -245,11 +255,12 @@ export function BazarDutyStrip({
             {liveDuty.currentMember && liveDuty.nextMember && (
               <button
                 type="button"
+                disabled={swapping}
                 onClick={handleSwapToday}
-                className="px-2 py-1 rounded-[8px] bg-[#f3f3f1] hover:bg-[#e5e6e1] text-[10px] font-sf-bold text-[#141414] transition-colors cursor-pointer"
+                className="px-2 py-1 rounded-[8px] bg-[#f3f3f1] hover:bg-[#e5e6e1] text-[10px] font-sf-bold text-[#141414] transition-colors cursor-pointer disabled:opacity-50"
                 title={tr('Skip today to next member', 'আজকের পালা পরবর্তী জনকে দিন')}
               >
-                {tr('Skip', 'বদল')}
+                {swapping ? '...' : tr('Skip', 'বদল')}
               </button>
             )}
             <button

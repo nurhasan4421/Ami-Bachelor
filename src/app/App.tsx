@@ -1717,6 +1717,13 @@ export default function App() {
       showToast(error.message || tr('Failed to save setting', 'সেটিংস সংরক্ষণ ব্যর্থ হয়েছে'), 'error');
       return;
     }
+    if (updates.bazarRotation) {
+      setMonths(prev => prev.map(m =>
+        m.hostels?.id === activeHostelId
+          ? { ...m, hostels: { ...m.hostels!, bazar_rotation: updates.bazarRotation } }
+          : m
+      ));
+    }
     await fetchMonthsAndHostels();
     showToast(tr('Settings updated', 'সেটিংস আপডেট হয়েছে'), 'success');
   };
@@ -3771,10 +3778,12 @@ export default function App() {
                 {/* Hero Summary Card */}
                 <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
                   <div>
-                    <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                      {tr('Total Monthly Fixed Costs', 'মোট মাসিক ফিক্সড খরচ')}
-                    </span>
-                    <h2 className="font-sf-bold text-3xl text-white mt-1">
+                    <p className="font-sf-bold text-[15px] leading-snug text-white">
+                      {currentMonthObj?.name
+                        ? tr(`${currentMonthObj.name}'s Fixed Cost`, `${currentMonthObj.name}-এর ফিক্সড খরচ`)
+                        : tr('Fixed Cost', 'ফিক্সড খরচ')}
+                    </p>
+                    <h2 className="font-sf-bold text-3xl text-white mt-1.5">
                       ৳{n(fixedCosts.reduce((s, c) => s + Number(c.amount || 0), 0).toLocaleString())}
                     </h2>
                   </div>
@@ -3866,10 +3875,12 @@ export default function App() {
                 <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                        {tr('Cost per meal', 'মিল প্রতি খরচ')}
-                      </span>
-                      <h2 className="font-sf-bold text-3xl text-white mt-1">
+                      <p className="font-sf-bold text-[15px] leading-snug text-white">
+                        {currentMonthObj?.name
+                          ? tr(`${currentMonthObj.name}'s Per Meal`, `${currentMonthObj.name}-এর মিল প্রতি খরচ`)
+                          : tr('Per Meal', 'মিল প্রতি খরচ')}
+                      </p>
+                      <h2 className="font-sf-bold text-3xl text-white mt-1.5">
                         ৳{n(calculations.costPerMeal.toFixed(2))}
                       </h2>
                     </div>
@@ -3948,10 +3959,12 @@ export default function App() {
                 <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
-                        {tr('Total Expenses This Month', 'এই মাসের মোট খরচ')}
-                      </span>
-                      <h2 className="font-sf-bold text-3xl text-white mt-1">
+                      <p className="font-sf-bold text-[15px] leading-snug text-white">
+                        {currentMonthObj?.name
+                          ? tr(`${currentMonthObj.name}'s Grocery Expense`, `${currentMonthObj.name}-এর বাজার খরচ`)
+                          : tr('Grocery Expense', 'বাজার খরচ')}
+                      </p>
+                      <h2 className="font-sf-bold text-3xl text-white mt-1.5">
                         ৳{n(expenses.reduce((s, e) => s + Number(e.amount || 0), 0).toLocaleString())}
                       </h2>
                     </div>
@@ -4112,7 +4125,12 @@ export default function App() {
                 {/* Top Card */}
                 <section className="flex items-center justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[20px] text-[#e5e6e1] shadow-xl">
                   <div>
-                    <h2 className="font-sf-bold text-2xl text-white">
+                    {currentMonthObj?.name && (
+                      <p className="font-sf-bold text-[16px] leading-tight text-white uppercase tracking-wide">
+                        {currentMonthObj.name}
+                      </p>
+                    )}
+                    <h2 className={`font-sf-bold text-2xl text-white ${currentMonthObj?.name ? 'mt-0.5' : ''}`}>
                       {tr('All accounts', 'সকল হিসাব')}
                     </h2>
                     <p className="font-sf-regular text-[11px] text-[#8e8e8e] mt-0.5">
