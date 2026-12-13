@@ -20,10 +20,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
-import { BazarDutyStrip } from '@/components/BazarDutySection';
 import {
-  getLocalDateStr,
-  type BazarRotationConfig,
   type PendingTransaction,
   type HostelNoticeItem,
 } from '@/lib/hostelFeatures';
@@ -35,6 +32,7 @@ interface AdminPageProps {
   registeredName?: string;
   registeredUsername?: string;
   hostelName?: string;
+  monthName?: string;
   roommates?: string[];
   calculations?: any;
   mealSchedule?: { breakfast: string; lunch: string; dinner: string };
@@ -64,8 +62,6 @@ interface AdminPageProps {
   pendingTransactions?: PendingTransaction[];
   onReviewPendingTransaction?: (id: string, action: 'approve' | 'reject' | 'comment', comment?: string) => Promise<void>;
   hostelNotices?: HostelNoticeItem[];
-  bazarRotation?: BazarRotationConfig | null;
-  onSaveBazarRotation?: (cfg: BazarRotationConfig) => Promise<void>;
   onAddGuestMeal?: (date: string, person: string, count: number) => void;
   onAutoFillTodayMeals?: () => void;
   defaultDailyWeight?: number;
@@ -78,6 +74,7 @@ export default function AdminPage({
   registeredName = 'NUR H.',
   registeredUsername = '',
   hostelName = 'AREA 51',
+  monthName = '',
   roommates = [],
   calculations,
   mealSchedule = { breakfast: '0', lunch: '0', dinner: '0' },
@@ -107,14 +104,11 @@ export default function AdminPage({
   pendingTransactions = [],
   onReviewPendingTransaction,
   hostelNotices = [],
-  bazarRotation,
-  onSaveBazarRotation,
   onAddGuestMeal,
   onAutoFillTodayMeals,
   defaultDailyWeight = 3,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
-  const todayStr = getLocalDateStr();
 
   // Notice Bar State
   const [notificationText, setNotificationText] = useState('');
@@ -288,10 +282,17 @@ export default function AdminPage({
             </p>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="font-sf-regular text-[14px] text-[#8e8e8e]">
-              {tr('Meal Balance', 'মিল ব্যালেন্স')}
-            </span>
+          <div className="flex items-end justify-between">
+            <div className="flex flex-col gap-[2px]">
+              {monthName && (
+                <span className="font-sf-medium text-[10px] text-[#a3a3a3] uppercase tracking-wider">
+                  {monthName}
+                </span>
+              )}
+              <span className="font-sf-regular text-[14px] text-[#8e8e8e]">
+                {tr('Meal Balance', 'মিল ব্যালেন্স')}
+              </span>
+            </div>
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
@@ -301,9 +302,9 @@ export default function AdminPage({
           </div>
         </section>
 
-        {/* Recent Expenses Section */}
+        {/* Grocery Expense Section */}
         <section className="flex flex-col gap-2.5">
-          <SectionTitle>{tr('Recent Expenses', 'সাম্প্রতিক খরচ')}</SectionTitle>
+          <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
 
           <HostelLogEntryCard
             roommates={roommates}
@@ -457,14 +458,6 @@ export default function AdminPage({
               </button>
             </div>
           </div>
-
-          <BazarDutyStrip
-            config={bazarRotation}
-            roommates={roommates}
-            targetDate={todayStr}
-            isManager={true}
-            onSaveConfig={onSaveBazarRotation}
-          />
 
           <div className="flex min-h-[186px] flex-col rounded-[24px] bg-[#e5e6e1] px-[12px] py-[12px]">
             <div className="max-h-[152px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#d6d6d6]/70 mini-card-scroll">

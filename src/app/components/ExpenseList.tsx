@@ -24,7 +24,7 @@ export function ExpenseList({ expenses, onDeleteExpense }: ExpenseListProps) {
     <div className="bg-white rounded-lg shadow-md p-6">
       <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
         <Receipt size={24} />
-        Recent Expenses
+        Grocery Expense
       </h2>
 
       {expenses.length === 0 ? (

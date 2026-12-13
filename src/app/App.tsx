@@ -3468,6 +3468,7 @@ export default function App() {
             registeredName={registeredName}
             registeredUsername={registeredUsername}
             hostelName={currentMonthObj?.hostels?.name}
+            monthName={currentMonthObj?.name || ''}
             roommates={roommates}
             calculations={calculations}
             mealSchedule={mealSchedule}
@@ -3497,10 +3498,6 @@ export default function App() {
             pendingTransactions={isManager ? managerPendingTxs : []}
             onReviewPendingTransaction={isManager ? handleReviewPendingTransaction : undefined}
             hostelNotices={hostelNotices}
-            bazarRotation={currentHostel?.bazar_rotation || null}
-            onSaveBazarRotation={async (cfg) => {
-              await handleSaveFeatureSettings({ bazarRotation: cfg });
-            }}
             onAddGuestMeal={handleAddGuestMeal}
             onAutoFillTodayMeals={handleAutoFillTodayMeals}
             defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
@@ -3513,6 +3510,7 @@ export default function App() {
             registeredName={registeredName}
             registeredUsername={registeredUsername}
             hostelName={currentMonthObj?.hostels?.name}
+            monthName={currentMonthObj?.name || ''}
             roommates={roommates}
             calculations={calculations}
             mealSchedule={mealSchedule}
@@ -3533,7 +3531,6 @@ export default function App() {
             memberRevisionTransactions={myRevisionTxs}
             onOpenRevisionModal={openRevisionModal}
             hostelNotices={hostelNotices}
-            bazarRotation={currentHostel?.bazar_rotation || null}
             mealCutoffTime={currentHostel?.meal_cutoff_time || null}
             showToast={showToast}
           />
@@ -3944,7 +3941,7 @@ export default function App() {
               </div>
             )}
 
-            {/* View: Recent Expenses & Bazar */}
+            {/* View: Grocery Expense & Bazar */}
             {activeView === 'expenses' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Hero Expenses Summary */}

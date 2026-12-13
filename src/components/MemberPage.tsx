@@ -10,12 +10,9 @@ import {
 import { Users, X, TrendingUp, Clock, Send } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
-import { BazarDutyStrip } from '@/components/BazarDutySection';
 import {
-  getLocalDateStr,
   isPastCutoffTime,
   formatCutoffTime,
-  type BazarRotationConfig,
   type PendingTransaction,
   type HostelNoticeItem,
 } from '@/lib/hostelFeatures';
@@ -27,6 +24,7 @@ interface MemberPageProps {
   registeredName?: string;
   registeredUsername?: string;
   hostelName?: string;
+  monthName?: string;
   roommates?: string[];
   calculations?: any;
   mealSchedule?: { breakfast: string; lunch: string; dinner: string };
@@ -56,7 +54,6 @@ interface MemberPageProps {
   memberRevisionTransactions?: PendingTransaction[];
   onOpenRevisionModal?: (tx: PendingTransaction) => void;
   hostelNotices?: HostelNoticeItem[];
-  bazarRotation?: BazarRotationConfig | null;
   mealCutoffTime?: string | null;
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -68,6 +65,7 @@ export default function MemberPage({
   registeredName = '',
   registeredUsername = '',
   hostelName = 'Workspace',
+  monthName = '',
   roommates = [],
   calculations,
   mealSchedule = { breakfast: 'Roti + Dal', lunch: 'Rice + Fish', dinner: 'Rice + Chicken' },
@@ -88,7 +86,6 @@ export default function MemberPage({
   memberRevisionTransactions = [],
   onOpenRevisionModal,
   hostelNotices = [],
-  bazarRotation,
   mealCutoffTime,
   showToast,
 }: MemberPageProps) {
@@ -203,8 +200,15 @@ export default function MemberPage({
             <p className="font-sf-regular text-[6px] text-[#8e8e8e] uppercase">{tr('TOTAL PAID', 'মোট জমা')}</p>
             <p className="font-sf-regular text-[14px] text-[#8e8e8e]">+ {n(totalPaid.toLocaleString())}</p>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="font-sf-regular text-[14px] text-[#8e8e8e]">{tr('Balance', 'ব্যালেন্স')}</span>
+          <div className="flex items-end justify-between">
+            <div className="flex flex-col gap-[2px]">
+              {monthName && (
+                <span className="font-sf-medium text-[10px] text-[#a3a3a3] uppercase tracking-wider">
+                  {monthName}
+                </span>
+              )}
+              <span className="font-sf-regular text-[14px] text-[#8e8e8e]">{tr('Balance', 'ব্যালেন্স')}</span>
+            </div>
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
@@ -217,7 +221,7 @@ export default function MemberPage({
         {/* Member Deposit / Expense / Meal Log Form (Identical UI to Admin; STRICTLY no pencil icon & locked to member's name) */}
         {allowMemberExpenseForm && onSubmitMemberTransaction && registeredName && (
           <section className="flex flex-col gap-2.5">
-            <SectionTitle>{tr('Recent Expenses', 'সাম্প্রতিক খরচ')}</SectionTitle>
+            <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
             <HostelLogEntryCard
               roommates={roommates}
               lockPaidByTo={registeredName}
@@ -342,12 +346,6 @@ export default function MemberPage({
               {tr('View All', 'সব দেখুন')}
             </button>
           </div>
-          <BazarDutyStrip
-            config={bazarRotation}
-            roommates={roommates}
-            targetDate={getLocalDateStr()}
-            isManager={false}
-          />
 
           <div className="flex min-h-[186px] flex-col rounded-[24px] bg-[#e5e6e1] px-[12px] py-[12px]">
             <div className="max-h-[152px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#d6d6d6]/70 mini-card-scroll">

@@ -550,7 +550,7 @@ export function DashboardHeader({
                   { view: 'timeline' as DashboardView, label: tr('Timeline Months', 'মাসের তালিকা'), icon: <Calendar size={16} /> },
                   { view: 'fixed-costs' as DashboardView, label: tr('Fixed Monthly Cost', 'মাসিক ফিক্সড খরচ'), icon: <Banknote size={16} /> },
                   { view: 'meals' as DashboardView, label: tr('Meal Details', 'মিলের হিসাব'), icon: <Utensils size={16} /> },
-                  { view: 'expenses' as DashboardView, label: tr('Recent Expenses', 'সাম্প্রতিক খরচ'), icon: <ReceiptText size={16} /> },
+                  { view: 'expenses' as DashboardView, label: tr('Grocery Expense', 'বাজার খরচ'), icon: <ReceiptText size={16} /> },
                   { view: 'accounts' as DashboardView, label: tr('Accounts', 'অ্যাকাউন্টস'), icon: <Wallet size={16} /> },
                   { view: 'availability' as DashboardView, label: tr('Member Availability', 'সদস্যদের মিল অবস্থা'), icon: <UserCheck size={16} /> },
                   { view: 'manage-hostel' as DashboardView, label: tr('Manage Flatmates', 'ফ্ল্যাটমেট পরিচালনা'), icon: <Users size={16} /> },
