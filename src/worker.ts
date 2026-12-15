@@ -209,6 +209,84 @@ export default {
       });
     }
 
+    // Desktop macOS app OAuth loopback bridge:
+    // Stores a short-lived single-use cookie with loopback port & hex nonce, then sends user to Google OAuth via Supabase
+    if (url.pathname === '/api/desktop-auth-start' && request.method === 'GET') {
+      const portStr = url.searchParams.get('port') || '';
+      const nonce = url.searchParams.get('nonce') || '';
+      const portNum = Number(portStr);
+      if (!Number.isInteger(portNum) || portNum < 1024 || portNum > 65535 || !/^[a-f0-9]{32,64}$/.test(nonce)) {
+        return new Response('Invalid desktop auth parameters', { status: 400 });
+      }
+      const authUrl = `${activeSupabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(url.origin + '/')}&prompt=select_account&access_type=offline`;
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: authUrl,
+          'Set-Cookie': `ami_desktop_auth=${portNum}:${nonce}; Path=/; Max-Age=300; HttpOnly; Secure; SameSite=Lax`,
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+
+    // Complete desktop macOS OAuth callback without persisting desktop session into system browser
+    if (url.pathname === '/' && request.method === 'GET') {
+      const cookieHeader = request.headers.get('Cookie') || '';
+      const match = cookieHeader.match(/(?:^|;\s*)ami_desktop_auth=(\d{4,5}):([a-f0-9]{32,64})(?:;|$)/);
+      if (match) {
+        const portNum = Number(match[1]);
+        const nonce = match[2];
+        if (Number.isInteger(portNum) && portNum >= 1024 && portNum <= 65535) {
+          const relayHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ami Bachelor — Completing Sign-In</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f3f1; color: #141414; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 24px; }
+    .card { background: #fff; border: 1px solid #d6d6d6; border-radius: 20px; padding: 28px; max-width: 360px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.06); }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #626262; margin: 0 0 16px; line-height: 1.5; }
+    a.btn { display: inline-block; background: #141414; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Returning to Ami Bachelor…</h1>
+    <p id="status">Sending your verified session to the desktop app.</p>
+    <a id="fallback" class="btn" href="#" style="display:none">Open Ami Bachelor</a>
+  </div>
+  <script>
+    (function() {
+      var hash = window.location.hash ? window.location.hash.slice(1) : '';
+      var search = window.location.search ? window.location.search.slice(1) : '';
+      var params = new URLSearchParams(hash || search);
+      params.set('nonce', '${nonce}');
+      var target = 'http://127.0.0.1:${portNum}/callback?' + params.toString();
+      try { history.replaceState(null, '', '/'); } catch (e) {}
+      var link = document.getElementById('fallback');
+      if (link) { link.href = target; link.style.display = 'inline-block'; }
+      window.location.replace(target);
+    })();
+  </script>
+</body>
+</html>`;
+          return new Response(relayHtml, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Set-Cookie': 'ami_desktop_auth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+              'X-Frame-Options': 'DENY',
+              'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none';"
+            }
+          });
+        }
+      }
+    }
+
     // Serve Digital Asset Links for Android TWA domain verification
     if (url.pathname === '/.well-known/assetlinks.json' && env.ASSETS) {
       const res = await env.ASSETS.fetch(request);

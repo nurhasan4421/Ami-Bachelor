@@ -225,6 +225,7 @@ export default function App() {
       return true;
     }
   });
+  const [signingInDesktop, setSigningInDesktop] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [dialog, setDialog] = useState<{
     isOpen: boolean;
@@ -2256,6 +2257,33 @@ export default function App() {
       } catch (e) {
         console.warn("Storage save error:", e);
       }
+
+      const amiDesktop = (window as any).amiDesktop;
+      if (amiDesktop?.signInWithGoogle) {
+        setSigningInDesktop(true);
+        try {
+          const result = await amiDesktop.signInWithGoogle();
+          if (result?.access_token && result?.refresh_token) {
+            const { error } = await supabase.auth.setSession({
+              access_token: result.access_token,
+              refresh_token: result.refresh_token,
+            });
+            if (error) {
+              showToast(error.message || tr('Google Sign-In failed', 'গুগল সাইন ইন ব্যর্থ হয়েছে'), 'error');
+            }
+          } else if (result?.error && result.error !== 'cancelled') {
+            showToast(result.error, 'error');
+          }
+        } catch (err: any) {
+          if (err?.message && !String(err.message).toLowerCase().includes('cancel')) {
+            showToast(err.message, 'error');
+          }
+        } finally {
+          setSigningInDesktop(false);
+        }
+        return;
+      }
+
       await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -2276,8 +2304,9 @@ export default function App() {
           
           <button
             type="button"
+            disabled={signingInDesktop}
             onClick={handleGoogleSignIn}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-[#d6d6d6] bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition-all shadow-xs active:scale-98 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-[#d6d6d6] bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition-all shadow-xs active:scale-98 cursor-pointer disabled:opacity-60"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -2285,8 +2314,25 @@ export default function App() {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
             </svg>
-            <span>{tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}</span>
+            <span>
+              {signingInDesktop
+                ? tr('Waiting for browser sign-in...', 'ব্রাউজারে সাইন ইন সম্পন্ন করুন...')
+                : tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}
+            </span>
           </button>
+
+          {signingInDesktop && (
+            <button
+              type="button"
+              onClick={() => {
+                try { (window as any).amiDesktop?.cancelGoogleSignIn?.(); } catch {}
+                setSigningInDesktop(false);
+              }}
+              className="mt-2 text-[11px] font-sf-bold text-red-600 hover:underline cursor-pointer"
+            >
+              {tr('Cancel sign-in', 'সাইন ইন বাতিল করুন')}
+            </button>
+          )}
 
           {/* Mini checkbox & text under sign in with Google */}
           <div className="mt-3 flex items-center justify-center gap-1.5 select-none">

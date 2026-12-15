@@ -1,12 +1,17 @@
 {
   "name": "ami-bachelor",
   "private": true,
-  "version": "0.0.1",
+  "version": "2.0.0",
+  "description": "Shared Expenses & Meal Management for Bachelors",
+  "author": "Nur Hasan",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
+    "mac:app": "electron .",
+    "mac:dmg": "npm run build && electron-builder --mac dmg",
     "set-webhook": "curl -s -X POST https://api.telegram.org/bot9015872115:AAGEvGkOXljmZipHED4slkoYzORxbXrC9lI/setWebhook -H 'Content-Type: application/json' -d '{\"url\":\"https://amibachelor.nurhasan.dev/api/telegram-webhook\",\"secret_token\":\"ami_tg_sec_89df2b4c10a9\",\"drop_pending_updates\":true}'",
     "webhook-info": "curl -s https://api.telegram.org/bot9015872115:AAGEvGkOXljmZipHED4slkoYzORxbXrC9lI/getWebhookInfo"
   },
@@ -80,6 +85,8 @@
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "4.7.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "4.1.12",
     "typescript": "^7.0.2",
     "vite": "6.3.5",
@@ -100,6 +107,48 @@
   "pnpm": {
     "overrides": {
       "vite": "6.3.5"
+    }
+  },
+  "build": {
+    "appId": "com.amibachelor.desktop",
+    "productName": "Ami Bachelor",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "mac": {
+      "category": "public.app-category.finance",
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Ami Bachelor",
+      "contents": [
+        {
+          "x": 140,
+          "y": 220
+        },
+        {
+          "x": 400,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   }
 }

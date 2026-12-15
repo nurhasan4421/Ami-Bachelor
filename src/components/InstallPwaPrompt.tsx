@@ -17,8 +17,9 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   useEffect(() => {
-    // Detect Standalone mode (already installed & running full screen)
+    // Detect Standalone mode or Desktop app (already installed & running full screen)
     const isInStandaloneMode =
+      Boolean((window as any).amiDesktop?.isDesktop) ||
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true ||
       document.referrer.includes('android-app://');

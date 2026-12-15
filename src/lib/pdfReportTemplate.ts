@@ -250,6 +250,23 @@ export function openPrintableWindow(html: string) {
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
+    return;
+  }
+
+  // Fallback when popup blocker prevents about:blank window creation
+  try {
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch {
+    window.print();
   }
 }
 
