@@ -23,6 +23,7 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWindow = null;
 let pendingAuthCleanup = null;
+let pendingAuthResolveUrl = null;
 
 function resolveDistFile(pathname) {
   let cleanPath = decodeURIComponent((pathname || '/').split('?')[0]);
@@ -168,6 +169,7 @@ function createMainWindow() {
 }
 
 function cancelPendingGoogleSignIn() {
+  pendingAuthResolveUrl = null;
   if (typeof pendingAuthCleanup === 'function') {
     const fn = pendingAuthCleanup;
     pendingAuthCleanup = null;
@@ -193,6 +195,7 @@ ipcMain.handle('desktop-google-signin', () => {
       if (settled) return;
       settled = true;
       pendingAuthCleanup = null;
+      pendingAuthResolveUrl = null;
       if (timeoutId) clearTimeout(timeoutId);
       if (server) {
         try {
@@ -206,7 +209,33 @@ ipcMain.handle('desktop-google-signin', () => {
       resolve(payload);
     };
 
+    const verifyAndConsumeParams = (searchParams) => {
+      const returnedNonce = searchParams.get('nonce') || '';
+      const nonceBufA = Buffer.from(returnedNonce, 'utf8');
+      const nonceBufB = Buffer.from(nonce, 'utf8');
+      if (nonceBufA.length !== nonceBufB.length || !crypto.timingSafeEqual(nonceBufA, nonceBufB)) {
+        return { ok: false, reason: 'invalid_nonce' };
+      }
+
+      const accessToken = searchParams.get('access_token');
+      const refreshToken = searchParams.get('refresh_token');
+      const errMsg = searchParams.get('error_description') || searchParams.get('error');
+      if (accessToken && refreshToken) {
+        finish({ access_token: accessToken, refresh_token: refreshToken });
+        return { ok: true };
+      }
+      finish({ error: errMsg || 'Sign-in did not return session tokens.' });
+      return { ok: false, reason: 'missing_tokens' };
+    };
+
     pendingAuthCleanup = finish;
+    pendingAuthResolveUrl = (deepLinkUrl) => {
+      try {
+        const parsed = new URL(deepLinkUrl);
+        const hashParams = parsed.hash ? new URLSearchParams(parsed.hash.slice(1)) : parsed.searchParams;
+        verifyAndConsumeParams(hashParams);
+      } catch {}
+    };
 
     server = http.createServer((req, res) => {
       try {
@@ -217,26 +246,18 @@ ipcMain.handle('desktop-google-signin', () => {
           return;
         }
 
-        const returnedNonce = reqUrl.searchParams.get('nonce') || '';
-        const nonceBufA = Buffer.from(returnedNonce, 'utf8');
-        const nonceBufB = Buffer.from(nonce, 'utf8');
-        if (nonceBufA.length !== nonceBufB.length || !crypto.timingSafeEqual(nonceBufA, nonceBufB)) {
+        const result = verifyAndConsumeParams(reqUrl.searchParams);
+        if (result.reason === 'invalid_nonce') {
           res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
           res.end('<h2>Invalid authentication state. Please try signing in again from Ami Bachelor.</h2>');
           return;
         }
 
-        const accessToken = reqUrl.searchParams.get('access_token');
-        const refreshToken = reqUrl.searchParams.get('refresh_token');
-        const errMsg = reqUrl.searchParams.get('error_description') || reqUrl.searchParams.get('error');
-
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        if (accessToken && refreshToken) {
+        if (result.ok) {
           res.end(`<!doctype html><html><body style="font-family:-apple-system,sans-serif;background:#f3f3f1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><div style="background:#fff;padding:28px 32px;border-radius:20px;border:1px solid #d6d6d6;text-align:center;max-width:340px"><h2 style="margin:0 0 8px;color:#141414">Signed In</h2><p style="margin:0;color:#626262;font-size:14px">You are signed in to Ami Bachelor. You can close this browser tab and return to the app.</p></div></body></html>`);
-          finish({ access_token: accessToken, refresh_token: refreshToken });
         } else {
           res.end(`<!doctype html><html><body style="font-family:-apple-system,sans-serif;background:#f3f3f1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><div style="background:#fff;padding:28px 32px;border-radius:20px;border:1px solid #d6d6d6;text-align:center;max-width:340px"><h2 style="margin:0 0 8px;color:#dc2626">Sign-In Incomplete</h2><p style="margin:0;color:#626262;font-size:14px">Please return to Ami Bachelor and try again.</p></div></body></html>`);
-          finish({ error: errMsg || 'Sign-in did not return session tokens.' });
         }
       } catch (err) {
         res.writeHead(500);
@@ -263,6 +284,13 @@ ipcMain.handle('desktop-google-signin', () => {
   });
 });
 
+app.on('open-url', (event, incomingUrl) => {
+  event.preventDefault();
+  if (incomingUrl && incomingUrl.startsWith('amibachelor://') && typeof pendingAuthResolveUrl === 'function') {
+    pendingAuthResolveUrl(incomingUrl);
+  }
+});
+
 app.on('web-contents-created', (_event, contents) => {
   contents.on('will-navigate', (event, navigationUrl) => {
     if (isAllowedInternalUrl(navigationUrl)) return;
@@ -274,6 +302,7 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 app.whenReady().then(() => {
+  app.setAsDefaultProtocolClient('amibachelor');
   protocol.handle('app', (request) => {
     const reqUrl = new URL(request.url);
     const targetFile = resolveDistFile(reqUrl.pathname);

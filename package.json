@@ -135,6 +135,14 @@
         }
       ]
     },
+    "protocols": [
+      {
+        "name": "Ami Bachelor",
+        "schemes": [
+          "amibachelor"
+        ]
+      }
+    ],
     "dmg": {
       "title": "Ami Bachelor",
       "contents": [
