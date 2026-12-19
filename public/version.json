@@ -1,14 +1,14 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "releasedAt": "2026-12-19",
-  "titleEn": "Bazar Duty Skip Queue & Mobile Date Layout Fix",
-  "titleBn": "বাজার ডিউটি স্কিপ ও মোবাইল তারিখ বাটন ফিক্স",
+  "titleEn": "Mobile Feedback Popup & Keyboard Fix",
+  "titleBn": "মোবাইল ফিডব্যাক পপআপ ও কীবোর্ড ফিক্স",
   "notesEn": [
-    "Fixed Bazar Duty Skip button so the skipped member moves to the end of the queue without getting stuck swapping back and forth between two members.",
-    "Fixed the Start Date picker inside the Bazar Duty Rotation popup on mobile screens so it stays neatly inside its card."
+    "Fixed mobile feedback/rating popup rendering in a full-screen portal so the FAQ section never shows behind or clips the popup when the keyboard opens.",
+    "Added dynamic visualViewport offset & height tracking plus background scroll lock for smooth mobile typing."
   ],
   "notesBn": [
-    "বাজার ডিউটি স্কিপ বাটন ঠিক করা হয়েছে—এখন স্কিপ করা সদস্য সারির শেষে যাবে এবং দুইজনের মধ্যে আটকে থাকবে না।",
-    "মোবাইল স্ক্রিনে বাজার ডিউটি পপআপের শুরুর তারিখ বাটনটি কার্ডের ভেতরে সঠিকভাবে ফিট করা হয়েছে।"
+    "মোবাইলে ফিডব্যাক ও রেটিং পপআপ ফুল-স্ক্রিন পোর্টালে ঠিক করা হয়েছে যাতে কীবোর্ড খুললে পেছনের FAQ অর্ধেক দেখা না যায় বা পপআপ কেটে না যায়।",
+    "মোবাইলে নির্বিঘ্নে টাইপ করার জন্য কীবোর্ডের উচ্চতা অনুযায়ী পপআপ সেন্টারিং ও ব্যাকগ্রাউন্ড স্ক্রল লক যুক্ত হয়েছে।"
   ]
 }

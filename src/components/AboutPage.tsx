@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, ChevronRight, Globe, Send, Shield, Sparkles, Heart, ExternalLink, HelpCircle, FileText, Star, MessageSquare, X, Loader2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronRight, Send, ExternalLink, Star, MessageSquare, X, Loader2 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
+import { CURRENT_APP_VERSION } from '../lib/appVersion';
 import { supabase } from '../supabaseClient';
 
 interface AboutPageProps {
@@ -11,28 +13,43 @@ interface AboutPageProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export function AboutPage({ onBack, userId, userEmail, userName, showToast }: AboutPageProps) {
+export function AboutPage({ userId, userEmail, userName, showToast }: AboutPageProps) {
   const { tr, n, lang } = useLanguage();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
-  const [vvHeight, setVvHeight] = useState<number | null>(null);
+  const [vvRect, setVvRect] = useState<{ top: number; height: number | null }>({ top: 0, height: null });
 
   useEffect(() => {
     if (!showFeedbackModal || typeof window === 'undefined') {
-      setVvHeight(null);
+      setVvRect({ top: 0, height: null });
       return;
     }
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
     const updateViewport = () => {
-      setVvHeight(window.visualViewport?.height || window.innerHeight);
+      const vv = window.visualViewport;
+      setVvRect({
+        top: vv ? Math.max(0, Math.round(vv.offsetTop)) : 0,
+        height: vv ? Math.round(vv.height) : window.innerHeight,
+      });
     };
     updateViewport();
     window.visualViewport?.addEventListener('resize', updateViewport);
+    window.visualViewport?.addEventListener('scroll', updateViewport);
     window.addEventListener('resize', updateViewport);
+
     return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.visualViewport?.removeEventListener('resize', updateViewport);
+      window.visualViewport?.removeEventListener('scroll', updateViewport);
       window.removeEventListener('resize', updateViewport);
     };
   }, [showFeedbackModal]);
@@ -128,8 +145,8 @@ export function AboutPage({ onBack, userId, userEmail, userName, showToast }: Ab
         </h2>
 
         <div className="space-y-0.5 text-xs font-sf-medium text-[#626262] mb-3">
-          <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {tr('2.0.0', '২.০.০')}</p>
-          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.12 (Build 200)', '২০২৬.১২.১২ (বিল্ড ২০০)')}</p>
+          <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {n(CURRENT_APP_VERSION)}</p>
+          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.19 (Build 212)', '২০২৬.১২.১৯ (বিল্ড ২১২)')}</p>
           <p><strong className="text-[#141414]">{tr('Developer:', 'ডেভেলপার:')}</strong> @nurhasan4421</p>
         </div>
 
@@ -200,101 +217,112 @@ export function AboutPage({ onBack, userId, userEmail, userName, showToast }: Ab
         </div>
       </section>
 
-      {/* Responsive Feedback & 5-Star Rating Popup Card (Keyboard-aware mobile sizing + rounded UI) */}
-      {showFeedbackModal && (
-        <div
-          style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}
-          className="fixed top-0 left-0 right-0 z-[270] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-xs overflow-y-auto overscroll-contain min-h-0"
-          onClick={() => !sendingFeedback && setShowFeedbackModal(false)}
-        >
+      {/* Responsive Feedback & 5-Star Rating Popup Card (Portal + full backdrop + keyboard-safe visualViewport) */}
+      {typeof document !== 'undefined' &&
+        showFeedbackModal &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-[24px] bg-white border border-[#d6d6d6] shadow-2xl p-4 sm:p-5 space-y-3 text-[#141414] my-auto"
+            className="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-xs"
+            onClick={() => !sendingFeedback && setShowFeedbackModal(false)}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="font-sf-bold text-sm sm:text-base text-[#141414]">
-                  {tr('Share Your Feedback', 'আপনার মতামত জানান')}
-                </h3>
-                <p className="font-sf-regular text-[11px] text-[#626262] mt-0.5">
-                  {tr('Tell us how you feel or how we can improve the app.', 'অ্যাপটি কেমন লাগছে বা কীভাবে আরও ভালো করা যায় লিখুন।')}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={sendingFeedback}
-                onClick={() => setShowFeedbackModal(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f3f3f1] text-[#626262] hover:text-black shrink-0 cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* 5-Star Rating Selector inside same Comment Card */}
-            <div className="flex items-center justify-between rounded-[14px] bg-[#f8f8f6] border border-[#e5e6e1] px-3.5 py-2.5">
-              <span className="font-sf-bold text-xs text-[#141414]">
-                {tr('Your Rating', 'আপনার রেটিং')}
-              </span>
-              <div className="flex items-center gap-1 sm:gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setFeedbackRating(star)}
-                    className="p-0.5 transition-transform active:scale-90 cursor-pointer"
-                    title={`${star}/5`}
-                  >
-                    <Star
-                      size={20}
-                      className={
-                        star <= feedbackRating
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-[#c9c9c7]'
-                      }
-                    />
-                  </button>
-                ))}
-                <span className="ml-1 font-sf-bold text-xs text-[#626262]">
-                  {n(feedbackRating)}/{n(5)}
-                </span>
-              </div>
-            </div>
-
-            {/* Responsive Typing Area — Enter sends */}
-            <textarea
-              id="app-feedback-comment"
-              name="app_feedback_comment"
-              rows={3}
-              autoFocus
-              value={feedbackComment}
-              onChange={(e) => setFeedbackComment(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  if (!sendingFeedback) handleSubmitFeedback();
-                }
+            <div
+              style={{
+                top: `${vvRect.top}px`,
+                height: vvRect.height ? `${vvRect.height}px` : '100dvh',
               }}
-              placeholder={tr('Write your comment here... (Enter to send)', 'এখানে আপনার মন্তব্য লিখুন... (পাঠাতে Enter চাপুন)')}
-              className="w-full rounded-[14px] bg-[#f8f8f6] border border-[#d6d6d6] focus:border-red-500 p-3 font-sf-regular text-sm text-[#141414] placeholder:text-[#8e8e8e] outline-none resize-none transition-colors"
-            />
-
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-              <span className="font-sf-regular text-[10px] text-[#8e8e8e] truncate">
-                {userEmail ? `${tr('From:', 'প্রেরক:')} ${userEmail}` : ''}
-              </span>
-              <button
-                type="button"
-                disabled={sendingFeedback || !feedbackComment.trim()}
-                onClick={handleSubmitFeedback}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-[12px] bg-[#141414] hover:bg-black disabled:opacity-40 text-white font-sf-bold text-xs transition-colors cursor-pointer shrink-0"
+              className="fixed left-0 right-0 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
+              onClick={() => !sendingFeedback && setShowFeedbackModal(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-[24px] bg-white border border-[#d6d6d6] shadow-2xl p-4 sm:p-5 space-y-3 text-[#141414] my-auto"
               >
-                {sendingFeedback ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                <span>{tr('Send', 'পাঠান')}</span>
-              </button>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-sf-bold text-sm sm:text-base text-[#141414]">
+                      {tr('Share Your Feedback', 'আপনার মতামত জানান')}
+                    </h3>
+                    <p className="font-sf-regular text-[11px] text-[#626262] mt-0.5">
+                      {tr('Tell us how you feel or how we can improve the app.', 'অ্যাপটি কেমন লাগছে বা কীভাবে আরও ভালো করা যায় লিখুন।')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sendingFeedback}
+                    onClick={() => setShowFeedbackModal(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f3f3f1] text-[#626262] hover:text-black shrink-0 cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* 5-Star Rating Selector inside same Comment Card */}
+                <div className="flex items-center justify-between rounded-[14px] bg-[#f8f8f6] border border-[#e5e6e1] px-3.5 py-2.5">
+                  <span className="font-sf-bold text-xs text-[#141414]">
+                    {tr('Your Rating', 'আপনার রেটিং')}
+                  </span>
+                  <div className="flex items-center gap-1 sm:gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setFeedbackRating(star)}
+                        className="p-0.5 transition-transform active:scale-90 cursor-pointer"
+                        title={`${star}/5`}
+                      >
+                        <Star
+                          size={20}
+                          className={
+                            star <= feedbackRating
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-[#c9c9c7]'
+                          }
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-1 font-sf-bold text-xs text-[#626262]">
+                      {n(feedbackRating)}/{n(5)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Responsive Typing Area — Enter sends */}
+                <textarea
+                  id="app-feedback-comment"
+                  name="app_feedback_comment"
+                  rows={3}
+                  autoFocus
+                  value={feedbackComment}
+                  onChange={(e) => setFeedbackComment(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      if (!sendingFeedback) handleSubmitFeedback();
+                    }
+                  }}
+                  placeholder={tr('Write your comment here... (Enter to send)', 'এখানে আপনার মন্তব্য লিখুন... (পাঠাতে Enter চাপুন)')}
+                  className="w-full rounded-[14px] bg-[#f8f8f6] border border-[#d6d6d6] focus:border-red-500 p-3 font-sf-regular text-sm text-[#141414] placeholder:text-[#8e8e8e] outline-none resize-none transition-colors"
+                />
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="font-sf-regular text-[10px] text-[#8e8e8e] truncate">
+                    {userEmail ? `${tr('From:', 'প্রেরক:')} ${userEmail}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={sendingFeedback || !feedbackComment.trim()}
+                    onClick={handleSubmitFeedback}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-[12px] bg-[#141414] hover:bg-black disabled:opacity-40 text-white font-sf-bold text-xs transition-colors cursor-pointer shrink-0"
+                  >
+                    {sendingFeedback ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                    <span>{tr('Send', 'পাঠান')}</span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Grouped iOS List Menu (like reference image) */}
       <div className="rounded-[20px] bg-white border border-[#d6d6d6] shadow-sm overflow-hidden divide-y divide-[#e5e6e1]">
