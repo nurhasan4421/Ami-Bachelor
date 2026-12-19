@@ -352,6 +352,20 @@ export default {
       }
     }
 
+    // Always serve /version.json uncached so Web, PWA, and Desktop clients immediately detect new releases
+    if (url.pathname === '/version.json' && env.ASSETS) {
+      const res = await env.ASSETS.fetch(request);
+      const headers = new Headers(res.headers);
+      headers.set('Content-Type', 'application/json; charset=utf-8');
+      headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      headers.set('Pragma', 'no-cache');
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers
+      });
+    }
+
     // Serve Digital Asset Links for Android TWA domain verification
     if (url.pathname === '/.well-known/assetlinks.json' && env.ASSETS) {
       const res = await env.ASSETS.fetch(request);

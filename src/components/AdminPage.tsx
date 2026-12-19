@@ -65,6 +65,8 @@ interface AdminPageProps {
   onAddGuestMeal?: (date: string, person: string, count: number) => void;
   onAutoFillTodayMeals?: () => void;
   defaultDailyWeight?: number;
+  hasAvailableUpdate?: boolean;
+  onOpenUpdateModal?: () => void;
 }
 
 export default function AdminPage({
@@ -107,6 +109,8 @@ export default function AdminPage({
   onAddGuestMeal,
   onAutoFillTodayMeals,
   defaultDailyWeight = 3,
+  hasAvailableUpdate = false,
+  onOpenUpdateModal,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
 
@@ -242,6 +246,8 @@ export default function AdminPage({
         pendingTransactions={pendingTransactions}
         onReviewPendingTransaction={onReviewPendingTransaction}
         hostelNotices={hostelNotices}
+        hasAvailableUpdate={hasAvailableUpdate}
+        onOpenUpdateModal={onOpenUpdateModal}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">

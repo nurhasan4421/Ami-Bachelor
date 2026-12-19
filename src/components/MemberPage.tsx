@@ -56,6 +56,8 @@ interface MemberPageProps {
   hostelNotices?: HostelNoticeItem[];
   mealCutoffTime?: string | null;
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  hasAvailableUpdate?: boolean;
+  onOpenUpdateModal?: () => void;
 }
 
 export default function MemberPage({
@@ -88,6 +90,8 @@ export default function MemberPage({
   hostelNotices = [],
   mealCutoffTime,
   showToast,
+  hasAvailableUpdate = false,
+  onOpenUpdateModal,
 }: MemberPageProps) {
   const { tr, n, lang } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
@@ -175,6 +179,8 @@ export default function MemberPage({
         memberRevisionTransactions={memberRevisionTransactions}
         onOpenRevisionModal={onOpenRevisionModal}
         hostelNotices={hostelNotices}
+        hasAvailableUpdate={hasAvailableUpdate}
+        onOpenUpdateModal={onOpenUpdateModal}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">

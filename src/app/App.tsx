@@ -14,7 +14,16 @@ import MemberPage from '@/components/MemberPage';
 import AdminPage from '@/components/AdminPage';
 import { DashboardHeader, type DashboardView, type PendingJoinRequest } from '@/components/DashboardShared';
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt';
+import { SoftwareUpdateModal } from '@/components/SoftwareUpdateModal';
 import SuperAdminPage from '@/components/SuperAdminPage';
+import {
+  CURRENT_APP_VERSION,
+  DISMISSED_UPDATE_KEY,
+  JUST_UPDATED_KEY,
+  fetchLatestRelease,
+  isNewerVersion,
+  type AppReleaseInfo,
+} from '@/lib/appVersion';
 import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
@@ -241,6 +250,70 @@ export default function App() {
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
+  };
+
+  // Software Update checker & post-reload confirmation state
+  const [latestRelease, setLatestRelease] = useState<AppReleaseInfo | null>(null);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [justUpdatedVersion, setJustUpdatedVersion] = useState<string | null>(() => {
+    try {
+      const completed = sessionStorage.getItem(JUST_UPDATED_KEY);
+      if (completed) {
+        sessionStorage.removeItem(JUST_UPDATED_KEY);
+        return completed;
+      }
+    } catch {}
+    return null;
+  });
+  const lastVersionCheckRef = useRef<number>(0);
+
+  const hasAvailableUpdate = Boolean(
+    latestRelease && isNewerVersion(latestRelease.version, CURRENT_APP_VERSION)
+  );
+
+  const checkForAppUpdate = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastVersionCheckRef.current < 120_000) return;
+    lastVersionCheckRef.current = now;
+    const rel = await fetchLatestRelease();
+    if (!rel) return;
+    if (isNewerVersion(rel.version, CURRENT_APP_VERSION)) {
+      setLatestRelease(rel);
+      try {
+        const dismissed = localStorage.getItem(DISMISSED_UPDATE_KEY);
+        if (dismissed !== rel.version) {
+          setIsUpdateModalOpen(true);
+        }
+      } catch {
+        setIsUpdateModalOpen(true);
+      }
+    } else {
+      setLatestRelease(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkForAppUpdate(true);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        checkForAppUpdate(false);
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [checkForAppUpdate]);
+
+  const handleLaterUpdate = () => {
+    if (latestRelease?.version) {
+      try {
+        localStorage.setItem(DISMISSED_UPDATE_KEY, latestRelease.version);
+      } catch {}
+    }
+    setIsUpdateModalOpen(false);
   };
 
   const roommates = useMemo(() => roommatesData.map(r => r.name), [roommatesData]);
@@ -2357,6 +2430,14 @@ export default function App() {
             </label>
           </div>
         </div>
+
+        <SoftwareUpdateModal
+          isOpen={isUpdateModalOpen}
+          release={latestRelease}
+          completedVersion={justUpdatedVersion}
+          onLater={handleLaterUpdate}
+          onDismissCompleted={() => setJustUpdatedVersion(null)}
+        />
       </div>
     );
   }
@@ -3370,6 +3451,15 @@ export default function App() {
         onDismiss={() => setShowInstallPwa(false)} 
       />
 
+      {/* In-App Software Update & Completion Modal */}
+      <SoftwareUpdateModal
+        isOpen={isUpdateModalOpen}
+        release={latestRelease}
+        completedVersion={justUpdatedVersion}
+        onLater={handleLaterUpdate}
+        onDismissCompleted={() => setJustUpdatedVersion(null)}
+      />
+
       {showFlatmatesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100 flex flex-col max-h-[85dvh]">
@@ -3554,6 +3644,8 @@ export default function App() {
             onAddGuestMeal={handleAddGuestMeal}
             onAutoFillTodayMeals={handleAutoFillTodayMeals}
             defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
+            hasAvailableUpdate={hasAvailableUpdate}
+            onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
           />
         ) : (
           <MemberPage
@@ -3586,6 +3678,8 @@ export default function App() {
             hostelNotices={hostelNotices}
             mealCutoffTime={currentHostel?.meal_cutoff_time || null}
             showToast={showToast}
+            hasAvailableUpdate={hasAvailableUpdate}
+            onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
           />
         )
       ) : (
@@ -3611,6 +3705,8 @@ export default function App() {
             memberRevisionTransactions={myRevisionTxs}
             onOpenRevisionModal={openRevisionModal}
             hostelNotices={hostelNotices}
+            hasAvailableUpdate={hasAvailableUpdate}
+            onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
           />
 
           <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">

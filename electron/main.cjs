@@ -1,56 +1,23 @@
-const { app, BrowserWindow, Menu, protocol, net, shell, session, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, session, ipcMain } = require('electron');
 const path = require('path');
-const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
-const { pathToFileURL } = require('url');
 
-const DIST_DIR = path.resolve(__dirname, '../dist');
+const LIVE_APP_URL = 'https://amibachelor.nurhasan.dev/';
+const LIVE_APP_ORIGIN = 'https://amibachelor.nurhasan.dev';
 const AUTH_RELAY_BASE = 'https://amibachelor.nurhasan.dev/api/desktop-auth-start';
-
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'app',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      bypassCSP: true,
-    },
-  },
-]);
 
 let mainWindow = null;
 let pendingAuthCleanup = null;
 let pendingAuthResolveUrl = null;
 
-function resolveDistFile(pathname) {
-  let cleanPath = decodeURIComponent((pathname || '/').split('?')[0]);
-  if (cleanPath === '/' || cleanPath === '') cleanPath = '/index.html';
-  else if (cleanPath === '/privacy') cleanPath = '/privacy.html';
-
-  const relPath = cleanPath.replace(/^\/+/, '');
-  const candidate = path.resolve(DIST_DIR, relPath);
-
-  if (candidate !== DIST_DIR && !candidate.startsWith(DIST_DIR + path.sep)) {
-    return null;
-  }
-
-  if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-    return candidate;
-  }
-
-  // SPA route fallback
-  return path.join(DIST_DIR, 'index.html');
-}
-
 function isAllowedInternalUrl(targetUrl) {
   return (
     !targetUrl ||
     targetUrl === 'about:blank' ||
-    targetUrl.startsWith('app://') ||
-    targetUrl.startsWith('blob:')
+    targetUrl.startsWith('blob:') ||
+    targetUrl.startsWith('data:text/html') ||
+    targetUrl.startsWith(LIVE_APP_ORIGIN)
   );
 }
 
@@ -61,6 +28,32 @@ function isAllowedExternalUrl(targetUrl) {
   } catch {
     return false;
   }
+}
+
+function buildOfflineFallbackHtml() {
+  const retryUrl = JSON.stringify(LIVE_APP_URL);
+  return `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ami Bachelor — Offline</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f3f1; color: #141414; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 24px; }
+    .card { background: #fff; border: 1px solid #d6d6d6; border-radius: 24px; padding: 28px; max-width: 360px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.06); }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #626262; margin: 0 0 18px; line-height: 1.5; }
+    button { background: #dc2626; color: #fff; border: none; font-weight: 700; font-size: 13px; padding: 11px 22px; border-radius: 999px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Unable to Connect</h1>
+    <p>Ami Bachelor requires an internet connection to sync live updates and hostel data. Check your connection and try again.</p>
+    <button onclick="window.location.replace(${retryUrl})">Retry Connection</button>
+  </div>
+</body>
+</html>`)}`;
 }
 
 function buildAppMenu() {
@@ -111,7 +104,11 @@ function buildAppMenu() {
     },
     {
       label: 'Window',
-      submenu: [{ role: 'minimize' }, { role: 'zoom' }, ...(isMac ? [{ type: 'separator' }, { role: 'front' }] : [{ role: 'close' }])],
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        ...(isMac ? [{ type: 'separator' }, { role: 'front' }] : [{ role: 'close' }]),
+      ],
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -161,7 +158,16 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
-  mainWindow.loadURL('app://amibachelor/index.html');
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, _errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame) return;
+    // Ignore benign aborted navigation (-3)
+    if (errorCode === -3) return;
+    if (validatedURL && validatedURL.startsWith(LIVE_APP_ORIGIN)) {
+      mainWindow.loadURL(buildOfflineFallbackHtml());
+    }
+  });
+
+  mainWindow.loadURL(LIVE_APP_URL);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -176,6 +182,16 @@ function cancelPendingGoogleSignIn() {
     fn({ error: 'cancelled' });
   }
 }
+
+ipcMain.handle('desktop-reload-app', async () => {
+  try {
+    await session.defaultSession.clearCache();
+  } catch {}
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.reloadIgnoringCache();
+  }
+  return true;
+});
 
 ipcMain.handle('desktop-google-cancel', () => {
   cancelPendingGoogleSignIn();
@@ -303,14 +319,6 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.whenReady().then(() => {
   app.setAsDefaultProtocolClient('amibachelor');
-  protocol.handle('app', (request) => {
-    const reqUrl = new URL(request.url);
-    const targetFile = resolveDistFile(reqUrl.pathname);
-    if (!targetFile) {
-      return new Response('Forbidden', { status: 403 });
-    }
-    return net.fetch(pathToFileURL(targetFile).href);
-  });
 
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
     callback(permission === 'notifications' || permission === 'clipboard-read');

@@ -34,7 +34,8 @@ import {
   Loader2,
   MessageSquare,
   Smartphone,
-  Info
+  Info,
+  ArrowDownCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
@@ -301,6 +302,8 @@ interface DashboardHeaderProps {
   memberRevisionTransactions?: PendingTransaction[];
   onOpenRevisionModal?: (tx: PendingTransaction) => void;
   hostelNotices?: HostelNoticeItem[];
+  hasAvailableUpdate?: boolean;
+  onOpenUpdateModal?: () => void;
 }
 
 export function DashboardHeader({
@@ -325,6 +328,8 @@ export function DashboardHeader({
   memberRevisionTransactions = [],
   onOpenRevisionModal,
   hostelNotices = [],
+  hasAvailableUpdate = false,
+  onOpenUpdateModal,
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -493,6 +498,20 @@ export function DashboardHeader({
 
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
+          {/* 0. Software Update Icon (Left of Manager/Member icon; hidden until a new release appears) */}
+          {hasAvailableUpdate && onOpenUpdateModal && (
+            <button
+              type="button"
+              onClick={onOpenUpdateModal}
+              className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
+              title={tr('Software Update Available', 'নতুন সফটওয়্যার আপডেট পাওয়া গেছে')}
+              aria-label={tr('Software Update', 'সফটওয়্যার আপডেট')}
+            >
+              <ArrowDownCircle size={22} className="text-red-600" />
+              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-[#f3f3f1] animate-pulse" />
+            </button>
+          )}
+
           {/* 1. Admin / Member Role Switch Icon (Visible only to managers) */}
           {onToggleRole && (
             <button
