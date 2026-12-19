@@ -100,22 +100,29 @@ export function BazarDutyStrip({
 
   const handleSwapToday = async () => {
     if (!onSaveConfig || !config || !liveDuty.currentMember || swapping) return;
-    const curKey = liveDuty.currentRange?.start || targetDate;
+    const activePool =
+      roommates.length > 0
+        ? config.members.filter((m) => roommates.some((am) => am.toLowerCase() === m.toLowerCase()))
+        : config.members;
+    const pool = activePool.length > 0 ? activePool : config.members;
+    if (pool.length <= 1) return;
+
     const curLower = liveDuty.currentMember.toLowerCase();
-    const nextDistinct = liveDuty.upcoming.find(
-      (u, idx) => idx >= 1 && u.member.toLowerCase() !== curLower
-    );
-    const nextKey = nextDistinct?.date;
-    if (!nextKey || curKey === nextKey || !nextDistinct) return;
+    const curIdx = pool.findIndex((m) => m.toLowerCase() === curLower);
+    const orderedFromToday =
+      curIdx >= 0 ? [...pool.slice(curIdx), ...pool.slice(0, curIdx)] : [...pool];
+    // Move the skipped member to the very end (last) of the rotation
+    const rotatedMembers = [...orderedFromToday.slice(1), orderedFromToday[0]];
+    const curStart = liveDuty.currentRange?.start || targetDate;
 
     setSwapping(true);
     try {
-      const nextOverrides = { ...(config.overrides || {}) };
-      if (targetDate !== curKey) delete nextOverrides[targetDate];
-      // Swap today's slot with the next distinct member's slot so the skipped person goes behind, not last
-      nextOverrides[curKey] = nextDistinct.member;
-      nextOverrides[nextKey] = liveDuty.currentMember;
-      await onSaveConfig({ ...config, overrides: nextOverrides });
+      await onSaveConfig({
+        ...config,
+        start_date: curStart,
+        members: rotatedMembers,
+        overrides: {},
+      });
     } finally {
       setSwapping(false);
     }
@@ -337,8 +344,8 @@ export function BazarDutyStrip({
                     </div>
 
                     {/* Cadence & Start Date */}
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="min-w-0 bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-2">
                         <span className="text-[10px] font-sf-bold uppercase text-[#626262]">
                           {tr('Rotation Type', 'ঘূর্ণনের ধরন')}
                         </span>
@@ -376,7 +383,7 @@ export function BazarDutyStrip({
                         )}
                       </div>
 
-                      <div className="bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-1.5">
+                      <div className="min-w-0 overflow-hidden bg-white p-3 rounded-[14px] border border-[#d6d6d6] space-y-1.5">
                         <span className="text-[10px] font-sf-bold uppercase text-[#626262] flex items-center gap-1">
                           <Calendar size={11} /> {tr('Start Date', 'শুরুর তারিখ')}
                         </span>
@@ -384,7 +391,7 @@ export function BazarDutyStrip({
                           type="date"
                           value={startDate}
                           onChange={(e) => setStartDate(e.target.value)}
-                          className="w-full px-2 py-1.5 bg-[#f3f3f1] border border-[#d6d6d6] rounded-[8px] text-xs font-sf-bold text-[#141414] outline-none"
+                          className="block w-full min-w-0 max-w-full box-border px-2.5 py-1.5 bg-[#f3f3f1] border border-[#d6d6d6] rounded-[8px] text-xs font-sf-bold text-[#141414] outline-none"
                         />
                       </div>
                     </div>

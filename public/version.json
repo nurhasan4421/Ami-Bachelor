@@ -1,16 +1,14 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "releasedAt": "2026-12-19",
-  "titleEn": "In-App Software Updater & Live Mac Auto-Sync",
-  "titleBn": "অ্যাপের ভেতর থেকে সফটওয়্যার আপডেট ও ম্যাক লাইভ সিঙ্ক",
+  "titleEn": "Bazar Duty Skip Queue & Mobile Date Layout Fix",
+  "titleBn": "বাজার ডিউটি স্কিপ ও মোবাইল তারিখ বাটন ফিক্স",
   "notesEn": [
-    "Added a Software Update indicator on the navbar and first-launch update popup with release notes.",
-    "Expandable & scrollable release notes in both English and Bangla, plus live update progress and post-reload completion status.",
-    "macOS Desktop app now syncs directly with live web updates—no more reinstalling DMG files for UI or feature updates."
+    "Fixed Bazar Duty Skip button so the skipped member moves to the end of the queue without getting stuck swapping back and forth between two members.",
+    "Fixed the Start Date picker inside the Bazar Duty Rotation popup on mobile screens so it stays neatly inside its card."
   ],
   "notesBn": [
-    "ন্যাভবারে সফটওয়্যার আপডেট আইকন এবং নতুন ভার্সন এলে রিলিজ নোটসহ অটো আপডেট পপআপ যুক্ত হয়েছে।",
-    "বাংলা ও ইংরেজি রিলিজ নোট বড় করে দেখার অ্যারো বাটন, প্রোগ্রেস বার এবং আপডেট শেষ হলে কনফার্মেশন পপআপ যোগ করা হয়েছে।",
-    "ম্যাক ডেস্কটপ অ্যাপ এখন সরাসরি ওয়েব আপডেটের সাথে সিঙ্ক হবে—প্রতিবার নতুন DMG ইনস্টল করতে হবে না।"
+    "বাজার ডিউটি স্কিপ বাটন ঠিক করা হয়েছে—এখন স্কিপ করা সদস্য সারির শেষে যাবে এবং দুইজনের মধ্যে আটকে থাকবে না।",
+    "মোবাইল স্ক্রিনে বাজার ডিউটি পপআপের শুরুর তারিখ বাটনটি কার্ডের ভেতরে সঠিকভাবে ফিট করা হয়েছে।"
   ]
 }
