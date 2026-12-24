@@ -1,16 +1,14 @@
 {
-  "version": "2.1.3",
+  "version": "2.1.4",
   "releasedAt": "2026-12-24",
-  "titleEn": "Multi-Month Calculation (MMC) for Managers & Members",
-  "titleBn": "ম্যানেজার ও সদস্যদের জন্য মাল্টি-মাস হিসাব (MMC)",
+  "titleEn": "Dynamic MMC PDF Filenames",
+  "titleBn": "ডায়নামিক MMC পিডিএফ ফাইলনাম",
   "notesEn": [
-    "Added Multi-Month Calculation (MMC) inside Accounts with a compact 1–2 line summary card that expands cleanly.",
-    "Managers can select multiple hostel months, expand each month to inspect member debit/credit and pick members, and calculate combined Credited/Debited totals + PDF export.",
-    "Members automatically see their own private pre-calculated unsettled previous + current month balance with a mini Recalculate icon for custom months."
+    "MMC report PDF filenames now dynamically include the selected month names, selected member name(s), and hostel name.",
+    "Both Manager MMC and Member MMC PDFs reflect exact selected scope cleanly in the filename and header."
   ],
   "notesBn": [
-    "অ্যাকাউন্টস মেনুতে সংক্ষিপ্ত ১-২ লাইনের কার্ডসহ মাল্টি-মাস হিসাব (MMC) যুক্ত করা হয়েছে।",
-    "ম্যানেজাররা একাধিক মাস বাছাই করে প্রতিটি মাসের সদস্যদের জমা/বাকি দেখে সদস্য নির্বাচন করতে এবং সম্মিলিত ফলাফল ও পিডিএফ পেতে পারবেন।",
-    "সদস্যরা নিজের আগের বকেয়া/জমা ও চলতি মাসের স্বয়ংক্রিয় নেট হিসাব দেখতে এবং কাস্টম মাস বেছে পুনরায় হিসাব করতে পারবেন।"
+    "MMC রিপোর্ট পিডিএফ ফাইলের নামে এখন বাছাইকৃত মাসের নাম, সদস্যের নাম এবং হোস্টেলের নাম স্বয়ংক্রিয়ভাবে যুক্ত হবে।",
+    "ম্যানেজার ও সদস্য উভয়ের MMC পিডিএফেই নির্বাচিত মাস ও সদস্যের তথ্য ফাইলের নাম ও শিরোনামে দেখা যাবে।"
   ]
 }

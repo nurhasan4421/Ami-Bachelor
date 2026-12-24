@@ -517,3 +517,53 @@ export function computeMultiMonthCalculation(params: {
     netCombined: totalCredited - totalDebited,
   };
 }
+
+function sanitizeFileSlug(value: string): string {
+  return String(value ?? '')
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+/**
+ * Builds a concise, filesystem-safe PDF report filename dynamically reflecting
+ * selected month names, selected member name(s), and hostel name.
+ */
+export function buildMmcReportFilename(
+  res: MmcAggregateResult,
+  hostelName: string
+): string {
+  const monthSlugs = res.includedMonths
+    .map((m) => sanitizeFileSlug(m.name))
+    .filter(Boolean);
+
+  let monthsPart = 'All_Months';
+  if (monthSlugs.length > 0 && monthSlugs.length <= 3) {
+    monthsPart = monthSlugs.join('_');
+  } else if (monthSlugs.length > 3) {
+    monthsPart = `${monthSlugs.slice(0, 2).join('_')}_+${monthSlugs.length - 2}_Months`;
+  }
+
+  const memberSlugs = res.members
+    .map((m) => sanitizeFileSlug(m.name))
+    .filter(Boolean);
+
+  let membersPart = '';
+  if (memberSlugs.length === 1) {
+    membersPart = memberSlugs[0];
+  } else if (memberSlugs.length === 2 || memberSlugs.length === 3) {
+    membersPart = memberSlugs.join('_');
+  } else if (memberSlugs.length > 3) {
+    membersPart = `${memberSlugs[0]}_+${memberSlugs.length - 1}_Members`;
+  }
+
+  const hostelPart = sanitizeFileSlug(hostelName);
+
+  const raw = ['MMC_Report', monthsPart, membersPart, hostelPart]
+    .filter(Boolean)
+    .join('_');
+
+  return raw.length > 120 ? raw.slice(0, 120).replace(/_+$/g, '') : raw;
+}

@@ -14,6 +14,7 @@ import { useLanguage } from '../lib/i18n';
 import {
   calculateMonthAccounts,
   computeMultiMonthCalculation,
+  buildMmcReportFilename,
   canonicalMemberKey,
   getBalanceStatus,
   type MonthDataset,
@@ -341,6 +342,12 @@ export function MultiMonthCalculation({
 
   const handleExportMmcPdf = (res: MmcAggregateResult, titleLabel: string) => {
     const monthsText = res.includedMonths.map((m) => escapeHtml(m.name)).join(', ');
+    const memberHeaderNote =
+      res.members.length === 1
+        ? ` • ${escapeHtml(res.members[0].name)}`
+        : res.members.length > 1
+        ? ` • ${res.members.length} ${tr('Members', 'সদস্য')}`
+        : '';
     const rowsHtml = res.members
       .map((m) => {
         const badge =
@@ -376,7 +383,7 @@ export function MultiMonthCalculation({
       <div style="text-align:center;margin-bottom:24px;">
         <img src="${window.location.origin}/logo.png" style="height:48px;object-fit:contain;margin-bottom:8px;" />
         <h1>${escapeHtml(titleLabel)}</h1>
-        <p style="color:#64748b;font-size:12px;margin:4px 0 0 0;">${escapeHtml(hostelName)} • ${monthsText}</p>
+        <p style="color:#64748b;font-size:12px;margin:4px 0 0 0;">${escapeHtml(hostelName)}${memberHeaderNote} • ${monthsText}</p>
       </div>
       <table>
         <thead>
@@ -392,7 +399,7 @@ export function MultiMonthCalculation({
     `;
 
     const html = generatePrintableDoc({
-      defaultFilename: `MMC_Report_${hostelName.replace(/\s+/g, '_')}`,
+      defaultFilename: buildMmcReportFilename(res, hostelName),
       contentHtml,
     });
     openPrintableWindow(html);
