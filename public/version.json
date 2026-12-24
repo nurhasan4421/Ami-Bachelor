@@ -1,14 +1,16 @@
 {
-  "version": "2.1.2",
-  "releasedAt": "2026-12-19",
-  "titleEn": "Mobile Feedback Popup & Keyboard Fix",
-  "titleBn": "মোবাইল ফিডব্যাক পপআপ ও কীবোর্ড ফিক্স",
+  "version": "2.1.3",
+  "releasedAt": "2026-12-24",
+  "titleEn": "Multi-Month Calculation (MMC) for Managers & Members",
+  "titleBn": "ম্যানেজার ও সদস্যদের জন্য মাল্টি-মাস হিসাব (MMC)",
   "notesEn": [
-    "Fixed mobile feedback/rating popup rendering in a full-screen portal so the FAQ section never shows behind or clips the popup when the keyboard opens.",
-    "Added dynamic visualViewport offset & height tracking plus background scroll lock for smooth mobile typing."
+    "Added Multi-Month Calculation (MMC) inside Accounts with a compact 1–2 line summary card that expands cleanly.",
+    "Managers can select multiple hostel months, expand each month to inspect member debit/credit and pick members, and calculate combined Credited/Debited totals + PDF export.",
+    "Members automatically see their own private pre-calculated unsettled previous + current month balance with a mini Recalculate icon for custom months."
   ],
   "notesBn": [
-    "মোবাইলে ফিডব্যাক ও রেটিং পপআপ ফুল-স্ক্রিন পোর্টালে ঠিক করা হয়েছে যাতে কীবোর্ড খুললে পেছনের FAQ অর্ধেক দেখা না যায় বা পপআপ কেটে না যায়।",
-    "মোবাইলে নির্বিঘ্নে টাইপ করার জন্য কীবোর্ডের উচ্চতা অনুযায়ী পপআপ সেন্টারিং ও ব্যাকগ্রাউন্ড স্ক্রল লক যুক্ত হয়েছে।"
+    "অ্যাকাউন্টস মেনুতে সংক্ষিপ্ত ১-২ লাইনের কার্ডসহ মাল্টি-মাস হিসাব (MMC) যুক্ত করা হয়েছে।",
+    "ম্যানেজাররা একাধিক মাস বাছাই করে প্রতিটি মাসের সদস্যদের জমা/বাকি দেখে সদস্য নির্বাচন করতে এবং সম্মিলিত ফলাফল ও পিডিএফ পেতে পারবেন।",
+    "সদস্যরা নিজের আগের বকেয়া/জমা ও চলতি মাসের স্বয়ংক্রিয় নেট হিসাব দেখতে এবং কাস্টম মাস বেছে পুনরায় হিসাব করতে পারবেন।"
   ]
 }

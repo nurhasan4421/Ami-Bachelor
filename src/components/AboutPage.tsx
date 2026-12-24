@@ -146,7 +146,7 @@ export function AboutPage({ userId, userEmail, userName, showToast }: AboutPageP
 
         <div className="space-y-0.5 text-xs font-sf-medium text-[#626262] mb-3">
           <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {n(CURRENT_APP_VERSION)}</p>
-          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.19 (Build 212)', '২০২৬.১২.১৯ (বিল্ড ২১২)')}</p>
+          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.24 (Build 213)', '২০২৬.১২.২৪ (বিল্ড ২১৩)')}</p>
           <p><strong className="text-[#141414]">{tr('Developer:', 'ডেভেলপার:')}</strong> @nurhasan4421</p>
         </div>
 

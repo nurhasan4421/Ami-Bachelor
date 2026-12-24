@@ -26,6 +26,8 @@ import {
 } from '@/lib/appVersion';
 import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
+import { MultiMonthCalculation } from '@/components/MultiMonthCalculation';
+import { calculateMonthAccounts } from '@/lib/monthCalculations';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
@@ -2105,153 +2107,17 @@ export default function App() {
   };
 
   const calculations = useMemo(() => {
-    const safeNum = (v: any) => parseFloat(v?.toString() || '0') || 0;
-    
-    // Categorize transactions:
-    // 1. Deposits to Meal fund: food_deposits, expenses with category 'Meal', or legacy 'Deposit'
-    const mealDepositsFromExpenses = expenses.filter(e => e.category === 'Meal' || e.category === 'Deposit');
-    const unifiedMealDeposits = [
-      ...foodDeposits,
-      ...mealDepositsFromExpenses.map(e => ({ id: e.id, person: e.paidBy, amount: e.amount, date: e.date, category: 'Meal' }))
-    ];
-
-    // 2. Deposits to Account (Fixed Costs):
-    const accountDeposits = expenses.filter(e => e.category === 'Account' || e.category === 'Fixed Cost');
-
-    // Total Meal Deposits & Group Fund Balance
-    const totalDeposits = unifiedMealDeposits.reduce((sum, d) => sum + safeNum(d.amount), 0);
-    const groupFundSpent = expenses.filter(e => e.paidBy === 'Meal').reduce((sum, e) => sum + safeNum(e.amount), 0);
-    const groupFundBalance = totalDeposits - groupFundSpent;
-
-    // Total Meal Cost: Any expense where paidBy is 'Meal' OR category is 'Grocery' (never include Special Feast)
-    const totalMealCost = expenses
-      .filter(e => e.category !== 'Special' && (e.paidBy === 'Meal' || e.category === 'Grocery'))
-      .reduce((sum, e) => sum + safeNum(e.amount), 0);
-    const totalMeals = dailyMeals.reduce((sum, day) => {
-      const reg = Object.values(day.meals || {}).reduce((s, c) => s + safeNum(c), 0);
-      const gst = Object.values(day.guest_meals || {}).reduce((s, c) => s + safeNum(c), 0);
-      return sum + reg + gst;
-    }, 0);
-    const costPerMeal = totalMeals > 0 ? totalMealCost / totalMeals : 0;
-    const count = roommates.length || 1;
-
-    // Helper to get roommate plan ('both' | 'meal' | 'flat') from DB first, then localStorage fallback
-    const getRoommatePlan = (personName: string): 'both' | 'meal' | 'flat' => {
-      try {
-        const rm = roommatesData.find(r => r.name.toLowerCase() === personName.toLowerCase());
-        if (rm?.plan === 'meal' || rm?.plan === 'flat' || rm?.plan === 'both') {
-          return rm.plan;
-        }
-        const mapKey = `ami_member_plans_${activeMonthId || 'default'}`;
-        const savedMap = JSON.parse(localStorage.getItem(mapKey) || '{}');
-        const plan = savedMap[personName.toLowerCase()] || (rm ? savedMap[rm.id] : undefined) || 'both';
-        return plan;
-      } catch {
-        return 'both';
-      }
-    };
-
-    // Calculate members participating in Flat Fixed Costs vs Chef/Meal
-    // 'flat' and 'both' members participate in regular fixed flat costs (Rent, WiFi, Gas, etc.)
-    // 'meal' and 'both' members participate in Chef fixed cost and Meals/Grocery
-    const flatEligibleCount = Math.max(1, roommates.filter(p => {
-      const plan = getRoommatePlan(p);
-      return plan === 'flat' || plan === 'both';
-    }).length);
-
-    const mealEligibleCount = Math.max(1, roommates.filter(p => {
-      const plan = getRoommatePlan(p);
-      return plan === 'meal' || plan === 'both';
-    }).length);
-
-    // Meal stats per roommate (grocery paid by individual roommate counts towards their meal fund contribution!)
-    const mealStats = roommates.map(person => {
-      const plan = getRoommatePlan(person);
-      const isMealMember = plan === 'meal' || plan === 'both';
-      const regularMeals = isMealMember ? dailyMeals.reduce((sum, day) => sum + Number(day.meals[person] || 0), 0) : 0;
-      const guestMeals = isMealMember ? dailyMeals.reduce((sum, day) => sum + Number((day.guest_meals || {})[person] || 0), 0) : 0;
-      const meals = regularMeals + guestMeals;
-      const mealCost = meals * costPerMeal;
-      const groceryPaid = expenses.filter(e => e.paidBy === person && e.category === 'Grocery').reduce((s, e) => s + Number(e.amount), 0);
-      const depositsMade = unifiedMealDeposits.filter(d => d.person === person).reduce((s, d) => s + Number(d.amount), 0);
-      const totalCont = groceryPaid + depositsMade;
-      return { person, meals, guestMeals, mealCost, groceryPaid, depositsMade, totalContribution: totalCont, balance: totalCont - mealCost, plan };
+    return calculateMonthAccounts({
+      monthId: activeMonthId || 'default',
+      monthMeta: currentMonthObj,
+      roommatesData,
+      expenses,
+      dailyMeals,
+      fixedCosts,
+      foodDeposits,
+      manualAdjustments,
     });
-
-    // Individual Account ledger:
-    // - If member is 'meal': ONLY calculated for Chef fixed cost and Meal/Grocery (no Rent, WiFi, Electricity, etc.)
-    // - If member is 'flat': ONLY calculated for fixed costs EXCEPT Chef, and 0 meal/grocery cost
-    // - If member is 'both': calculated for all fixed costs, chef, and meals/grocery
-    const indAccounts = roommates.map(person => {
-      const plan = getRoommatePlan(person);
-      const isMealMember = plan === 'meal' || plan === 'both';
-      const isFlatMember = plan === 'flat' || plan === 'both';
-
-      const mealDepositsMade = unifiedMealDeposits.filter(d => d.person === person).reduce((s, d) => s + safeNum(d.amount), 0);
-      const accountDepositsMade = accountDeposits.filter(e => e.paidBy === person).reduce((s, e) => s + safeNum(e.amount), 0);
-      const groceryPaid = expenses.filter(e => e.paidBy === person && e.category === 'Grocery').reduce((s, e) => s + safeNum(e.amount), 0);
-      const otherDirectPaid = expenses.filter(e => e.paidBy === person && !['Meal', 'Account', 'Grocery', 'Deposit'].includes(e.category)).reduce((s, e) => s + safeNum(e.amount), 0);
-      
-      const dynamicExpenses: Record<string, number> = {};
-      fixedCosts.forEach(fc => {
-        const isChef = fc.category.trim().toLowerCase() === 'chef';
-        if (isChef) {
-          // Chef is charged only if member is in meal or both
-          if (isMealMember) {
-            dynamicExpenses[fc.category] = fc.amount / mealEligibleCount;
-          }
-        } else {
-          // General flat costs (Rent, WiFi, etc.) charged only if member is in flat or both
-          if (isFlatMember) {
-            dynamicExpenses[fc.category] = fc.amount / flatEligibleCount;
-          }
-        }
-      });
-      
-      // Meals cost (own + guest) charged only if member is in meal or both
-      if (isMealMember) {
-        const myRegMeals = dailyMeals.reduce((s, d) => s + Number(d.meals[person] || 0), 0);
-        const myGuestMeals = dailyMeals.reduce((s, d) => s + Number((d.guest_meals || {})[person] || 0), 0);
-        dynamicExpenses['Meal'] = (myRegMeals + myGuestMeals) * costPerMeal;
-      }
-
-      // Special Feast / Selected-members split expenses
-      const specialSplitTotal = expenses
-        .filter((e) => e.category === 'Special')
-        .reduce((sum, e) => {
-          const participants = Array.isArray(e.split_among) && e.split_among.length > 0 ? e.split_among : roommates;
-          const isIncluded = participants.some((p) => p.trim().toLowerCase() === person.trim().toLowerCase());
-          if (!isIncluded || participants.length === 0) return sum;
-          return sum + safeNum(e.amount) / participants.length;
-        }, 0);
-      if (specialSplitTotal > 0) {
-        dynamicExpenses['Special Feast'] = specialSplitTotal;
-      }
-
-      const pMealDeposits = unifiedMealDeposits.filter(d => d.person === person).map(d => ({ id: d.id, date: d.date, description: 'Meal Fund Deposit', amount: safeNum(d.amount), type: 'deposit' as const }));
-      const pAccountDeposits = accountDeposits.filter(e => e.paidBy === person).map(e => ({ id: e.id, date: e.date, description: e.description || 'Account / Fixed Cost Deposit', amount: safeNum(e.amount), type: 'deposit' as const }));
-      const pGrocery = expenses.filter(e => e.paidBy === person && e.category === 'Grocery').map(e => ({ id: e.id, date: e.date, description: e.description, amount: safeNum(e.amount), type: 'expense' as const }));
-      const pOtherExps = expenses.filter(e => e.paidBy === person && !['Meal', 'Account', 'Grocery', 'Deposit'].includes(e.category)).map(e => ({ id: e.id, date: e.date, description: e.description, amount: safeNum(e.amount), type: 'expense' as const }));
-
-      const pTransactions = [...pMealDeposits, ...pAccountDeposits, ...pGrocery, ...pOtherExps].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-      const totalPaid = mealDepositsMade + accountDepositsMade + groceryPaid + otherDirectPaid;
-      const carryoverAdj = currentMonthObj?.carryover_enabled
-        ? safeNum(currentMonthObj?.carryover_balances?.[person])
-        : 0;
-
-      return { 
-        name: person, 
-        plan,
-        expenses: dynamicExpenses,
-        paid: totalPaid, 
-        manualAdjustment: safeNum(manualAdjustments[person]) + carryoverAdj,
-        transactions: pTransactions
-      };
-    });
-
-    return { groupFundBalance, totalDeposits, totalMealCost, costPerMeal, totalMeals, mealStats, indAccounts };
-  }, [roommates, roommatesData, expenses, dailyMeals, fixedCosts, foodDeposits, manualAdjustments, activeMonthId, currentMonthObj]);
+  }, [roommatesData, expenses, dailyMeals, fixedCosts, foodDeposits, manualAdjustments, activeMonthId, currentMonthObj]);
 
   const sortedMealStats = useMemo(() => {
     const stats = [...calculations.mealStats];
@@ -4325,6 +4191,31 @@ export default function App() {
                     />
                   ))}
                 </div>
+
+                {/* Multi-Month Calculation (MMC) — Compact 1-2 Line Card + Expandable Selector */}
+                {activeMonthId && (
+                  <MultiMonthCalculation
+                    isManager={effectiveIsManager}
+                    hostelName={currentMonthObj?.hostels?.name}
+                    activeMonthId={activeMonthId}
+                    months={visibleMonthsInHostel}
+                    currentMonthDataset={
+                      currentMonthObj
+                        ? {
+                            month: currentMonthObj,
+                            roommatesData,
+                            expenses,
+                            dailyMeals,
+                            fixedCosts,
+                            foodDeposits,
+                            manualAdjustments,
+                          }
+                        : null
+                    }
+                    currentUserId={session?.user?.id}
+                    registeredName={registeredName}
+                  />
+                )}
               </div>
             )}
 
