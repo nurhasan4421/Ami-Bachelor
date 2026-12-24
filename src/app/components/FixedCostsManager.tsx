@@ -196,7 +196,7 @@ export function FixedCostsManager({
         <span className="font-sf-regular text-xs text-[#626262] uppercase tracking-wider">
           {tr('Total Fixed Cost', 'মোট ফিক্সড খরচ')}
         </span>
-        <span className="font-sf-bold text-2xl text-[#141414]">৳{n(total.toFixed(2))}</span>
+        <span className="font-sf-bold text-2xl text-[#141414]">৳{n(Math.round(total))}</span>
       </div>
     </div>
   );

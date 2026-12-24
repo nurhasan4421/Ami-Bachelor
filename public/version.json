@@ -1,14 +1,16 @@
 {
-  "version": "2.1.4",
+  "version": "2.1.5",
   "releasedAt": "2026-12-24",
-  "titleEn": "Dynamic MMC PDF Filenames",
-  "titleBn": "ডায়নামিক MMC পিডিএফ ফাইলনাম",
+  "titleEn": "Whole-Number Hostel Accounts (Except Meal Rate)",
+  "titleBn": "পূর্ণসংখ্যায় হোস্টেল হিসাব (মিল রেট ব্যতীত)",
   "notesEn": [
-    "MMC report PDF filenames now dynamically include the selected month names, selected member name(s), and hostel name.",
-    "Both Manager MMC and Member MMC PDFs reflect exact selected scope cleanly in the filename and header."
+    "All hostel debit/credit balances, bills, deposits, fixed costs, carryovers, and MMC statements are now rounded cleanly to whole numbers with no fractional digits.",
+    "Meal Rate (Per Meal cost) continues to display exact fractional precision (e.g., ৳58.33).",
+    "Dynamic MMC PDF filenames include selected months, selected member names, and hostel name."
   ],
   "notesBn": [
-    "MMC রিপোর্ট পিডিএফ ফাইলের নামে এখন বাছাইকৃত মাসের নাম, সদস্যের নাম এবং হোস্টেলের নাম স্বয়ংক্রিয়ভাবে যুক্ত হবে।",
-    "ম্যানেজার ও সদস্য উভয়ের MMC পিডিএফেই নির্বাচিত মাস ও সদস্যের তথ্য ফাইলের নাম ও শিরোনামে দেখা যাবে।"
+    "মিল রেট ছাড়া পুরো হোস্টেলের সকল জমা/বাকি, বিল, ফিক্সড খরচ, ক্যারিওভার ও MMC হিসাব এখন ভগ্নাংশ ছাড়াই পূর্ণসংখ্যায় দেখানো হবে।",
+    "মিল প্রতি খরচ (মিল রেট) আগের মতোই দশমিকসহ নির্ভুল থাকবে।",
+    "MMC পিডিএফ ফাইলের নাম নির্বাচিত মাস, সদস্যের নাম ও হোস্টেলের নাম অনুযায়ী স্বয়ংক্রিয়ভাবে তৈরি হবে।"
   ]
 }

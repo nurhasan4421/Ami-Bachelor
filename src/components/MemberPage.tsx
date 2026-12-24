@@ -10,6 +10,7 @@ import {
 import { Users, X, TrendingUp, Clock, Send } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
+import { roundWhole } from '@/lib/monthCalculations';
 import {
   isPastCutoffTime,
   formatCutoffTime,
@@ -115,12 +116,12 @@ export default function MemberPage({
     (a: any) => a.name.toLowerCase() === registeredName.toLowerCase()
   ) || calculations?.indAccounts?.[0];
 
-  const totalPaid = myAccount ? Number(myAccount.paid || 0) : 0;
+  const totalPaid = myAccount ? roundWhole(Number(myAccount.paid || 0)) : 0;
   const totalBill = myAccount?.expenses
-    ? (Object.values(myAccount.expenses).reduce((sum: number, val: any) => sum + (Number(val) || 0), 0) as number) + (Number(myAccount.manualAdjustment) || 0)
-    : (myAccount?.totalBill ?? 0);
+    ? roundWhole((Object.values(myAccount.expenses).reduce((sum: number, val: any) => sum + (Number(val) || 0), 0) as number) + (Number(myAccount.manualAdjustment) || 0))
+    : roundWhole(myAccount?.totalBill ?? 0);
   const rawBalance = totalPaid - totalBill;
-  const balance = isNaN(rawBalance) ? 0 : rawBalance;
+  const balance = isNaN(rawBalance) ? 0 : roundWhole(rawBalance);
   const isDue = balance < 0;
 
   const costPerMeal = calculations?.costPerMeal && !isNaN(Number(calculations.costPerMeal))
@@ -218,7 +219,7 @@ export default function MemberPage({
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
-                {balance > 0 ? `+${n(balance.toFixed(2))}` : n(balance.toFixed(2))}
+                {balance > 0 ? `+${n(balance)}` : n(balance)}
               </span>
             </span>
           </div>

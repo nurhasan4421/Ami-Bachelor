@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { User, ChevronDown, ChevronUp, Download, Receipt, Settings2, History, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
+import { roundWhole } from '@/lib/monthCalculations';
 import { useLanguage } from '@/lib/i18n';
 
 interface Transaction {
@@ -48,8 +49,10 @@ export function IndividualAccount({
     }
   }, [showAllAccounts]);
 
-  const totalExpenses = Object.values(expenses).reduce((sum, val) => sum + (val || 0), 0);
-  const totalDue = totalExpenses + manualAdjustment - paid;
+  const totalExpenses = roundWhole(Object.values(expenses).reduce((sum, val) => sum + (val || 0), 0));
+  const roundedManualAdjustment = roundWhole(manualAdjustment);
+  const roundedPaid = roundWhole(paid);
+  const totalDue = roundWhole(totalExpenses + roundedManualAdjustment - roundedPaid);
   const isExpanded = isLocalExpanded || showAllAccounts;
 
   const handleAddAdjustment = () => {
@@ -73,7 +76,7 @@ export function IndividualAccount({
     const expenseRows = Object.entries(expenses)
       .map(
         ([cat, amt]) =>
-          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${escapeHtml(cat)}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(amt.toFixed(2))}</span></div>`
+          `<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;"><span style="color:#64748b;">${escapeHtml(cat)}</span><span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(roundWhole(amt))}</span></div>`
       )
       .join('');
 
@@ -93,10 +96,10 @@ export function IndividualAccount({
 
         ${expenseRows}
 
-        ${manualAdjustment !== 0 ? `
+        ${roundedManualAdjustment !== 0 ? `
           <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;">
             <span style="color:#64748b;">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
-            <span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(manualAdjustment.toFixed(2))}</span>
+            <span style="font-family:monospace; font-size:14px; font-weight:700;">৳${n(roundedManualAdjustment)}</span>
           </div>
         ` : ''}
 
@@ -104,19 +107,19 @@ export function IndividualAccount({
 
         <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
           <span style="font-weight: 700; color: #475569;">${tr('Total Bill', 'মোট বিল')}</span>
-          <span style="font-family:monospace; font-size:15px; font-weight:700;">৳${n(totalExpenses.toFixed(2))}</span>
+          <span style="font-family:monospace; font-size:15px; font-weight:700;">৳${n(totalExpenses)}</span>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color: #16a34a;">
           <span style="font-weight: 700;">${tr('Paid / Deposited', 'পরিশোধিত / জমা')}</span>
-          <span style="font-family:monospace; font-size:15px; font-weight:700;">- ৳${n(paid.toFixed(2))}</span>
+          <span style="font-family:monospace; font-size:15px; font-weight:700;">- ৳${n(roundedPaid)}</span>
         </div>
 
         <div style="border-top: 2px dashed #cbd5e1; margin: 16px 0;"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:16px;">
           <span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span>
-          <span style="color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#475569'}; font-size: 18px; font-family: monospace;">৳${n(Math.abs(totalDue).toFixed(2))}</span>
+          <span style="color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#475569'}; font-size: 18px; font-family: monospace;">৳${n(Math.abs(totalDue))}</span>
         </div>
 
         <div style="display:block; padding:8px; border-radius:10px; font-size:12px; font-weight:800; text-align:center; margin-top:20px; text-transform:uppercase; background: ${totalDue > 0 ? '#fee2e2' : totalDue < 0 ? '#dcfce7' : '#f1f5f9'}; color: ${totalDue > 0 ? '#dc2626' : totalDue < 0 ? '#16a34a' : '#64748b'}; border: 1px solid ${totalDue > 0 ? '#fca5a5' : totalDue < 0 ? '#86efac' : '#e2e8f0'};">
@@ -240,18 +243,18 @@ export function IndividualAccount({
             {Object.entries(expenses).map(([category, amount]) => (
               <div key={category} className="flex justify-between py-1 text-xs font-sf-medium border-b border-[#d6d6d6]/40 last:border-b-0">
                 <span className="capitalize text-[#626262]">{category}</span>
-                <span className="font-sf-bold text-[#141414]">৳{n(amount.toFixed(2))}</span>
+                <span className="font-sf-bold text-[#141414]">৳{n(roundWhole(amount))}</span>
               </div>
             ))}
-            {manualAdjustment !== 0 && (
+            {roundedManualAdjustment !== 0 && (
               <div className="flex justify-between items-center text-xs pt-1.5 border-t border-dashed border-[#d6d6d6]">
                 <span className="text-[#626262] font-sf-semibold">{tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
                 <span
                   className={`font-sf-bold ${
-                    manualAdjustment > 0 ? 'text-red-600' : 'text-emerald-600'
+                    roundedManualAdjustment > 0 ? 'text-red-600' : 'text-emerald-600'
                   }`}
                 >
-                  {manualAdjustment > 0 ? '+' : ''}৳{n(manualAdjustment.toFixed(2))}
+                  {roundedManualAdjustment > 0 ? '+' : ''}৳{n(roundedManualAdjustment)}
                 </span>
               </div>
             )}
@@ -263,7 +266,7 @@ export function IndividualAccount({
                 {tr('Total Generated Bill', 'মোট বিল')}
               </span>
               <span className="font-sf-bold text-sm text-[#141414]">
-                ৳{n(totalExpenses.toFixed(2))}
+                ৳{n(totalExpenses)}
               </span>
             </div>
             <div className="flex justify-between items-center px-1">
@@ -271,7 +274,7 @@ export function IndividualAccount({
                 {tr('Total Paid / Deposited', 'মোট পরিশোধ / জমা')}
               </span>
               <span className="font-sf-bold text-sm text-emerald-700">
-                - ৳{n(paid.toFixed(2))}
+                - ৳{n(roundedPaid)}
               </span>
             </div>
             <div className="flex justify-between items-center px-1 pt-2 border-t border-[#d6d6d6]">
@@ -295,7 +298,7 @@ export function IndividualAccount({
                     : 'text-[#141414]'
                 }`}
               >
-                ৳{n(Math.abs(totalDue).toFixed(2))}
+                ৳{n(Math.abs(totalDue))}
               </span>
             </div>
           </div>
@@ -345,7 +348,7 @@ export function IndividualAccount({
                           </p>
                         </div>
                       </div>
-                      <p className="font-sf-bold text-xs text-[#141414]">৳{n(t.amount.toFixed(2))}</p>
+                      <p className="font-sf-bold text-xs text-[#141414]">৳{n(roundWhole(t.amount))}</p>
                     </div>
                   ))
                 ) : (

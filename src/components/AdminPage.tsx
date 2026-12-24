@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { roundWhole } from '@/lib/monthCalculations';
 import {
   DashboardHeader,
   Icon,
@@ -160,8 +161,8 @@ export default function AdminPage({
   };
 
   // Dynamic calculations from real Supabase data
-  const totalMealDeposited = calculations?.totalDeposits || 0;
-  const groupFundBalance = calculations?.groupFundBalance !== undefined ? calculations.groupFundBalance : 0;
+  const totalMealDeposited = roundWhole(calculations?.totalDeposits || 0);
+  const groupFundBalance = calculations?.groupFundBalance !== undefined ? roundWhole(calculations.groupFundBalance) : 0;
   const isDue = groupFundBalance < 0;
 
   const costPerMeal = calculations?.costPerMeal ? Number(calculations.costPerMeal).toFixed(2) : '0.00';
@@ -302,7 +303,7 @@ export default function AdminPage({
             <span className="font-sf-bold text-[18px]">
               ৳{' '}
               <span className={isDue ? 'text-red-600' : 'text-emerald-400'}>
-                {groupFundBalance > 0 ? `+${n(groupFundBalance.toFixed(2))}` : n(groupFundBalance.toFixed(2))}
+                {groupFundBalance > 0 ? `+${n(groupFundBalance)}` : n(groupFundBalance)}
               </span>
             </span>
           </div>

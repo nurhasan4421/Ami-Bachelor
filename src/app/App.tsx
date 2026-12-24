@@ -27,7 +27,7 @@ import {
 import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { MultiMonthCalculation } from '@/components/MultiMonthCalculation';
-import { calculateMonthAccounts } from '@/lib/monthCalculations';
+import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
@@ -98,9 +98,10 @@ interface MemberAvail { id: number; user_id: string; name: string; status: 'in'|
 type ViewState = 'dashboard' | 'timeline' | 'fixed-costs' | 'meals' | 'expenses' | 'accounts' | 'manage-hostel' | 'settings' | 'availability' | 'super-admin' | 'about';
 const StatusBadge = ({ balance }: { balance: number }) => {
   const { tr, n } = useLanguage();
-  if (Math.abs(balance) < 1) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Paid', 'পরিশোধিত')}</span>;
-  if (balance > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{n(balance.toFixed(0))}</span>;
-  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{n(Math.abs(balance).toFixed(0))}</span>;
+  const whole = roundWhole(balance);
+  if (whole === 0) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Paid', 'পরিশোধিত')}</span>;
+  if (whole > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{n(whole)}</span>;
+  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{n(Math.abs(whole))}</span>;
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
@@ -1200,14 +1201,14 @@ export default function App() {
               <td><b>${escapeHtml(e.description)}</b></td>
               <td><span style="font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${escapeHtml(e.category)}</span></td>
               <td>${escapeHtml(e.paidBy)}</td>
-              <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
+              <td class="text-right font-mono">৳${n(roundWhole(Number(e.amount || 0)))}</td>
             </tr>
           `).join('')}
         </tbody>
         <tfoot>
           <tr style="background: #f8fafc; font-weight: bold;">
             <td colspan="4" class="text-right">${tr('TOTAL EXPENSES:', 'মোট খরচ:')}</td>
-            <td class="text-right font-mono" style="color: #ff0000; font-size: 15px;">৳${n(totalExp.toFixed(2))}</td>
+            <td class="text-right font-mono" style="color: #ff0000; font-size: 15px;">৳${n(roundWhole(totalExp))}</td>
           </tr>
         </tfoot>
       </table>
@@ -1322,9 +1323,9 @@ export default function App() {
     // Snapshot previous month closing balances (+Due / -Credit) so carry-over can be toggled anytime
     const carryBalances: Record<string, number> = {};
     calculations.indAccounts.forEach((acc) => {
-      const totalBill = Object.values(acc.expenses).reduce((s, v) => s + v, 0) + acc.manualAdjustment;
-      const closingDue = Number((totalBill - acc.paid).toFixed(2));
-      if (Math.abs(closingDue) >= 0.01) {
+      const totalBill = roundWhole(Object.values(acc.expenses).reduce((s, v) => s + v, 0) + acc.manualAdjustment);
+      const closingDue = roundWhole(totalBill - roundWhole(acc.paid));
+      if (closingDue !== 0) {
         carryBalances[acc.name] = closingDue;
       }
     });
@@ -2016,14 +2017,15 @@ export default function App() {
         </thead>
         <tbody>
           ${calculations.indAccounts.map(a => {
-            const totalBill = Object.values(a.expenses).reduce((sum, val) => sum + val, 0) + a.manualAdjustment;
-            const bal = totalBill - a.paid;
+            const totalBill = roundWhole(Object.values(a.expenses).reduce((sum, val) => sum + val, 0) + a.manualAdjustment);
+            const paid = roundWhole(a.paid);
+            const bal = roundWhole(totalBill - paid);
             return `
               <tr>
                 <td><b>${escapeHtml(a.name)}</b></td>
-                <td class="text-right font-mono">৳${n(totalBill.toFixed(2))}</td>
-                <td class="text-right font-mono">৳${n(a.paid.toFixed(2))}</td>
-                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+n(bal.toFixed(2)) : tr('CR', 'জমা') + ' ৳'+n(Math.abs(bal).toFixed(2))}</td>
+                <td class="text-right font-mono">৳${n(totalBill)}</td>
+                <td class="text-right font-mono">৳${n(paid)}</td>
+                <td class="text-right font-mono ${bal > 0 ? 'due' : 'credit'}">${bal > 0 ? tr('DUE', 'বাকি') + ' ৳'+n(bal) : tr('CR', 'জমা') + ' ৳'+n(Math.abs(bal))}</td>
               </tr>
             `;
           }).join('')}
@@ -2043,8 +2045,8 @@ export default function App() {
           ${fixedCosts.map(f => `
             <tr>
               <td>${escapeHtml(f.category)}</td>
-              <td class="text-right font-mono">৳${n(f.amount.toFixed(2))}</td>
-              <td class="text-right font-mono">৳${n((f.amount / Math.max(1, roommates.length)).toFixed(2))}</td>
+              <td class="text-right font-mono">৳${n(roundWhole(f.amount))}</td>
+              <td class="text-right font-mono">৳${n(roundWhole(f.amount / Math.max(1, roommates.length)))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -2068,7 +2070,7 @@ export default function App() {
               <td>${escapeHtml(e.description)}</td>
               <td>${escapeHtml(e.category)}</td>
               <td>${escapeHtml(e.paidBy)}</td>
-              <td class="text-right font-mono">৳${n(Number(e.amount || 0).toFixed(2))}</td>
+              <td class="text-right font-mono">৳${n(roundWhole(Number(e.amount || 0)))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -2147,12 +2149,13 @@ export default function App() {
     const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     const hostelName = currentMonthObj?.hostels?.name || "Ami Bachelor Workspace";
    const allReceiptsHTML = displayedAccounts.map((acc, index) => {
-  const totalBill = Object.values(acc.expenses).reduce((a, b) => a + b, 0) + acc.manualAdjustment;
-  const totalDue = totalBill - acc.paid;
+  const totalBill = roundWhole(Object.values(acc.expenses).reduce((a, b) => a + b, 0) + acc.manualAdjustment);
+  const paidRounded = roundWhole(acc.paid);
+  const totalDue = roundWhole(totalBill - paidRounded);
   
   // Create dynamic expense rows
   const expenseRows = Object.entries(acc.expenses).map(([cat, amt]) => 
-    `<div class="row"><span class="label">${escapeHtml(cat)}</span><span class="value"><span class="bengali-font">৳</span>${n(amt.toFixed(2))}</span></div>`
+    `<div class="row"><span class="label">${escapeHtml(cat)}</span><span class="value"><span class="bengali-font">৳</span>${n(roundWhole(amt))}</span></div>`
   ).join('');
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
@@ -2166,12 +2169,12 @@ export default function App() {
       <span class="value" style="font-family: inherit; font-size: 16px; text-transform: capitalize;">${escapeHtml(acc.name)}</span>
     </div>
     ${expenseRows}
-    ${acc.manualAdjustment !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${n(acc.manualAdjustment.toFixed(2))}</span></div>` : ''}
+    ${roundWhole(acc.manualAdjustment) !== 0 ? `<div class="row"><span class="label">${tr('Manual Adjustment', 'হাতে সমন্বয়')}</span><span class="value"><span class="bengali-font">৳</span>${n(roundWhole(acc.manualAdjustment))}</span></div>` : ''}
     <div class="divider"></div>
-    <div class="row"><span class="label" style="font-weight: 700;">${tr('Total Generated Bill', 'মোট বিল')}</span><span class="value"><span class="bengali-font">৳</span>${n(totalBill.toFixed(2))}</span></div>
-    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">${tr('Amount Paid/Deposited', 'পরিশোধিত / জমা')}</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${n(acc.paid.toFixed(2))}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700;">${tr('Total Generated Bill', 'মোট বিল')}</span><span class="value"><span class="bengali-font">৳</span>${n(totalBill)}</span></div>
+    <div class="row"><span class="label" style="font-weight: 700; color: #22c55e;">${tr('Amount Paid/Deposited', 'পরিশোধিত / জমা')}</span><span class="value" style="color: #22c55e;">- <span class="bengali-font">৳</span>${n(paidRounded)}</span></div>
     <div class="divider" style="border-top: 2px dashed #cbd5e1;"></div>
-    <div class="total-row"><span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span><span><span class="bengali-font">৳</span>${n(Math.abs(totalDue).toFixed(2))}</span></div>
+    <div class="total-row"><span>${tr('FINAL BALANCE', 'চূড়ান্ত ব্যালেন্স')}</span><span><span class="bengali-font">৳</span>${n(Math.abs(totalDue))}</span></div>
     <div class="status-badge ${totalDue > 0 ? 'status-due' : totalDue < 0 ? 'status-credit' : 'status-settled'}">${totalDue > 0 ? tr('PAYMENT DUE', 'বাকি আছে') : totalDue < 0 ? tr('ACCOUNT IN CREDIT', 'জমা রয়েছে') : tr('ACCOUNT SETTLED', 'হিসাব পরিশোধিত')}</div>
   </div>`;
 }).join('');
@@ -4113,7 +4116,7 @@ export default function App() {
                             </div>
                           </div>
                           <p className="font-sf-bold text-sm text-[#141414]">
-                            ৳{n(Number(exp.amount).toFixed(2))}
+                            ৳{n(roundWhole(Number(exp.amount)))}
                           </p>
                         </div>
                       ))

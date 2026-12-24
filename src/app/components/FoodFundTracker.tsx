@@ -57,7 +57,7 @@ export function FoodFundTracker({
                 totalRemainingDue < 0 ? 'text-red-600' : 'text-emerald-600'
               }`}
             >
-              {totalRemainingDue < 0 ? '-' : '+'}৳{n(Math.abs(totalRemainingDue).toFixed(2))}
+              {Math.round(totalRemainingDue) < 0 ? '-' : '+'}৳{n(Math.round(Math.abs(totalRemainingDue)))}
             </p>
           </div>
         )}

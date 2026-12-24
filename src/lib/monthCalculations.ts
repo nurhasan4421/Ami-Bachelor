@@ -92,9 +92,21 @@ export interface MonthCalculationResult {
 
 const safeNum = (v: unknown): number => parseFloat(String(v ?? '0')) || 0;
 
+/**
+ * Rounds currency/hostel calculation values to the nearest whole integer
+ * symmetrically around zero (normalizing -0 to 0).
+ */
+export function roundWhole(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.round(Math.abs(value));
+  if (rounded === 0) return 0;
+  return value < 0 ? -rounded : rounded;
+}
+
 export function getBalanceStatus(netBalance: number): BalanceStatus {
-  if (Math.abs(netBalance) < 0.5) return 'settled';
-  return netBalance > 0 ? 'credited' : 'debited';
+  const whole = roundWhole(netBalance);
+  if (whole === 0) return 'settled';
+  return whole > 0 ? 'credited' : 'debited';
 }
 
 export function canonicalMemberKey(userId?: string | null, name?: string): string {
@@ -151,7 +163,7 @@ export function calculateMonthAccounts(params: {
   const groupFundSpent = expenses
     .filter((e) => e.paidBy === 'Meal')
     .reduce((sum, e) => sum + safeNum(e.amount), 0);
-  const groupFundBalance = totalDeposits - groupFundSpent;
+  const groupFundBalance = roundWhole(totalDeposits - groupFundSpent);
 
   const totalMealCost = expenses
     .filter((e) => e.category !== 'Special' && (e.paidBy === 'Meal' || e.category === 'Grocery'))
@@ -208,23 +220,23 @@ export function calculateMonthAccounts(params: {
       ? dailyMeals.reduce((sum, day) => sum + Number((day.guest_meals || {})[person] || 0), 0)
       : 0;
     const meals = regularMeals + guestMeals;
-    const mealCost = meals * costPerMeal;
+    const mealCost = roundWhole(meals * costPerMeal);
     const groceryPaid = expenses
       .filter((e) => e.paidBy === person && e.category === 'Grocery')
       .reduce((s, e) => s + Number(e.amount), 0);
     const depositsMade = unifiedMealDeposits
       .filter((d) => d.person === person)
       .reduce((s, d) => s + Number(d.amount), 0);
-    const totalCont = groceryPaid + depositsMade;
+    const totalCont = roundWhole(groceryPaid + depositsMade);
     return {
       person,
       meals,
       guestMeals,
       mealCost,
-      groceryPaid,
-      depositsMade,
+      groceryPaid: roundWhole(groceryPaid),
+      depositsMade: roundWhole(depositsMade),
       totalContribution: totalCont,
-      balance: totalCont - mealCost,
+      balance: roundWhole(totalCont - mealCost),
       plan,
     };
   });
@@ -257,10 +269,10 @@ export function calculateMonthAccounts(params: {
       const isChef = fc.category.trim().toLowerCase() === 'chef';
       if (isChef) {
         if (isMealMember) {
-          dynamicExpenses[fc.category] = safeNum(fc.amount) / mealEligibleCount;
+          dynamicExpenses[fc.category] = roundWhole(safeNum(fc.amount) / mealEligibleCount);
         }
       } else if (isFlatMember) {
-        dynamicExpenses[fc.category] = safeNum(fc.amount) / flatEligibleCount;
+        dynamicExpenses[fc.category] = roundWhole(safeNum(fc.amount) / flatEligibleCount);
       }
     });
 
@@ -270,7 +282,7 @@ export function calculateMonthAccounts(params: {
         (s, d) => s + Number((d.guest_meals || {})[person] || 0),
         0
       );
-      dynamicExpenses['Meal'] = (myRegMeals + myGuestMeals) * costPerMeal;
+      dynamicExpenses['Meal'] = roundWhole((myRegMeals + myGuestMeals) * costPerMeal);
     }
 
     const specialSplitTotal = expenses
@@ -284,8 +296,8 @@ export function calculateMonthAccounts(params: {
         if (!isIncluded || participants.length === 0) return sum;
         return sum + safeNum(e.amount) / participants.length;
       }, 0);
-    if (specialSplitTotal > 0) {
-      dynamicExpenses['Special Feast'] = specialSplitTotal;
+    if (roundWhole(specialSplitTotal) > 0) {
+      dynamicExpenses['Special Feast'] = roundWhole(specialSplitTotal);
     }
 
     const pMealDeposits: AccountTransactionItem[] = unifiedMealDeposits
@@ -333,15 +345,16 @@ export function calculateMonthAccounts(params: {
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     );
 
-    const totalPaid = mealDepositsMade + accountDepositsMade + groceryPaid + otherDirectPaid;
+    const totalPaid = roundWhole(mealDepositsMade + accountDepositsMade + groceryPaid + otherDirectPaid);
     const carryoverAdj =
       !excludeCarryover && monthMeta?.carryover_enabled
         ? safeNum(monthMeta?.carryover_balances?.[person])
         : 0;
-    const manualAdjustment = safeNum(manualAdjustments[person]) + carryoverAdj;
-    const totalBill =
-      Object.values(dynamicExpenses).reduce((a, b) => a + b, 0) + manualAdjustment;
-    const netBalance = totalPaid - totalBill;
+    const manualAdjustment = roundWhole(safeNum(manualAdjustments[person]) + carryoverAdj);
+    const totalBill = roundWhole(
+      Object.values(dynamicExpenses).reduce((a, b) => a + b, 0) + manualAdjustment
+    );
+    const netBalance = roundWhole(totalPaid - totalBill);
 
     return {
       name: person,
@@ -505,16 +518,17 @@ export function computeMultiMonthCalculation(params: {
   let totalCredited = 0;
   let totalDebited = 0;
   for (const m of members) {
-    if (m.netBalance > 0.5) totalCredited += m.netBalance;
-    else if (m.netBalance < -0.5) totalDebited += Math.abs(m.netBalance);
+    const net = roundWhole(m.netBalance);
+    if (net > 0) totalCredited += net;
+    else if (net < 0) totalDebited += Math.abs(net);
   }
 
   return {
     includedMonths,
     members,
-    totalCredited,
-    totalDebited,
-    netCombined: totalCredited - totalDebited,
+    totalCredited: roundWhole(totalCredited),
+    totalDebited: roundWhole(totalDebited),
+    netCombined: roundWhole(totalCredited - totalDebited),
   };
 }
 

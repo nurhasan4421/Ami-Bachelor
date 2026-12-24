@@ -17,6 +17,7 @@ import {
   buildMmcReportFilename,
   canonicalMemberKey,
   getBalanceStatus,
+  roundWhole,
   type MonthDataset,
   type MonthCalculationResult,
   type MmcAggregateResult,
@@ -211,9 +212,10 @@ export function MultiMonthCalculation({
   }, [isManager, months, monthCalcMap, selectedMonthIds]);
 
   const formatSignedBalance = (netBalance: number) => {
-    const abs = Math.abs(netBalance).toFixed(2);
-    if (Math.abs(netBalance) < 0.5) return `৳${n('0.00')}`;
-    return netBalance > 0 ? `+৳${n(abs)}` : `-৳${n(abs)}`;
+    const rounded = roundWhole(netBalance);
+    if (rounded === 0) return `৳${n(0)}`;
+    const abs = Math.abs(rounded);
+    return rounded > 0 ? `+৳${n(abs)}` : `-৳${n(abs)}`;
   };
 
   const statusBadge = (netBalance: number) => {
@@ -352,27 +354,27 @@ export function MultiMonthCalculation({
       .map((m) => {
         const badge =
           m.status === 'credited'
-            ? `<span class="credit">${tr('CREDITED', 'জমা')} +৳${n(m.netBalance.toFixed(2))}</span>`
+            ? `<span class="credit">${tr('CREDITED', 'জমা')} +৳${n(Math.abs(roundWhole(m.netBalance)))}</span>`
             : m.status === 'debited'
-            ? `<span class="due">${tr('DEBITED', 'বাকি')} -৳${n(Math.abs(m.netBalance).toFixed(2))}</span>`
-            : `<span>${tr('SETTLED', 'সমান')} ৳0.00</span>`;
+            ? `<span class="due">${tr('DEBITED', 'বাকি')} -৳${n(Math.abs(roundWhole(m.netBalance)))}</span>`
+            : `<span>${tr('SETTLED', 'সমান')} ৳${n(0)}</span>`;
         const subMonths = m.months
           .map(
             (mm) =>
               `<div style="font-size:11px;color:#475569;margin-top:2px;">• ${escapeHtml(mm.monthName)}: ${
                 mm.status === 'credited'
-                  ? `<span class="credit">+৳${n(mm.netBalance.toFixed(2))}</span>`
+                  ? `<span class="credit">+৳${n(Math.abs(roundWhole(mm.netBalance)))}</span>`
                   : mm.status === 'debited'
-                  ? `<span class="due">-৳${n(Math.abs(mm.netBalance).toFixed(2))}</span>`
-                  : `৳0.00`
+                  ? `<span class="due">-৳${n(Math.abs(roundWhole(mm.netBalance)))}</span>`
+                  : `৳${n(0)}`
               }</div>`
           )
           .join('');
         return `
           <tr>
             <td><b>${escapeHtml(m.name)}</b>${subMonths}</td>
-            <td class="text-right font-mono">৳${n(m.totalBill.toFixed(2))}</td>
-            <td class="text-right font-mono">৳${n(m.totalPaid.toFixed(2))}</td>
+            <td class="text-right font-mono">৳${n(roundWhole(m.totalBill))}</td>
+            <td class="text-right font-mono">৳${n(roundWhole(m.totalPaid))}</td>
             <td class="text-right font-mono">${badge}</td>
           </tr>
         `;
@@ -1033,7 +1035,7 @@ export function MultiMonthCalculation({
                     {tr('Total Credited', 'মোট জমা (পাবেন)')}
                   </p>
                   <p className="font-sf-bold text-base text-emerald-700">
-                    +৳{n(managerResult.totalCredited.toFixed(2))}
+                    +৳{n(roundWhole(managerResult.totalCredited))}
                   </p>
                 </div>
                 <div className="p-3 text-center">
@@ -1041,7 +1043,7 @@ export function MultiMonthCalculation({
                     {tr('Total Debited', 'মোট বাকি (দিবেন)')}
                   </p>
                   <p className="font-sf-bold text-base text-red-600">
-                    -৳{n(managerResult.totalDebited.toFixed(2))}
+                    -৳{n(roundWhole(managerResult.totalDebited))}
                   </p>
                 </div>
               </div>
