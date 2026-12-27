@@ -78,6 +78,7 @@ export default function MemberPage(props: MemberPageProps) {
         monthName={props.monthName}
         roommates={props.roommates}
         calculations={props.calculations}
+        mealSchedule={props.mealSchedule}
         availability={props.availability}
         onToggleAvailability={props.onToggleAvailability}
         expensesList={props.expensesList}

@@ -5,22 +5,22 @@ import {
   Utensils,
   Plus,
   LayoutGrid,
-  ChevronRight,
-  ReceiptText,
   Users,
-  Wallet,
-  Calendar,
   Send,
   UserCheck,
   UserX,
   Clock,
-  ShieldCheck,
   Trash2,
+  TrendingUp,
+  X,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { roundWhole } from '@/lib/monthCalculations';
 import {
   DashboardHeader,
+  InfoCard,
+  SectionTitle,
+  SheetCard,
   type DashboardView,
   type PendingJoinRequest,
 } from '@/components/DashboardShared';
@@ -43,6 +43,8 @@ interface Ui2DashboardProps {
   monthName?: string;
   roommates?: string[];
   calculations?: any;
+  mealSchedule?: { breakfast: string; lunch: string; dinner: string };
+  onUpdateMealMenu?: (type: 'breakfast' | 'lunch' | 'dinner', value: string) => void;
   availability?: Array<{ id: number; name: string; status: 'in' | 'out'; user_id?: string }>;
   onToggleAvailability?: (status: 'in' | 'out') => void;
   expensesList?: any[];
@@ -92,10 +94,13 @@ export function Ui2Dashboard({
   monthName = '',
   roommates = [],
   calculations,
+  mealSchedule = { breakfast: '0', lunch: '0', dinner: '0' },
+  onUpdateMealMenu,
   availability = [],
   onToggleAvailability,
   expensesList = [],
   foodDeposits = [],
+  dailyMeals = [],
   fixedCosts = [],
   broadcastNotice = '',
   onSendNotice,
@@ -133,23 +138,39 @@ export function Ui2Dashboard({
   const [hideAmount, setHideAmount] = useState(false);
   const [showManageEntriesModal, setShowManageEntriesModal] = useState(false);
   const [showMemberNoticeBanner, setShowMemberNoticeBanner] = useState(false);
+  const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
+  const [expenseFilter, setExpenseFilter] = useState<'all' | 'deposits' | 'grocery'>('all');
+  const [editingMealType, setEditingMealType] = useState<'breakfast' | 'lunch' | 'dinner' | null>(null);
+  const [mealMenuInput, setMealMenuInput] = useState('');
   const [requestedLogTab, setRequestedLogTab] = useState<{ tab: 'expense' | 'meal'; seq: number }>({
     tab: 'expense',
     seq: 0,
   });
   const [pulseLogCard, setPulseLogCard] = useState(false);
 
-  // Member & Manager calculations (whole integer currency, fractional Meal Rate only)
+  // Calculations mirroring UI 1 exact contents (whole numbers everywhere except fractional Meal Rate)
   const costPerMeal = calculations?.costPerMeal
     ? Number(calculations.costPerMeal).toFixed(2)
     : '0.00';
   const totalMeals = roundWhole(calculations?.totalMeals || 0);
+  const totalMealCost = (calculations?.costPerMeal && calculations?.totalMeals)
+    ? roundWhole(Number(calculations.costPerMeal) * Number(calculations.totalMeals))
+    : roundWhole(calculations?.totalMealCost || 0);
   const groupFundBalance = roundWhole(calculations?.groupFundBalance || 0);
   const totalMealDeposited = roundWhole(calculations?.totalDeposits || 0);
-  const totalFixedCost = roundWhole(
-    fixedCosts.reduce((sum, c) => sum + Number(c.amount || 0), 0)
-  );
 
+  // Fixed Costs / Rent & Utilities (exact UI 1 math)
+  const totalFixedCosts = roundWhole(fixedCosts.reduce((sum, fc) => sum + Number(fc.amount || 0), 0));
+  const fixedExpensesPaid = roundWhole(
+    expensesList
+      .filter((e) => e.category === 'Account' || fixedCosts.some((f) => f.category.toLowerCase() === e.category?.toLowerCase()))
+      .reduce((s, e) => s + Number(e.amount || 0), 0)
+  );
+  const fixedDueToPay = Math.max(0, totalFixedCosts - fixedExpensesPaid);
+  const fixedCollected = Math.min(totalFixedCosts, fixedExpensesPaid);
+  const fixedToBeCollected = Math.max(0, totalFixedCosts - fixedCollected);
+
+  // Member specific metrics (exact UI 1 math)
   const myAccount =
     calculations?.indAccounts?.find(
       (a: any) =>
@@ -158,15 +179,70 @@ export function Ui2Dashboard({
     ) || calculations?.indAccounts?.[0];
 
   const myTotalPaid = myAccount ? roundWhole(myAccount.paid || 0) : 0;
-  const myBalance = myAccount ? roundWhole(myAccount.netBalance ?? (myTotalPaid - (myAccount.totalBill || 0))) : 0;
+  const myTotalBill = myAccount?.expenses
+    ? roundWhole(
+        (Object.values(myAccount.expenses).reduce((s: number, val: any) => s + (Number(val) || 0), 0) as number) +
+          (Number(myAccount.manualAdjustment) || 0)
+      )
+    : roundWhole(myAccount?.totalBill ?? 0);
+  const myBalance = roundWhole(myTotalPaid - myTotalBill);
   const myMeals =
     calculations?.mealStats?.find(
       (s: any) => s.person?.toLowerCase() === registeredName.toLowerCase()
-    )?.meals || 0;
+    )?.meals || myAccount?.mealsCount || 0;
+  const myMealCost =
+    myAccount?.expenses?.['Meal'] !== undefined
+      ? roundWhole(Number(myAccount.expenses['Meal']))
+      : roundWhole(myAccount?.mealCost || 0);
+  const roommateCount = roommates.length || 1;
 
   const heroPrimaryAmount = isManager ? groupFundBalance : myBalance;
   const isHeroDue = heroPrimaryAmount < 0;
 
+  // Members Deposit rail (exact UI 1 content)
+  const memberDepositList = (calculations?.indAccounts || []).map((a: any) => ({
+    person: a.name,
+    amount: roundWhole(Number(a.paid || 0)),
+  }));
+  const totalDepositRailSum = memberDepositList.reduce((s: number, d: any) => s + Number(d.amount), 0);
+
+  // Filtered Expense History (exact UI 1 content)
+  const allTransactionItems = [
+    ...expensesList.map((e: any) => ({
+      id: `exp-${e.id}`,
+      rawId: e.id,
+      recordType: 'expense' as const,
+      title: e.description,
+      person: e.paidBy,
+      category: e.category || 'Grocery',
+      dateRaw: e.date,
+      dateFormatted: n(new Date(e.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
+      amount: roundWhole(Number(e.amount || 0)),
+    })),
+    ...foodDeposits.map((d: any) => ({
+      id: `dep-${d.id}`,
+      rawId: d.id,
+      recordType: 'deposit' as const,
+      title: 'Food Fund Deposit',
+      person: d.person,
+      category: 'Deposit',
+      dateRaw: d.date,
+      dateFormatted: n(new Date(d.date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' })),
+      amount: roundWhole(Number(d.amount || 0)),
+    })),
+  ].sort((a, b) => new Date(b.dateRaw).getTime() - new Date(a.dateRaw).getTime());
+
+  const displayedExpenses = allTransactionItems.filter((item) => {
+    if (expenseFilter === 'deposits') return item.category === 'Deposit' || item.category === 'Meal' || item.category === 'Account';
+    if (expenseFilter === 'grocery') return item.category === 'Grocery';
+    return true;
+  });
+  const displayedTotalSum = displayedExpenses.reduce((s, item) => s + item.amount, 0);
+
+  const recentGroceryItems = allTransactionItems.filter((item) => item.category === 'Grocery');
+  const monthGroceryTotal = recentGroceryItems.reduce((s, item) => s + item.amount, 0);
+
+  // Availability
   const totalIn = availability.filter((a) => a.status === 'in').length;
   const totalOut = availability.filter((a) => a.status === 'out').length;
   const myAvailRecord = availability.find(
@@ -174,14 +250,6 @@ export function Ui2Dashboard({
   );
   const myCurrentStatus = myAvailRecord?.status || 'in';
   const cutoffPassed = !isManager && isPastCutoffTime(mealCutoffTime);
-
-  const recentFeed = [...expensesList]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 6);
-
-  const recentDeposits = [...foodDeposits]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 4);
 
   const jumpToLogEntry = (tab: 'expense' | 'meal') => {
     setRequestedLogTab((prev) => ({ tab, seq: prev.seq + 1 }));
@@ -225,9 +293,8 @@ export function Ui2Dashboard({
         onOpenUpdateModal={onOpenUpdateModal}
       />
 
-      {/* Responsive Desktop/Tablet Grid Wrapper */}
       <main className="mx-auto w-[calc(100%-32px)] max-w-[1060px] pt-2 space-y-5">
-        {/* Member Broadcast Modal if triggered via Bell */}
+        {/* Member Notice Popup */}
         {!isManager && showMemberNoticeBanner && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
@@ -256,182 +323,132 @@ export function Ui2Dashboard({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT COLUMN (Mobile: top stacked; Desktop: 7 cols) */}
-          <div className="lg:col-span-7 space-y-4">
-            {/* 1. Volt Lime Hero Balance Card (inspired by right phone screen) */}
-            <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#c6ff1a] via-[#b4f000] to-[#9cd600] p-5 sm:p-6 text-[#132a0a] shadow-lg shadow-[#b4f000]/25 border border-[#a8e200]">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 font-sf-bold text-xs text-[#132a0a]/85">
-                    <span>{isManager ? tr('Meal Fund Balance', 'মিল ফান্ড ব্যালেন্স') : tr('Total Net Balance', 'মোট নিট ব্যালেন্স')}</span>
-                    <button
-                      type="button"
-                      onClick={() => setHideAmount((v) => !v)}
-                      aria-label={tr('Toggle balance visibility', 'ব্যালেন্স লুকান বা দেখুন')}
-                      className="p-1 rounded-full hover:bg-[#132a0a]/10 transition-colors cursor-pointer"
-                    >
-                      {hideAmount ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {monthName && (
-                    <span className="px-2.5 py-1 rounded-full bg-white/75 backdrop-blur-xs text-[#132a0a] font-sf-black text-[10px] uppercase tracking-wider">
-                      {monthName}
+        {/* 1. Volt Lime Hero Card — Exact UI 1 Content (Manager / Member) */}
+        <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#c6ff1a] via-[#b4f000] to-[#9cd600] px-[22px] py-[19px] text-[#132a0a] shadow-lg shadow-[#b4f000]/25 border border-[#a8e200]">
+          {/* Top Row: Avatar, Name, @username, Role, Hostel Name & Member count + Privacy Eye */}
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-[42px] w-[42px] rounded-full bg-[#132a0a] text-[#b4f000] font-sf-black text-sm flex items-center justify-center shrink-0">
+                {(registeredName || 'A').charAt(0).toUpperCase()}
+              </div>
+              <div className="flex flex-col justify-center gap-[1px] min-w-0">
+                <p className="text-[11px] font-sf-bold uppercase flex items-center gap-1.5 flex-wrap">
+                  <span className="truncate">{registeredName}</span>
+                  {registeredUsername && (
+                    <span className="text-[10px] font-mono lowercase text-[#234d11]/80">@{registeredUsername}</span>
+                  )}
+                  {isManager && (
+                    <span className="text-[9px] bg-[#132a0a] text-[#b4f000] px-2 py-0.5 rounded-full font-sf-bold">
+                      {tr('Manager', 'ম্যানেজার')}
                     </span>
                   )}
-                  <span className="px-2.5 py-1 rounded-full bg-[#132a0a] text-[#b4f000] font-sf-black text-[10px] uppercase">
-                    {isManager ? tr('Manager', 'ম্যানেজার') : tr('Member', 'সদস্য')}
-                  </span>
-                </div>
+                </p>
+                <p className="font-sf-black text-[19px] leading-tight truncate">{hostelName}</p>
               </div>
+            </div>
 
-              {/* Giant Clean Whole Balance */}
-              <div className="my-1">
-                <p className={`font-sf-black text-[34px] sm:text-[40px] tracking-tight leading-none ${isHeroDue ? 'text-[#dc2626] ui-neg-text' : 'text-[#132a0a]'}`}>
-                  {hideAmount
-                    ? '৳ •••••'
-                    : heroPrimaryAmount > 0
+            <div className="flex items-center gap-2 shrink-0 font-sf-bold text-[#132a0a]">
+              <button
+                type="button"
+                onClick={() => setHideAmount((v) => !v)}
+                aria-label={tr('Toggle balance visibility', 'ব্যালেন্স লুকান বা দেখুন')}
+                className="p-1.5 rounded-full bg-white/45 hover:bg-white/70 transition-colors cursor-pointer"
+              >
+                {hideAmount ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#132a0a]/10 text-sm">
+                <span>{n(roommates.length)}</span>
+                <Users size={15} />
+              </div>
+            </div>
+          </div>
+
+          {/* Middle Right: Total Meal Deposited / Total Paid */}
+          <div className="mt-4 flex flex-col items-end gap-[2px] text-right">
+            <p className="font-sf-bold text-[9px] text-[#234d11]/75 uppercase tracking-wider">
+              {isManager ? tr('TOTAL MEAL DEPOSITED', 'মোট মিল জমা') : tr('TOTAL PAID', 'মোট জমা')}
+            </p>
+            <p className="font-sf-bold text-sm text-[#132a0a]">
+              + ৳{n((isManager ? totalMealDeposited : myTotalPaid).toLocaleString())}
+            </p>
+          </div>
+
+          {/* Bottom Row: Month Name + Meal Balance / Balance */}
+          <div className="mt-3 pt-2.5 border-t border-[#132a0a]/15 flex items-end justify-between gap-2">
+            <div className="flex flex-col gap-[2px]">
+              {monthName && (
+                <span className="font-sf-black text-[15px] leading-tight text-[#132a0a] uppercase tracking-wide">
+                  {monthName}
+                </span>
+              )}
+              <span className="font-sf-semibold text-[13px] text-[#234d11]">
+                {isManager ? tr('Meal Balance', 'মিল ব্যালেন্স') : tr('Balance', 'ব্যালেন্স')}
+              </span>
+            </div>
+            <span className="font-sf-black text-[22px] sm:text-[26px] leading-none">
+              {hideAmount ? (
+                '৳ ••••'
+              ) : (
+                <span className={isHeroDue ? 'text-[#dc2626] ui-neg-text' : 'text-[#132a0a]'}>
+                  {heroPrimaryAmount > 0
                     ? `+৳${n(heroPrimaryAmount.toLocaleString())}`
                     : heroPrimaryAmount < 0
                     ? `-৳${n(Math.abs(heroPrimaryAmount).toLocaleString())}`
                     : `৳${n(0)}`}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-[#132a0a]/15 flex items-center justify-between gap-2 text-xs">
-                <span className="font-sf-semibold text-[#132a0a]/80 truncate">
-                  {hostelName}
-                  {registeredUsername ? ` • @${registeredUsername}` : ''}
                 </span>
-                <span className="font-sf-bold text-[#132a0a] shrink-0">
-                  {isManager
-                    ? `${tr('Deposited', 'মোট জমা')}: +৳${n(totalMealDeposited.toLocaleString())}`
-                    : `${tr('Paid', 'মোট জমা')}: +৳${n(myTotalPaid.toLocaleString())}`}
-                </span>
-              </div>
-            </section>
+              )}
+            </span>
+          </div>
+        </section>
 
-            {/* 2. Quick Action Pill Buttons (matching Send / + Add Money / More) */}
-            <section className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
-                }
-                className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
-              >
-                <Utensils size={14} className="text-[#b4f000] shrink-0" />
-                <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Add Meal', 'মিল যোগ') : tr('Meal Sheet', 'মিল শিট')}</span>
-              </button>
+        {/* Quick Action Pills (Exact Targets: Add Meal -> meal tab, Add Log -> expense tab, Fixed Cost -> fixed-costs) */}
+        <section className="grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
+            }
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+          >
+            <Utensils size={14} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Add Meal', 'মিল যোগ') : tr('Meal Sheet', 'মিল শিট')}</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
-                }
-                className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
-              >
-                <Plus size={15} className="text-[#b4f000] shrink-0" />
-                <span className="truncate">{isManager ? tr('Add Log', 'খরচ/জমা') : allowMemberExpenseForm ? tr('Submit Log', 'হিসাব পাঠান') : tr('Accounts', 'হিসাব')}</span>
-              </button>
+          <button
+            type="button"
+            onClick={() =>
+              allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
+            }
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+          >
+            <Plus size={15} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{isManager ? tr('Add Log', 'খরচ/জমা') : allowMemberExpenseForm ? tr('Submit Log', 'হিসাব পাঠান') : tr('Accounts', 'হিসাব')}</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() => onNavigate('fixed-costs')}
-                className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
-              >
-                <LayoutGrid size={14} className="text-[#b4f000] shrink-0" />
-                <span className="truncate">{tr('Fixed Cost', 'ফিক্সড বিল')}</span>
-              </button>
-            </section>
+          <button
+            type="button"
+            onClick={() => onNavigate('fixed-costs')}
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+          >
+            <LayoutGrid size={14} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{tr('Fixed Cost', 'ফিক্সড বিল')}</span>
+          </button>
+        </section>
 
-            {/* 3. Dark Forest Live Strip (matching "Get 5% Cashback >" banner) */}
-            <button
-              type="button"
-              onClick={() => onNavigate('meals')}
-              className="w-full rounded-[22px] bg-[#132a0a] hover:bg-[#19380e] text-white p-4 flex items-center justify-between gap-3 text-left transition-colors shadow-md cursor-pointer"
-            >
-              <div className="min-w-0">
-                <p className="font-sf-bold text-xs sm:text-sm text-white flex items-center gap-2 flex-wrap">
-                  <span>{tr('Per Meal Rate', 'মিল প্রতি খরচ')}:</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#b4f000] text-[#132a0a] font-sf-black text-xs">
-                    ৳{n(costPerMeal)}
-                  </span>
-                </p>
-                <p className="text-[11px] text-white/70 mt-1 truncate">
-                  {isManager
-                    ? `${n(totalMeals)} ${tr('Total Meals', 'মোট মিল')} • ${n(roommates.length)} ${tr('Members', 'জন সদস্য')}`
-                    : `${tr('My Meals', 'আমার মিল')}: ${n(myMeals)} • ${tr('Hostel Meals', 'হোস্টেল মিল')}: ${n(totalMeals)}`}
-                </p>
-              </div>
-              <ChevronRight size={20} className="text-[#b4f000] shrink-0" />
-            </button>
-
-            {/* 4. Member Availability Quick Toggle (for Members & Managers cleanly!) */}
-            {onToggleAvailability && (
-              <div className="rounded-[24px] bg-[#f5f6f2] border border-[#e4e7dc] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-sf-bold text-sm text-[#132a0a]">
-                      {tr('My Meal Status', 'আমার আজকের মিল')}
-                    </span>
-                    <span className="text-[10px] font-sf-bold px-2 py-0.5 rounded-full bg-white border border-[#dce1d0] text-[#4d623b]">
-                      {n(totalIn)} IN • {n(totalOut)} OUT
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#607052] mt-0.5">
-                    {cutoffPassed && mealCutoffTime
-                      ? tr(`Locked after ${formatCutoffTime(mealCutoffTime)}`, `${n(formatCutoffTime(mealCutoffTime))}-এর পর লক`)
-                      : tr('Tap IN or OUT for today', 'আজ মিল খাবেন কি না নির্বাচন করুন')}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={cutoffPassed}
-                    onClick={() => onToggleAvailability('in')}
-                    className={`px-3.5 py-2 rounded-full text-xs font-sf-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
-                      myCurrentStatus !== 'out'
-                        ? 'bg-[#132a0a] text-[#b4f000] shadow-xs'
-                        : 'bg-white text-[#132a0a] border border-[#dde2cf]'
-                    }`}
-                  >
-                    <UserCheck size={13} />
-                    <span>{tr("I'm IN", 'আছি')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={cutoffPassed}
-                    onClick={() => onToggleAvailability('out')}
-                    className={`px-3.5 py-2 rounded-full text-xs font-sf-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
-                      myCurrentStatus === 'out'
-                        ? 'bg-[#b45309] text-white shadow-xs'
-                        : 'bg-white text-[#132a0a] border border-[#dde2cf]'
-                    }`}
-                  >
-                    <UserX size={13} />
-                    <span>{tr("I'm OUT", 'বন্ধ')}</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 5. Log Entry Card (Manager OR Member when allowed) */}
+        {/* Responsive 2-Column Content Grid (Mobile: single stack; Desktop: balanced 2-col layout) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT / MAIN COLUMN (7 cols on PC) */}
+          <div className="lg:col-span-7 space-y-5">
+            {/* Grocery Expense / Quick Log Entry Card (exact UI 1 form) */}
             {(isManager || (allowMemberExpenseForm && onSubmitMemberTransaction && registeredName)) && (
-              <div id="ui2-log-entry" className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="font-sf-bold text-sm text-[#132a0a]">
-                    {isManager ? tr('Quick Grocery, Deposit & Meal Log', 'দ্রুত বাজার, জমা ও মিল লগ') : tr('Submit Entry for Approval', 'অনুমোদনের জন্য হিসাব পাঠান')}
-                  </h2>
+              <section id="ui2-log-entry" className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
                   {isManager && (
                     <button
                       type="button"
                       onClick={() => setShowManageEntriesModal(true)}
-                      className="text-[11px] font-sf-bold text-[#3f5e24] hover:underline cursor-pointer"
+                      className="text-[11px] font-sf-bold text-[#234d11] hover:underline cursor-pointer"
                     >
                       {tr('Manage / Delete', 'সম্পাদনা / মুছুন')}
                     </button>
@@ -475,211 +492,511 @@ export function Ui2Dashboard({
                     <Clock size={14} className="text-amber-700 shrink-0" />
                   </div>
                 )}
-              </div>
+              </section>
             )}
-          </div>
 
-          {/* RIGHT COLUMN (Mobile: below; Desktop: 5 cols — Stacked Hostel Cards + Transactions) */}
-          <div className="lg:col-span-5 space-y-5">
-            {/* Stacked Wallet-Style Hostel Overview Cards (inspired by middle screenshot) */}
-            <section className="space-y-2.5">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="font-sf-bold text-sm text-[#132a0a]">
-                  {tr('Hostel Wallet Cards', 'হোস্টেল ওয়ালেট কার্ড')}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('timeline')}
-                  className="text-[11px] font-sf-bold text-[#4a6239] hover:text-[#132a0a] flex items-center gap-1 cursor-pointer"
-                >
-                  <Calendar size={12} />
-                  <span>{tr('Months', 'মাসসমূহ')}</span>
-                </button>
-              </div>
+            {/* Meal Cards Rail — Exact UI 1 Cards (Count & Cost, SheetCard, Members Deposit / Balance) */}
+            <section className="space-y-3">
+              <SectionTitle>{tr('Meal', 'মিল')}</SectionTitle>
+              <div className="card-rail flex gap-2.5 overflow-x-auto pb-1">
+                {!isManager && (
+                  <article
+                    onClick={() => onNavigate('accounts')}
+                    className="flex h-[128px] w-[160px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                    tabIndex={0}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-5 w-5 rounded-[6px] bg-[#132a0a] text-[#b4f000] flex items-center justify-center text-[10px] font-sf-black">
+                        ৳
+                      </span>
+                      <span className="font-sf-semibold text-[13px] text-[#132a0a]">{tr('Balance', 'ব্যালেন্স')}</span>
+                    </div>
+                    <div className="ml-auto flex flex-col items-end">
+                      <p className="font-sf-regular text-[9px] text-[#607052]">
+                        {tr('PAID', 'জমা')} ৳{n(myTotalPaid)}
+                      </p>
+                      <p className={`font-sf-bold text-[22px] leading-tight mt-0.5 ${myBalance < 0 ? 'text-[#dc2626] ui-neg-text' : 'text-[#132a0a]'}`}>
+                        {myBalance < 0 ? `-৳${n(Math.abs(myBalance))}` : `৳${n(myBalance)}`}
+                      </p>
+                    </div>
+                  </article>
+                )}
 
-              <div className="space-y-[-14px]">
-                {/* Top Card Strip: Meals & Rate (Volt Lime) */}
-                <button
-                  type="button"
+                {/* Count & Cost */}
+                <article
                   onClick={() => onNavigate('meals')}
-                  className="w-full rounded-t-[24px] rounded-b-[14px] bg-[#b4f000] text-[#132a0a] px-4 pt-3.5 pb-6 flex items-center justify-between shadow-sm hover:brightness-97 transition-all text-left cursor-pointer"
+                  className="flex h-[128px] w-[164px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                  tabIndex={0}
                 >
-                  <span className="font-sf-bold text-xs uppercase tracking-wider">
-                    {tr('Meals & Rate', 'মিল ও রেট')}
-                  </span>
-                  <span className="font-sf-black text-sm">
-                    {n(totalMeals)} {tr('Meals', 'মিল')} • ৳{n(costPerMeal)}
-                  </span>
-                </button>
-
-                {/* Middle Card Strip: Fixed Monthly Cost (Soft Cream) */}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('fixed-costs')}
-                  className="w-full relative z-10 rounded-t-[24px] rounded-b-[14px] bg-[#f1f4e5] border border-[#dce2cb] text-[#132a0a] px-4 pt-3.5 pb-6 flex items-center justify-between shadow-sm hover:bg-[#eaefe0] transition-all text-left cursor-pointer"
-                >
-                  <span className="font-sf-bold text-xs uppercase tracking-wider">
-                    {tr('Fixed Monthly Cost', 'মাসিক ফিক্সড খরচ')}
-                  </span>
-                  <span className="font-sf-black text-sm">৳{n(totalFixedCost.toLocaleString())}</span>
-                </button>
-
-                {/* Front Main Card: Accounts & MMC (Deep Forest with subtle watermark like screenshot "cillo") */}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('accounts')}
-                  className="w-full relative z-20 overflow-hidden rounded-[24px] bg-[#132a0a] text-white p-5 flex flex-col justify-between min-h-[126px] shadow-xl hover:bg-[#19370e] transition-all text-left cursor-pointer border border-[#244816]"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-sf-bold text-[#b4f000] uppercase tracking-widest">
-                      {tr('Accounts & MMC', 'অ্যাকাউন্টস ও MMC')}
-                    </span>
-                    <div className="flex -space-x-1.5">
-                      <span className="w-4 h-4 rounded-full bg-[#b4f000]" />
-                      <span className="w-4 h-4 rounded-full bg-white/80" />
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex h-[20px] w-[20px] items-center justify-center rounded-[6px] bg-[#132a0a] text-[#b4f000] shrink-0">
+                      <TrendingUp className="h-[12px] w-[12px] stroke-[2.5]" />
                     </div>
+                    <span className="font-sf-semibold text-[13px] text-[#132a0a]">{tr('Count & Cost', 'মিল ও খরচ')}</span>
                   </div>
-                  <div className="mt-4 flex items-end justify-between relative z-10">
+                  <div className="flex items-end justify-between">
                     <div>
-                      <p className="text-[10px] text-white/60 uppercase">
-                        {isManager ? tr('Active Members', 'সক্রিয় সদস্য') : tr('Your Statement', 'আপনার হিসাব')}
+                      <p className="font-sf-regular text-[8px] text-[#607052] uppercase tracking-wider">{tr('RATE', 'মিল রেট')}</p>
+                      <p className="font-sf-bold text-[12px] text-[#132a0a]">৳{n(costPerMeal)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-sf-regular text-[9px] text-[#607052]">
+                        {tr('BILL', 'মোট খরচ')} ৳{n((isManager ? totalMealCost : myMealCost).toLocaleString())}
                       </p>
-                      <p className={`font-sf-black text-lg mt-0.5 ${!isManager && myBalance < 0 ? 'text-[#fca5a5]' : 'text-white'}`}>
-                        {isManager
-                          ? `${n(roommates.length)} ${tr('Flatmates', 'জন ফ্ল্যাটমেট')}`
-                          : myBalance > 0
-                          ? `+৳${n(myBalance)}`
-                          : myBalance < 0
-                          ? `-৳${n(Math.abs(myBalance))}`
-                          : tr('Settled', 'পরিশোধিত')}
+                      <p className="font-sf-bold text-[22px] text-[#132a0a] leading-tight mt-0.5">
+                        {n(isManager ? totalMeals : myMeals)}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#b4f000] text-[#132a0a] font-sf-black text-[10px] uppercase">
-                      <Wallet size={11} />
-                      <span>{tr('Open MMC', 'হিসাব দেখুন')}</span>
-                    </span>
                   </div>
-                  {/* Subtle oversized decorative watermark matching screenshot */}
-                  <span className="pointer-events-none select-none absolute -bottom-5 right-3 font-sf-black text-[58px] tracking-tighter text-white/[0.05] leading-none">
-                    bachelor
-                  </span>
-                </button>
-              </div>
-            </section>
+                </article>
 
-            {/* Recent Grocery & Transactions Feed (matching "Transactions ... See All") */}
-            <section className="space-y-2.5">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="font-sf-bold text-sm text-[#132a0a]">
-                  {tr('Transactions', 'সাম্প্রতিক লেনদেন')}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('expenses')}
-                  className="text-[11px] font-sf-bold text-[#4a6239] hover:text-[#132a0a] cursor-pointer"
-                >
-                  {tr('See All', 'সব দেখুন')}
-                </button>
-              </div>
+                {/* SheetCard (UI 1 Sheet preview card) */}
+                <SheetCard
+                  showPeople={true}
+                  peopleCount={roommates?.length || 0}
+                  total={String(totalMeals)}
+                  roommates={roommates}
+                  dailyMeals={dailyMeals}
+                  onClick={() => onNavigate('meals')}
+                />
 
-              <div className="space-y-2">
-                {recentFeed.length === 0 && recentDeposits.length === 0 ? (
-                  <div className="rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] p-6 text-center text-xs text-[#6d7c5e]">
-                    {tr('No transactions logged yet.', 'এখনো কোনো লেনদেন নেই।')}
-                  </div>
-                ) : (
-                  <>
-                    {recentFeed.map((exp: any) => {
-                      const amt = roundWhole(Number(exp.amount || 0));
-                      return (
-                        <div
-                          key={`exp-${exp.id}`}
-                          className="rounded-[18px] bg-[#f5f6f2] border border-[#e7eadf] px-3.5 py-2.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-9 w-9 rounded-full bg-[#132a0a] text-[#b4f000] flex items-center justify-center shrink-0">
-                              <ReceiptText size={16} />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-sf-bold text-xs text-[#132a0a] truncate">
-                                {exp.description}
-                              </p>
-                              <p className="text-[10px] text-[#6d7c5e] truncate">
-                                {exp.paidBy} • {exp.category} •{' '}
-                                {n(
-                                  new Date(exp.date).toLocaleDateString(
-                                    lang === 'bn' ? 'bn-BD' : 'en-GB',
-                                    { day: '2-digit', month: 'short' }
-                                  )
-                                )}
-                              </p>
-                            </div>
+                {/* Manager: Members Deposit Card */}
+                {isManager && (
+                  <article
+                    onClick={() => onNavigate('accounts')}
+                    className="flex h-[128px] w-[210px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                    tabIndex={0}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-sf-semibold text-[13px] text-[#132a0a] whitespace-nowrap">
+                        {tr('Members Deposit', 'সদস্যদের জমা')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#b4f000] text-[#132a0a] text-[9px] font-sf-black">
+                        {tr('TOTAL', 'মোট')} ৳{n(totalDepositRailSum.toLocaleString())}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-[3px] text-[10px] font-sf-medium">
+                      {memberDepositList.length > 0 ? (
+                        memberDepositList.slice(0, 3).map((d: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between text-[#132a0a]">
+                            <span className="text-[#607052] text-[9.5px] uppercase truncate max-w-[110px]">
+                              {d.person}
+                            </span>
+                            <span className="font-sf-bold text-[10px] shrink-0">
+                              ৳{n(Number(d.amount).toLocaleString())}
+                            </span>
                           </div>
-                          <span className="font-sf-black text-xs text-[#dc2626] ui-neg-text shrink-0">
-                            -৳{n(amt.toLocaleString())}
-                          </span>
-                        </div>
-                      );
-                    })}
-
-                    {recentDeposits.slice(0, 2).map((dep: any) => {
-                      const amt = roundWhole(Number(dep.amount || 0));
-                      return (
-                        <div
-                          key={`dep-${dep.id}`}
-                          className="rounded-[18px] bg-[#f5f6f2] border border-[#e7eadf] px-3.5 py-2.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-9 w-9 rounded-full bg-[#b4f000] text-[#132a0a] flex items-center justify-center shrink-0 font-sf-black text-xs">
-                              +৳
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-sf-bold text-xs text-[#132a0a] truncate">
-                                {dep.person} ({tr('Deposit', 'জমা')})
-                              </p>
-                              <p className="text-[10px] text-[#6d7c5e] truncate">
-                                {n(
-                                  new Date(dep.date).toLocaleDateString(
-                                    lang === 'bn' ? 'bn-BD' : 'en-GB',
-                                    { day: '2-digit', month: 'short' }
-                                  )
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="font-sf-black text-xs text-emerald-700 shrink-0">
-                            +৳{n(amt.toLocaleString())}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </>
+                        ))
+                      ) : (
+                        <span className="text-[#8e8e8e] text-[9px] py-1 text-center">
+                          {tr('No deposits yet', 'এখনো কোনো জমা নেই')}
+                        </span>
+                      )}
+                    </div>
+                  </article>
                 )}
               </div>
             </section>
 
-            {/* Quick Hostel Links Footer Pills */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Rent & Utilities — Exact UI 1 Cards */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <SectionTitle>{tr('Rent & Utilities', 'বাসা ভাড়া ও বিল')}</SectionTitle>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fixed-costs')}
+                  className="text-[11px] font-sf-bold text-[#234d11] hover:underline cursor-pointer"
+                >
+                  {isManager ? tr('Configure', 'পরিবর্তন করুন') : tr('Manage', 'দেখুন')}
+                </button>
+              </div>
+              <div className="card-rail flex gap-2.5 overflow-x-auto pb-1">
+                {isManager ? (
+                  <>
+                    <InfoCard due={fixedDueToPay > 0} title={tr('Due to Pay', 'বাকি পরিশোধ')} width="140px">
+                      <div className="ml-auto flex w-full flex-col items-end font-sf-medium">
+                        <p className="font-sf-regular text-[8px] text-[#607052]">
+                          {tr('TOTAL', 'মোট')} ৳{n(totalFixedCosts.toLocaleString())}
+                        </p>
+                        <p className="font-sf-regular text-[8px] text-[#607052]">
+                          {tr('PAID', 'পরিশোধিত')} ৳{n(fixedExpensesPaid.toLocaleString())}
+                        </p>
+                        <p className={`mt-1 text-[20px] font-sf-bold ${fixedDueToPay > 0 ? 'text-[#dc2626] ui-neg-text' : 'text-emerald-700'}`}>
+                          ৳{n(fixedDueToPay.toLocaleString())}
+                        </p>
+                      </div>
+                    </InfoCard>
+
+                    <InfoCard title={tr('Fund Collection', 'টাকা সংগ্রহ')} width="185px">
+                      <div className="ml-auto flex w-full flex-col gap-[4px] font-sf-medium text-[10px]">
+                        <p className="flex justify-between text-[#607052]">
+                          <span>{tr('Collected', 'সংগৃহীত')}</span>
+                          <span className="font-sf-bold text-[#132a0a]">৳{n(fixedCollected.toLocaleString())}</span>
+                        </p>
+                        <p className="flex justify-between text-[#607052]">
+                          <span>{tr('To be collected', 'বাকি সংগ্রহ')}</span>
+                          <span className={`font-sf-bold ${fixedToBeCollected > 0 ? 'text-[#dc2626] ui-neg-text' : 'text-emerald-700'}`}>
+                            ৳{n(fixedToBeCollected.toLocaleString())}
+                          </span>
+                        </p>
+                        <p className="flex justify-between border-t border-[#dde2cf] pt-1">
+                          <span>{tr('Target', 'লক্ষ্যমাত্রা')}</span>
+                          <span className="font-sf-bold text-[#132a0a]">৳{n(totalFixedCosts.toLocaleString())}</span>
+                        </p>
+                      </div>
+                    </InfoCard>
+
+                    <InfoCard title={tr('Fixed Costs', 'ফিক্সড খরচ')} width="225px">
+                      <div
+                        onClick={() => onNavigate('fixed-costs')}
+                        className="ml-auto flex w-full flex-col gap-[4px] font-sf-medium text-[10px] text-[#607052] cursor-pointer"
+                      >
+                        {fixedCosts.slice(0, 4).map((fc, idx) => (
+                          <p key={fc.id ?? idx} className="flex justify-between">
+                            <span>{fc.category}</span>
+                            <span className="font-sf-bold text-[#132a0a]">৳{n(roundWhole(Number(fc.amount)).toLocaleString())}</span>
+                          </p>
+                        ))}
+                        {fixedCosts.length === 0 && (
+                          <p className="text-center py-2 text-[#8e8e8e]">{tr('Click to add fixed costs', 'ফিক্সড খরচ যোগ করুন')}</p>
+                        )}
+                      </div>
+                    </InfoCard>
+                  </>
+                ) : (
+                  <>
+                    <InfoCard due={myBalance < 0} title={myBalance < 0 ? tr('Due', 'বাকি') : tr('Balance', 'ব্যালেন্স')} width="140px">
+                      <div className="ml-auto flex w-full flex-col items-end gap-[4px] font-sf-medium">
+                        <p className="font-sf-regular text-[8px] text-[#607052]">{tr('PAID', 'জমা')} ৳{n(myTotalPaid.toLocaleString())}</p>
+                        <p className={`text-[20px] font-sf-bold ${myBalance < 0 ? 'text-[#dc2626] ui-neg-text' : 'text-emerald-700'}`}>
+                          {myBalance < 0 ? `-৳${n(Math.abs(myBalance).toLocaleString())}` : `৳${n(myBalance.toLocaleString())}`}
+                        </p>
+                      </div>
+                    </InfoCard>
+                    <InfoCard title={tr('Expenses', 'খরচসমূহ')} width="233px">
+                      <div
+                        onClick={() => onNavigate('fixed-costs')}
+                        className="ml-auto flex w-full flex-col gap-[5px] font-sf-medium text-[10px] text-[#607052] cursor-pointer"
+                      >
+                        {fixedCosts.length > 0 ? (
+                          fixedCosts.slice(0, 3).map((fc, idx) => {
+                            const share = myAccount?.expenses
+                              ? Number(myAccount.expenses[fc.category] ?? 0)
+                              : Number(fc.amount || 0) / roommateCount;
+                            return (
+                              <p key={fc.id ?? idx} className="flex justify-between">
+                                <span>{fc.category}</span>
+                                <span className="font-sf-semibold text-[#132a0a]">
+                                  ৳{n(roundWhole(share).toLocaleString())}
+                                </span>
+                              </p>
+                            );
+                          })
+                        ) : (
+                          <p className="text-center py-2 text-[#8e8e8e]">{tr('No fixed costs added', 'কোনো ফিক্সড খরচ যোগ করা হয়নি')}</p>
+                        )}
+                      </div>
+                    </InfoCard>
+                  </>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN (5 cols on PC): Expense History / Recent Grocery + Availability + Meals To Cook */}
+          <div className="lg:col-span-5 space-y-5">
+            {/* Expense History (Manager) / Recent Grocery (Member) — Exact UI 1 Content */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <SectionTitle>
+                  {isManager ? tr('Expense History', 'খরচের ইতিহাস') : tr('Recent Grocery', 'সাম্প্রতিক বাজার')}
+                </SectionTitle>
+
+                {isManager ? (
+                  <div className="flex items-center gap-1.5">
+                    {(['all', 'deposits', 'grocery'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setExpenseFilter(tab)}
+                        className={`h-[26px] px-2.5 rounded-full text-[11px] font-sf-semibold transition-all cursor-pointer ${
+                          expenseFilter === tab
+                            ? 'bg-[#132a0a] text-[#b4f000]'
+                            : 'bg-[#f5f6f2] text-[#607052] border border-[#e4e7dc]'
+                        }`}
+                      >
+                        {tab === 'all' ? tr('All', 'সব') : tab === 'deposits' ? tr('Deposits', 'জমা') : tr('Grocery', 'বাজার')}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('expenses')}
+                    className="text-[11px] font-sf-bold text-[#234d11] hover:underline cursor-pointer"
+                  >
+                    {tr('View All', 'সব দেখুন')}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex min-h-[190px] flex-col rounded-[24px] bg-[#f5f6f2] border border-[#e4e7dc] p-3">
+                <div className="max-h-[190px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#e4e7dc] mini-card-scroll">
+                  {(isManager ? displayedExpenses : recentGroceryItems).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex h-[44px] items-center justify-between px-2"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <p className="truncate font-sf-semibold text-xs text-[#132a0a]">
+                          {item.title === 'Food Fund Deposit' ? tr('Food Fund Deposit', 'মিল ফান্ড জমা') : item.title}
+                        </p>
+                        <p className="truncate text-[9px] text-[#607052]">
+                          <span className="font-sf-bold text-[#132a0a]">{item.person}</span> • {item.category} • {item.dateFormatted}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 font-sf-bold text-xs ${
+                          item.recordType === 'deposit'
+                            ? 'text-emerald-700'
+                            : 'text-[#dc2626] ui-neg-text'
+                        }`}
+                      >
+                        {item.recordType === 'deposit' ? '+' : '-'}৳{n(item.amount.toLocaleString())}
+                      </span>
+                    </div>
+                  ))}
+                  {(isManager ? displayedExpenses : recentGroceryItems).length === 0 && (
+                    <p className="py-8 text-center text-xs text-[#8e8e8e]">
+                      {tr('No records found.', 'কোনো তথ্য পাওয়া যায়নি।')}
+                    </p>
+                  )}
+                </div>
+                <div className="mt-auto flex justify-between items-center pt-2 px-2 text-xs border-t border-[#e4e7dc]">
+                  <span className="text-[#607052] font-sf-medium">
+                    {isManager ? tr('Total', 'মোট') : tr('Month total', 'মাসের মোট')}
+                  </span>
+                  <span className="font-sf-black text-[#132a0a]">
+                    ৳{n((isManager ? displayedTotalSum : monthGroceryTotal).toLocaleString())}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* Member Availability — Exact UI 1 Content */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <SectionTitle>
+                  {tr('Member Availability', 'সদস্যদের মিল অবস্থা')}
+                  {!isManager && mealCutoffTime && (
+                    <span className="ml-2 inline-flex items-center gap-1 text-[9px] font-sf-bold text-[#607052] bg-[#f5f6f2] px-2 py-0.5 rounded-full align-middle">
+                      <Clock size={9} />
+                      {n(formatCutoffTime(mealCutoffTime))}
+                    </span>
+                  )}
+                </SectionTitle>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={cutoffPassed}
+                    onClick={() => onToggleAvailability?.('in')}
+                    className={`h-[26px] px-2.5 rounded-full text-[11px] font-sf-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                      myCurrentStatus === 'in'
+                        ? 'bg-[#132a0a] text-[#b4f000]'
+                        : 'bg-[#f5f6f2] text-[#132a0a] border border-[#e4e7dc]'
+                    }`}
+                  >
+                    <UserCheck size={11} />
+                    <span>{tr("I'm IN", "আমি আছি")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cutoffPassed}
+                    onClick={() => onToggleAvailability?.('out')}
+                    className={`h-[26px] px-2.5 rounded-full text-[11px] font-sf-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                      myCurrentStatus === 'out'
+                        ? 'bg-red-600 text-white ui-neg-pill'
+                        : 'bg-[#f5f6f2] text-[#132a0a] border border-[#e4e7dc]'
+                    }`}
+                  >
+                    <UserX size={11} />
+                    <span>{tr("I'm OUT", "বন্ধ")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAvailabilityModal(true)}
+                    className="h-[26px] w-[26px] rounded-[8px] bg-[#f5f6f2] border border-[#e4e7dc] text-[#132a0a] flex items-center justify-center cursor-pointer"
+                    title={tr('View All Members', 'সকল সদস্য দেখুন')}
+                  >
+                    <Users size={13} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid h-[60px] grid-cols-2 overflow-hidden rounded-[18px] border border-[#e4e7dc] bg-[#f5f6f2]">
+                <button
+                  type="button"
+                  disabled={cutoffPassed}
+                  onClick={() => onToggleAvailability?.('in')}
+                  className="flex flex-col items-center justify-center gap-0.5 hover:bg-white transition-colors cursor-pointer"
+                >
+                  <span className="font-sf-semibold text-[9px] text-[#607052]">{tr('Total IN', 'মোট চালু (IN)')}</span>
+                  <span className="font-sf-black text-[18px] text-emerald-700 leading-tight">{n(totalIn)}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={cutoffPassed}
+                  onClick={() => onToggleAvailability?.('out')}
+                  className="flex flex-col items-center justify-center gap-0.5 border-l border-[#e4e7dc] hover:bg-white transition-colors cursor-pointer"
+                >
+                  <span className="font-sf-semibold text-[9px] text-[#607052]">{tr('Total OUT', 'মোট বন্ধ (OUT)')}</span>
+                  <span className="font-sf-black text-[18px] text-[#dc2626] ui-neg-text leading-tight">{n(totalOut)}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Meals To Cook — Exact UI 1 Content */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <SectionTitle>{tr('Meals To Cook', 'আজকের খাবারের মেনু')}</SectionTitle>
+                {isManager && (
+                  <span className="text-[10px] text-[#8e8e8e] font-sf-medium">
+                    {tr('Tap meal to edit', 'মেনু পরিবর্তন করতে ট্যাপ করুন')}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2.5 rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] p-3">
+                {[
+                  { type: 'breakfast' as const, label: tr('BREAKFAST', 'সকাল'), value: mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : tr('Roti + Dal', 'রুটি + ডাল') },
+                  { type: 'lunch' as const, label: tr('LUNCH', 'দুপুর'), value: mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : tr('Rice + Fish', 'ভাত + মাছ') },
+                  { type: 'dinner' as const, label: tr('DINNER', 'রাত'), value: mealSchedule.dinner && mealSchedule.dinner !== '0' ? mealSchedule.dinner : tr('Rice + Chicken', 'ভাত + মুরগি') },
+                ].map(({ type, label, value }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={!isManager || !onUpdateMealMenu}
+                    onClick={() => {
+                      if (!isManager || !onUpdateMealMenu) return;
+                      setEditingMealType(type);
+                      setMealMenuInput(value);
+                    }}
+                    className={`flex min-w-0 flex-col items-center gap-1 ${isManager && onUpdateMealMenu ? 'cursor-pointer hover:scale-103 transition-transform' : 'cursor-default'}`}
+                  >
+                    <span className="font-sf-semibold text-[8px] text-[#607052] uppercase tracking-wider">
+                      {label}
+                    </span>
+                    <span className="block h-[28px] w-full truncate rounded-[8px] bg-white px-2 text-center font-sf-bold text-[11px] leading-[26px] text-[#132a0a] border border-[#dde2cf]">
+                      {value}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      {/* Edit Meal Menu Modal (Manager) */}
+      {isManager && editingMealType && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          onClick={() => setEditingMealType(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl border border-[#e4e7dc] space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-sf-bold text-base text-[#132a0a] uppercase">
+                {editingMealType === 'breakfast'
+                  ? tr('Update Breakfast Menu', 'সকালের মেনু হালনাগাদ')
+                  : editingMealType === 'lunch'
+                  ? tr('Update Lunch Menu', 'দুপুরের মেনু হালনাগাদ')
+                  : tr('Update Dinner Menu', 'রাতের মেনু হালনাগাদ')}
+              </h3>
               <button
                 type="button"
-                onClick={() => onNavigate('manage-hostel')}
-                className="rounded-[16px] bg-[#f5f6f2] hover:bg-[#eaede2] border border-[#e4e7dc] p-3 flex items-center gap-2 text-xs font-sf-bold text-[#132a0a] cursor-pointer"
+                onClick={() => setEditingMealType(null)}
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
               >
-                <Users size={15} className="text-[#3f5e24]" />
-                <span className="truncate">{tr('Flatmates', 'ফ্ল্যাটমেট')}</span>
+                <X size={18} />
+              </button>
+            </div>
+            <input
+              type="text"
+              autoFocus
+              value={mealMenuInput}
+              onChange={(e) => setMealMenuInput(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-[12px] border border-[#dde2cf] text-sm font-sf-medium outline-none focus:border-[#132a0a]"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingMealType(null)}
+                className="flex-1 py-2.5 rounded-[12px] bg-[#f5f6f2] font-sf-semibold text-xs text-[#607052] cursor-pointer"
+              >
+                {tr('Cancel', 'বাতিল')}
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('settings')}
-                className="rounded-[16px] bg-[#f5f6f2] hover:bg-[#eaede2] border border-[#e4e7dc] p-3 flex items-center gap-2 text-xs font-sf-bold text-[#132a0a] cursor-pointer"
+                onClick={() => {
+                  onUpdateMealMenu?.(editingMealType, mealMenuInput);
+                  setEditingMealType(null);
+                }}
+                className="flex-1 py-2.5 rounded-[12px] bg-[#132a0a] text-[#b4f000] font-sf-bold text-xs cursor-pointer"
               >
-                <ShieldCheck size={15} className="text-[#3f5e24]" />
-                <span className="truncate">{tr('UI & Settings', 'সেটিংস ও UI')}</span>
+                {tr('Save', 'সংরক্ষণ করুন')}
               </button>
             </div>
           </div>
         </div>
-      </main>
+      )}
+
+      {/* Availability Overview Modal */}
+      {showAvailabilityModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          onClick={() => setShowAvailabilityModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl border border-[#e4e7dc] space-y-4 max-h-[80dvh] flex flex-col"
+          >
+            <div className="flex items-center justify-between shrink-0">
+              <h3 className="font-sf-bold text-base text-[#132a0a]">
+                {tr('Flatmate Availability', 'ফ্ল্যাটমেটদের মিল অবস্থা')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAvailabilityModal(false)}
+                className="p-1 rounded-full text-[#8e8e8e] hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="overflow-y-auto flex-1 pr-1 divide-y divide-[#e4e7dc]">
+              {roommates.map((name) => {
+                const rec = availability.find((a) => a.name.toLowerCase() === name.toLowerCase());
+                const status = rec?.status || 'in';
+                return (
+                  <div key={name} className="flex items-center justify-between py-2.5">
+                    <span className="font-sf-bold text-xs text-[#132a0a] capitalize">{name}</span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-sf-bold uppercase ${
+                        status === 'in'
+                          ? 'bg-[#b4f000] text-[#132a0a]'
+                          : 'bg-red-100 text-[#dc2626] ui-neg-pill'
+                      }`}
+                    >
+                      {status === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Manager Manage / Delete Entries Modal */}
       {isManager && showManageEntriesModal && (
@@ -719,7 +1036,7 @@ export function Ui2Dashboard({
                     <button
                       type="button"
                       onClick={() => onDeleteExpense(exp.id)}
-                      className="p-1.5 rounded-full text-[#132a0a] hover:bg-[#e5f2bd] cursor-pointer"
+                      className="p-1.5 rounded-full text-[#dc2626] ui-neg-text hover:bg-red-50 cursor-pointer"
                       aria-label={tr('Delete', 'মুছুন')}
                     >
                       <Trash2 size={14} />
@@ -744,7 +1061,7 @@ export function Ui2Dashboard({
                     <button
                       type="button"
                       onClick={() => onDeleteDeposit(dep.id)}
-                      className="p-1.5 rounded-full text-[#132a0a] hover:bg-[#e5f2bd] cursor-pointer"
+                      className="p-1.5 rounded-full text-[#dc2626] ui-neg-text hover:bg-red-50 cursor-pointer"
                       aria-label={tr('Delete', 'মুছুন')}
                     >
                       <Trash2 size={14} />

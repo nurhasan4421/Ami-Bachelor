@@ -1,14 +1,14 @@
 {
-  "version": "2.2.3",
+  "version": "2.2.4",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Centered Large Onboarding Logo & Balanced Spacing",
-  "titleBn": "UI 2 অনবোর্ডিংয়ে বড় মাঝারি লোগো ও সুন্দর বিন্যাস",
+  "titleEn": "UI 2 Top Navbar Logo & Full UI 1 Card Content Parity",
+  "titleBn": "UI 2 নেভবার লোগো ও UI 1-এর সব কার্ড কনটেন্ট যুক্ত",
   "notesEn": [
-    "Centered and enlarged the UI 2 Ami Bachelor brand logo above onboarding slides.",
-    "Balanced vertical spacing downward toward @NURHASAN4421 across mobile, tablet, and desktop."
+    "Placed the green UI 2 brand logo cleanly on the top navbar left just like UI 1.",
+    "UI 2 Dashboard now presents all UI 1 Hero, Meal Rail, Rent & Utilities, Expense History, Availability, and Meals To Cook card content in the crisp Lime & Deep Forest fintech layout."
   ],
   "notesBn": [
-    "UI 2 অনবোর্ডিং স্ক্রিনের মাঝখানে আরও বড় লোগো যুক্ত করা হয়েছে।",
-    "মোবাইল, ট্যাব ও পিসিতে নিচের @NURHASAN4421-এর সাথে দূরত্ব কমিয়ে সম্পূর্ণ কনটেন্ট নিচে নামিয়ে কেন্দ্রস্থ করা হয়েছে।"
+    "UI 2-এর টপ নেভবারে বাম দিকে UI 1-এর মতো নতুন ব্র্যান্ড লোগো যুক্ত করা হয়েছে।",
+    "UI 2 ড্যাশবোর্ডে UI 1-এর হিরো কার্ড, মিল কার্ড, ভাড়া ও ইউটিলিটি, খরচের তালিকা, উপস্থিতি ও আজকের মেনু সম্পূর্ণ নতুন লাইম-ফরেস্ট ডিজাইনে যুক্ত হয়েছে।"
   ]
 }

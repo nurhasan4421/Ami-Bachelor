@@ -87,6 +87,8 @@ export default function AdminPage(props: AdminPageProps) {
         monthName={props.monthName}
         roommates={props.roommates}
         calculations={props.calculations}
+        mealSchedule={props.mealSchedule}
+        onUpdateMealMenu={props.onUpdateMealMenu}
         availability={props.availability}
         onToggleAvailability={props.onToggleAvailability}
         expensesList={props.expensesList}

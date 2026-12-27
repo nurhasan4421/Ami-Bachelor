@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
-import { useUiTheme } from '../lib/uiTheme';
+import { useUiTheme, getBrandLogoSrc } from '../lib/uiTheme';
 import { formatPendingTxValue, type PendingTransaction, type HostelNoticeItem } from '../lib/hostelFeatures';
 
 export type DashboardView =
@@ -335,14 +335,6 @@ export function DashboardHeader({
   const { tr, n, lang } = useLanguage();
   const { isUi2 } = useUiTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const greetingLabel = useMemo(() => {
-    const h = new Date().getHours();
-    if (h < 12) return tr('Good Morning', 'শুভ সকাল');
-    if (h < 17) return tr('Good Afternoon', 'শুভ অপরাহ্ণ');
-    return tr('Good Evening', 'শুভ সন্ধ্যা');
-  }, [tr]);
-  const firstDisplayName = (registeredName || 'User').split(/\s+/)[0];
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
   const [editingReqId, setEditingReqId] = useState<string | null>(null);
@@ -507,34 +499,14 @@ export function DashboardHeader({
             isUi2 ? 'max-w-[1060px]' : 'lg:max-w-[900px]'
           }`}
         >
-        {/* Brand / Greeting */}
-        {isUi2 ? (
-          <div
-            onClick={() => onNavigate('dashboard')}
-            className="flex cursor-pointer items-center gap-2.5 select-none hover:opacity-85 transition-opacity min-w-0"
-            title={tr('Home', 'হোম')}
-          >
-            <div className="h-[38px] w-[38px] rounded-full bg-[#132a0a] text-[#b4f000] font-sf-black text-sm flex items-center justify-center shrink-0 shadow-xs">
-              {(registeredName || 'A').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 leading-tight">
-              <p className="font-sf-medium text-[10px] text-[#6d7c5e] truncate">
-                {tr(`Hi, ${firstDisplayName}`, `হ্যালো, ${firstDisplayName}`)}
-              </p>
-              <p className="font-sf-bold text-[13px] text-[#132a0a] truncate">
-                {greetingLabel}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div
-            onClick={() => onNavigate('dashboard')}
-            className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
-            title={tr('Home', 'হোম')}
-          >
-            <img src="/logo.png" alt="Logo" className="h-[34px] w-auto object-contain" />
-          </div>
-        )}
+        {/* Brand Logo (UI 1 & UI 2 unified position; UI 2 uses green logo-ui2.png) */}
+        <div
+          onClick={() => onNavigate('dashboard')}
+          className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
+          title={tr('Home', 'হোম')}
+        >
+          <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className="h-[34px] w-auto object-contain" />
+        </div>
 
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
