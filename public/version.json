@@ -1,14 +1,16 @@
 {
-  "version": "2.2.4",
+  "version": "2.2.5",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Top Navbar Logo & Full UI 1 Card Content Parity",
-  "titleBn": "UI 2 নেভবার লোগো ও UI 1-এর সব কার্ড কনটেন্ট যুক্ত",
+  "titleEn": "UI 2 Onboarding Centering & Rounded Form Fields",
+  "titleBn": "UI 2 অনবোর্ডিং সেন্টারিং ও ইনপুট ফিল্ড ফিক্স",
   "notesEn": [
-    "Placed the green UI 2 brand logo cleanly on the top navbar left just like UI 1.",
-    "UI 2 Dashboard now presents all UI 1 Hero, Meal Rail, Rent & Utilities, Expense History, Availability, and Meals To Cook card content in the crisp Lime & Deep Forest fintech layout."
+    "Placed Welcome & Language block in the lower-middle of the screen with 40% taller language buttons.",
+    "Centered onboarding slides cleanly in the middle between Skip (top) and @NURHASAN4421 (bottom).",
+    "Enhanced Category, Paid By, Amount & Description fields inside UI 2 Deposit/Expense cards with crisp white contrast and UI 1 rounded corners."
   ],
   "notesBn": [
-    "UI 2-এর টপ নেভবারে বাম দিকে UI 1-এর মতো নতুন ব্র্যান্ড লোগো যুক্ত করা হয়েছে।",
-    "UI 2 ড্যাশবোর্ডে UI 1-এর হিরো কার্ড, মিল কার্ড, ভাড়া ও ইউটিলিটি, খরচের তালিকা, উপস্থিতি ও আজকের মেনু সম্পূর্ণ নতুন লাইম-ফরেস্ট ডিজাইনে যুক্ত হয়েছে।"
+    "Welcome ও ভাষা নির্বাচন অংশটি স্ক্রিনের নিচের-মাঝে স্থাপন করা হয়েছে এবং বাটনের উচ্চতা ৪০% বাড়ানো হয়েছে।",
+    "উপরের Skip ও নিচের @NURHASAN4421-এর মাঝখানে অনবোর্ডিং কনটেন্ট সুন্দরভাবে বসানো হয়েছে।",
+    "UI 2-এর জমা ও খরচ কার্ডের ফিল্ডগুলোতে পরিষ্কার সাদা ব্যাকগ্রাউন্ড ও UI 1-এর মতো রাউন্ডেড রেডিয়াস যুক্ত হয়েছে।"
   ]
 }

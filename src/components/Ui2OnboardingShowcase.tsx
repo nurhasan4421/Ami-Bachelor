@@ -351,49 +351,47 @@ export function Ui2OnboardingShowcase({
   // ================= INTRO SCREEN: LOGO + WELCOME + COLUMN COMPACT LANGUAGE PILLS =================
   if (step === -1) {
     return (
-      <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between p-5 overflow-x-clip">
-        <div />
-
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-[270px] sm:max-w-[290px] mx-auto text-center space-y-4 mt-auto mb-6"
-        >
-          <div className="space-y-1.5">
+      <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between px-5 pt-5 overflow-x-clip">
+        <div className="flex-1 flex flex-col items-center justify-end pb-[8dvh] sm:pb-[12dvh]">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-[280px] sm:max-w-[300px] mx-auto text-center space-y-4"
+          >
             <img
               src="/logo-ui2.png"
               alt="Ami Bachelor"
               className="w-40 sm:w-44 h-auto mx-auto object-contain"
             />
-          </div>
 
-          <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
-            {tr('Welcome', 'Welcome')}
-          </h1>
+            <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
+              {tr('Welcome', 'Welcome')}
+            </h1>
 
-          {/* Column-style compact language buttons: English -> and বাংলা -> */}
-          <div className="flex flex-col gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => handleChooseLang('en')}
-              className="w-full h-[42px] px-4 rounded-full bg-[#132a0a] hover:bg-[#1c3e10] text-white font-sf-bold text-xs flex items-center justify-between shadow-md shadow-[#132a0a]/10 transition-all active:scale-98 cursor-pointer"
-            >
-              <span>English</span>
-              <ArrowRight size={15} className="text-[#b4f000]" />
-            </button>
+            {/* Column language buttons (40% taller: 58px height): English -> and বাংলা -> */}
+            <div className="flex flex-col gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => handleChooseLang('en')}
+                className="w-full h-[58px] px-5 rounded-full bg-[#132a0a] hover:bg-[#1c3e10] text-white font-sf-bold text-sm flex items-center justify-between shadow-md shadow-[#132a0a]/10 transition-all active:scale-98 cursor-pointer"
+              >
+                <span>English</span>
+                <ArrowRight size={17} className="text-[#b4f000]" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleChooseLang('bn')}
-              className="w-full h-[42px] px-4 rounded-full bg-[#b4f000] hover:brightness-95 text-[#132a0a] font-sf-black text-xs flex items-center justify-between border border-[#9fd400] transition-all active:scale-98 cursor-pointer"
-            >
-              <span>বাংলা</span>
-              <ArrowRight size={15} className="text-[#132a0a]" />
-            </button>
-          </div>
-        </motion.div>
+              <button
+                type="button"
+                onClick={() => handleChooseLang('bn')}
+                className="w-full h-[58px] px-5 rounded-full bg-[#b4f000] hover:brightness-95 text-[#132a0a] font-sf-black text-sm flex items-center justify-between border border-[#9fd400] transition-all active:scale-98 cursor-pointer"
+              >
+                <span>বাংলা</span>
+                <ArrowRight size={17} className="text-[#132a0a]" />
+              </button>
+            </div>
+          </motion.div>
+        </div>
 
-        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-3 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f]">
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-2 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f] shrink-0">
           @NURHASAN4421
         </footer>
       </div>
@@ -492,8 +490,8 @@ export function Ui2OnboardingShowcase({
   );
 
   return (
-    <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col overflow-x-clip">
-      {/* Clean Top Bar: Skip on right only (Big centered logo now lives in middle above content) */}
+    <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
+      {/* Clean Top Bar: Skip stays at top-right */}
       <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-1 flex items-center justify-end gap-2 shrink-0 min-h-[42px]">
         {(!isLast || mode === 'tour') && (
           <button
@@ -506,8 +504,8 @@ export function Ui2OnboardingShowcase({
         )}
       </header>
 
-      {/* Main Centered Block pushed softly down toward bottom @NURHASAN4421 footer */}
-      <main className="w-full max-w-5xl mx-auto px-5 sm:px-8 mt-auto mb-4 sm:mb-6 pt-4 flex flex-col items-center">
+      {/* Main Content centered cleanly in the middle between Skip (top) and @NURHASAN4421 (bottom) */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-2 flex flex-col items-center justify-center">
         {/* Big Middle-Positioned Ami Bachelor Brand Logo */}
         <div className="w-full flex justify-center mb-3 sm:mb-5">
           <img
