@@ -313,7 +313,7 @@ export function Ui2OnboardingShowcase({
   onFinishTour,
 }: Ui2OnboardingShowcaseProps) {
   const { tr, n, lang, setLang } = useLanguage();
-  // Step -1 = initial Logo + Welcome + compact vertical Language selector; 0..3 = 4 swipeable slides
+  // Step -1 = initial Logo + Welcome + compact vertical Language selector; 0..3 = 4 swipeable slides; 4 = final Logo + Google Sign-In screen
   const [step, setStep] = useState<number>(mode === 'auth' ? -1 : 0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -380,7 +380,7 @@ export function Ui2OnboardingShowcase({
             <img
               src="/logo-ui2.png"
               alt="Ami Bachelor"
-              className="w-40 sm:w-44 h-auto mx-auto object-contain"
+              className="w-40 sm:w-44 h-auto mx-auto object-contain dark-logo-emblem"
             />
 
             <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
@@ -417,14 +417,126 @@ export function Ui2OnboardingShowcase({
     );
   }
 
+  const googleSvg = (
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+    </svg>
+  );
+
+  // Pure swipe detection anywhere on main content (animation OR text OR final Google Sign-In screen)
+  const handleSwipeStart = (clientX: number, clientY: number) => {
+    pointerStartRef.current = { x: clientX, y: clientY };
+  };
+
+  // ================= FINAL SIGN-IN SCREEN (Matches Language/Welcome placement: Logo + Google Sign In; swipe back returns to slides) =================
+  if (mode === 'auth' && step === slides.length) {
+    const handleFinalSwipeEnd = (clientX: number, clientY: number) => {
+      if (!pointerStartRef.current) return;
+      const dx = clientX - pointerStartRef.current.x;
+      const dy = clientY - pointerStartRef.current.y;
+      pointerStartRef.current = null;
+      if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy)) return;
+      if (dx > 38) {
+        setSwipeDir(-1);
+        setStep(slides.length - 1);
+      }
+    };
+
+    return (
+      <div
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (t) handleSwipeStart(t.clientX, t.clientY);
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          if (t) handleFinalSwipeEnd(t.clientX, t.clientY);
+        }}
+        onMouseDown={(e) => handleSwipeStart(e.clientX, e.clientY)}
+        onMouseUp={(e) => handleFinalSwipeEnd(e.clientX, e.clientY)}
+        className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between px-5 pt-[calc(env(safe-area-inset-top,0px)+14px)] overflow-x-clip select-none touch-pan-y"
+        data-ui2-final-auth="true"
+      >
+        <div className="flex items-center justify-start max-w-5xl w-full mx-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setSwipeDir(-1);
+              setStep(slides.length - 1);
+            }}
+            aria-label={tr('Back', 'পিছনে')}
+            className="p-2 -ml-2 bg-transparent border-0 text-[#58684b] hover:text-[#132a0a] opacity-65 hover:opacity-100 transition-all cursor-pointer"
+          >
+            <ArrowLeft size={20} strokeWidth={2.2} />
+          </button>
+        </div>
+
+        <div className="flex-1 flex flex-col items-center justify-end pb-[19dvh] sm:pb-[23dvh]">
+          <motion.div
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="w-full max-w-[280px] sm:max-w-[300px] mx-auto text-center space-y-5"
+          >
+            <img
+              src="/logo-ui2.png"
+              alt="Ami Bachelor"
+              className="w-40 sm:w-44 h-auto mx-auto object-contain dark-logo-emblem pointer-events-none"
+            />
+
+            <div className="space-y-3 pt-1">
+              <button
+                type="button"
+                disabled={signingInDesktop}
+                onClick={onGoogleSignIn}
+                className="w-full h-[58px] px-5 rounded-full bg-[#132a0a] hover:bg-[#1c3e10] disabled:opacity-60 text-white font-sf-bold text-sm flex items-center justify-center gap-2.5 shadow-md shadow-[#132a0a]/15 transition-all active:scale-98 cursor-pointer"
+              >
+                {googleSvg}
+                <span className="truncate whitespace-nowrap">
+                  {signingInDesktop
+                    ? tr('Signing in...', 'সাইন ইন...')
+                    : tr('Google Sign In', 'Google সাইন ইন')}
+                </span>
+              </button>
+
+              {onChangeStaySignedIn && (
+                <label className="inline-flex items-center justify-center gap-2 cursor-pointer select-none pt-1">
+                  <input
+                    type="checkbox"
+                    checked={staySignedIn}
+                    onChange={(e) => onChangeStaySignedIn(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded-[4px] accent-[#132a0a] cursor-pointer"
+                  />
+                  <span className="text-[11px] font-sf-medium text-[#58684b]">
+                    {tr('Stay signed in', 'সাইন ইন অবস্থায় থাকুন')}
+                  </span>
+                </label>
+              )}
+            </div>
+          </motion.div>
+        </div>
+
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-2 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f]/55 opacity-55 shrink-0">
+          @NURHASAN4421
+        </footer>
+      </div>
+    );
+  }
+
   // ================= 4-SCREEN SWIPEABLE ANIMATED ONBOARDING (FIXED CHROME, ONLY VISUAL & TEXT SWIPE) =================
-  const current = slides[step];
+  const current = slides[step] || slides[slides.length - 1];
   const isLast = step === slides.length - 1;
 
   const handleNext = () => {
     if (!isLast) {
       setSwipeDir(1);
       setStep((s) => s + 1);
+    } else if (mode === 'auth') {
+      setSwipeDir(1);
+      setStep(slides.length);
     }
   };
 
@@ -442,13 +554,8 @@ export function Ui2OnboardingShowcase({
       onFinishTour?.();
     } else {
       setSwipeDir(1);
-      setStep(slides.length - 1);
+      setStep(slides.length);
     }
-  };
-
-  // Pure swipe detection anywhere on main content (animation OR text) — never bounces the whole page
-  const handleSwipeStart = (clientX: number, clientY: number) => {
-    pointerStartRef.current = { x: clientX, y: clientY };
   };
 
   const handleSwipeEnd = (clientX: number, clientY: number) => {
@@ -459,20 +566,11 @@ export function Ui2OnboardingShowcase({
 
     if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy)) return;
     if (dx < -38) {
-      if (!isLast) handleNext();
+      if (!isLast || mode === 'auth') handleNext();
     } else if (dx > 38) {
       handleBack();
     }
   };
-
-  const googleSvg = (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-    </svg>
-  );
 
   return (
     <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
@@ -515,7 +613,7 @@ export function Ui2OnboardingShowcase({
               <img
                 src="/logo-ui2.png"
                 alt="Ami Bachelor"
-                className="h-[50px] sm:h-[56px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none"
+                className="h-[50px] sm:h-[56px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none dark-logo-emblem"
               />
             </div>
 

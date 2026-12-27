@@ -8,6 +8,7 @@ import {
   SheetCard,
   type DashboardView,
   type PendingJoinRequest,
+  type BazarAlertItem,
 } from '@/components/DashboardShared';
 import {
   Check,
@@ -70,6 +71,8 @@ interface AdminPageProps {
   defaultDailyWeight?: number;
   hasAvailableUpdate?: boolean;
   onOpenUpdateModal?: () => void;
+  bazarAlerts?: BazarAlertItem[];
+  prefillExpense?: { description: string; paidBy?: string; category?: 'Account' | 'Meal' | 'Grocery' | 'Special'; seq: number } | null;
 }
 
 export default function AdminPage(props: AdminPageProps) {
@@ -119,6 +122,8 @@ export default function AdminPage(props: AdminPageProps) {
         defaultDailyWeight={props.defaultDailyWeight}
         hasAvailableUpdate={props.hasAvailableUpdate}
         onOpenUpdateModal={props.onOpenUpdateModal}
+        bazarAlerts={props.bazarAlerts}
+        prefillExpense={props.prefillExpense}
       />
     );
   }
@@ -167,8 +172,18 @@ function ClassicAdminPage({
   defaultDailyWeight = 3,
   hasAvailableUpdate = false,
   onOpenUpdateModal,
+  bazarAlerts = [],
+  prefillExpense = null,
 }: AdminPageProps) {
   const { tr, n, lang } = useLanguage();
+
+  useEffect(() => {
+    if (prefillExpense?.seq) {
+      setTimeout(() => {
+        document.getElementById('admin-log-entry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+  }, [prefillExpense?.seq]);
 
   // Notice Bar State
   const [notificationText, setNotificationText] = useState('');
@@ -304,6 +319,7 @@ function ClassicAdminPage({
         hostelNotices={hostelNotices}
         hasAvailableUpdate={hasAvailableUpdate}
         onOpenUpdateModal={onOpenUpdateModal}
+        bazarAlerts={bazarAlerts}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -365,7 +381,7 @@ function ClassicAdminPage({
         </section>
 
         {/* Grocery Expense Section */}
-        <section className="flex flex-col gap-2.5">
+        <section id="admin-log-entry" className="flex flex-col gap-2.5">
           <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
 
           <HostelLogEntryCard
@@ -373,6 +389,7 @@ function ClassicAdminPage({
             hideEditButton={false}
             onOpenEditModal={() => setIsDeleteModalOpen(true)}
             defaultDailyWeight={defaultDailyWeight}
+            prefillExpense={prefillExpense}
             showToast={showToast}
             onAddDeposit={onAddDeposit}
             onAddExpense={onAddExpense}

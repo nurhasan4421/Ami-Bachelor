@@ -29,6 +29,12 @@ interface HostelLogEntryCardProps {
   }) => Promise<void>;
   submitButtonLabel?: string;
   requestedTab?: { tab: 'expense' | 'meal'; seq: number };
+  prefillExpense?: {
+    description: string;
+    paidBy?: string;
+    category?: 'Account' | 'Meal' | 'Grocery' | 'Special';
+    seq: number;
+  } | null;
 }
 
 export function HostelLogEntryCard({
@@ -46,6 +52,7 @@ export function HostelLogEntryCard({
   onSubmitMemberTransaction,
   submitButtonLabel,
   requestedTab,
+  prefillExpense,
 }: HostelLogEntryCardProps) {
   const { tr, n } = useLanguage();
   const todayStr = getLocalDateStr();
@@ -73,12 +80,21 @@ export function HostelLogEntryCard({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (prefillExpense?.seq) {
+      setActiveLogTab('expense');
+      if (prefillExpense.category) setExpenseCategory(prefillExpense.category);
+      if (prefillExpense.description !== undefined) setExpenseDesc(prefillExpense.description);
+      if (prefillExpense.paidBy) setExpensePayer(prefillExpense.paidBy);
+    }
+  }, [prefillExpense?.seq, prefillExpense?.description, prefillExpense?.paidBy, prefillExpense?.category]);
+
+  useEffect(() => {
     setSpecialSplitMembers(roommates);
   }, [roommates]);
 
   useEffect(() => {
     if (lockPaidByTo) {
-      setExpensePayer(lockPaidByTo);
+      setExpensePayer((prev) => (prev === 'Meal' && expenseCategory === 'Grocery' ? 'Meal' : lockPaidByTo));
       setSelectedMember(lockPaidByTo);
     } else {
       if (!expensePayer && roommates[0]) setExpensePayer(roommates[0]);
@@ -87,12 +103,17 @@ export function HostelLogEntryCard({
   }, [lockPaidByTo, roommates]);
 
   useEffect(() => {
-    if (!lockPaidByTo && expenseCategory !== 'Grocery' && expensePayer === 'Meal') {
-      setExpensePayer(roommates[0] || '');
+    if (expenseCategory !== 'Grocery' && expensePayer === 'Meal') {
+      setExpensePayer(lockPaidByTo || roommates[0] || '');
     }
   }, [expenseCategory, expensePayer, roommates, lockPaidByTo]);
 
-  const effectivePayer = lockPaidByTo || expensePayer;
+  // Member can choose their own name OR 'Meal' for Grocery expenses (or their own name for Deposits)
+  const effectivePayer = lockPaidByTo
+    ? expenseCategory === 'Grocery' && expensePayer === 'Meal'
+      ? 'Meal'
+      : lockPaidByTo
+    : expensePayer;
   const effectiveMealMember = lockPaidByTo || selectedMember;
 
   const handleSaveTransaction = async () => {
@@ -258,10 +279,14 @@ export function HostelLogEntryCard({
   };
 
   const payerOptions = lockPaidByTo
-    ? [lockPaidByTo]
+    ? expenseCategory === 'Grocery'
+      ? [lockPaidByTo, 'Meal']
+      : [lockPaidByTo]
     : expenseCategory === 'Grocery'
     ? [...roommates, 'Meal']
     : roommates;
+
+  const isPaidByLocked = Boolean(lockPaidByTo && payerOptions.length <= 1);
 
   const memberOptions = lockPaidByTo ? [lockPaidByTo] : roommates;
 
@@ -373,19 +398,23 @@ export function HostelLogEntryCard({
               <div className="relative">
                 <select
                   value={effectivePayer}
-                  disabled={Boolean(lockPaidByTo)}
+                  disabled={isPaidByLocked}
                   onChange={(e) => setExpensePayer(e.target.value)}
                   className={`h-[38px] w-full appearance-none rounded-[10px] bg-[#f5f5f5] px-[12px] font-sf-medium text-[13px] text-[#141414] outline-none border border-transparent focus:border-red-500 capitalize ${
-                    lockPaidByTo ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
+                    isPaidByLocked ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
                   }`}
                 >
                   {payerOptions.map((r) => (
                     <option key={r} value={r}>
-                      {r === 'Meal' ? tr('Meal (Group Fund)', 'মিল (গ্রুপ ফান্ড)') : r}
+                      {r === 'Meal'
+                        ? lockPaidByTo
+                          ? `${lockPaidByTo} | ${tr('Meal', 'মিল')}`
+                          : tr('Meal (Group Fund)', 'মিল (গ্রুপ ফান্ড)')
+                        : r}
                     </option>
                   ))}
                 </select>
-                {!lockPaidByTo && (
+                {!isPaidByLocked && (
                   <ChevronDown
                     size={14}
                     className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e8e]"

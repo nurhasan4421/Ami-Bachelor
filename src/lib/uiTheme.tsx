@@ -4,13 +4,19 @@ import { useLanguage } from './i18n';
 import { supabase } from '../supabaseClient';
 
 export type UiVersion = 'ui1' | 'ui2';
+export type ColorMode = 'light' | 'dark';
 
 export const UI_VERSION_STORAGE_KEY = 'ami_ui_version';
+export const COLOR_MODE_STORAGE_KEY = 'ami_color_mode';
 
 interface UiThemeContextValue {
   uiVersion: UiVersion;
   setUiVersion: (version: UiVersion) => void;
   isUi2: boolean;
+  colorMode: ColorMode;
+  isDark: boolean;
+  setColorMode: (mode: ColorMode) => void;
+  toggleColorMode: () => void;
   globalBotDeactivated: boolean;
   globalBotHidden: boolean;
   refreshPlatformConfig: () => Promise<void>;
@@ -20,6 +26,10 @@ const UiThemeContext = createContext<UiThemeContextValue>({
   uiVersion: 'ui2',
   setUiVersion: () => {},
   isUi2: true,
+  colorMode: 'light',
+  isDark: false,
+  setColorMode: () => {},
+  toggleColorMode: () => {},
   globalBotDeactivated: false,
   globalBotHidden: false,
   refreshPlatformConfig: async () => {},
@@ -36,6 +46,17 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
       return 'ui2';
     }
   });
+
+  const [colorMode, setColorModeState] = useState<ColorMode>(() => {
+    try {
+      const saved = localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+      return 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
   const [globalBotDeactivated, setGlobalBotDeactivated] = useState(false);
   const [globalBotHidden, setGlobalBotHidden] = useState(false);
 
@@ -91,8 +112,29 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [uiVersion]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLOR_MODE_STORAGE_KEY, colorMode);
+    } catch {}
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-color-mode', colorMode);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', colorMode === 'dark' ? '#0d100d' : uiVersion === 'ui2' ? '#ffffff' : '#f3f3f1');
+      }
+    }
+  }, [colorMode, uiVersion]);
+
   const setUiVersion = useCallback((version: UiVersion) => {
     setUiVersionState(version);
+  }, []);
+
+  const setColorMode = useCallback((mode: ColorMode) => {
+    setColorModeState(mode);
+  }, []);
+
+  const toggleColorMode = useCallback(() => {
+    setColorModeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   return (
@@ -101,6 +143,10 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
         uiVersion,
         setUiVersion,
         isUi2: uiVersion === 'ui2',
+        colorMode,
+        isDark: colorMode === 'dark',
+        setColorMode,
+        toggleColorMode,
         globalBotDeactivated,
         globalBotHidden,
         refreshPlatformConfig,

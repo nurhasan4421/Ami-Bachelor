@@ -30,31 +30,44 @@ export function FixedCostsManager({
 
   useEffect(() => {
     let initial = fixedCosts.length > 0 ? [...fixedCosts] : [
+      { category: 'Chef', amount: 0, is_paid: false },
       { category: 'Rent', amount: 0, is_paid: false },
-      { category: 'Chef', amount: 0, is_paid: false }
     ];
-    // Ensure Chef category is present if not already added
-    if (!initial.some(c => c.category.toLowerCase() === 'chef')) {
-      initial.push({ category: 'Chef', amount: 0, is_paid: false });
+    const chefIdx = initial.findIndex((c) => c.category.trim().toLowerCase() === 'chef');
+    if (chefIdx === -1) {
+      initial = [{ category: 'Chef', amount: 0, is_paid: false }, ...initial];
+    } else if (chefIdx > 0) {
+      const [chefRow] = initial.splice(chefIdx, 1);
+      initial = [{ ...chefRow, category: 'Chef' }, ...initial];
+    } else {
+      initial[0] = { ...initial[0], category: 'Chef' };
     }
     setCosts(initial);
   }, [fixedCosts]);
 
+  const isFixedMandatoryChef = (cat: string) => cat.trim().toLowerCase() === 'chef';
+
   const handleUpdate = (index: number, field: keyof FixedCost, value: any) => {
+    if (field === 'category' && isFixedMandatoryChef(costs[index]?.category || '')) return;
     const updated = [...costs];
     updated[index] = { ...updated[index], [field]: value };
     setCosts(updated);
   };
 
   const addCategory = () => {
-    if (newCatName.trim()) {
-      setCosts([...costs, { category: newCatName.trim(), amount: 0, is_paid: false }]);
+    const clean = newCatName.trim();
+    if (!clean) return;
+    if (clean.toLowerCase() === 'chef') {
       setNewCatName('');
+      return;
     }
+    setCosts([...costs, { category: clean, amount: 0, is_paid: false }]);
+    setNewCatName('');
   };
 
   const deleteCategory = async (index: number) => {
     const catToDelete = costs[index].category;
+    if (isFixedMandatoryChef(catToDelete)) return;
     const { count } = await supabase
       .from('expenses')
       .select('*', { count: 'exact', head: true })
@@ -123,55 +136,66 @@ export function FixedCostsManager({
         )}
       </div>
 
-      {/* Categories List */}
+      {/* Categories List (Chef fixed on top and non-deletable) */}
       <div className="space-y-3 flex-1">
-        {costs.map((c, i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between p-3.5 bg-[#e5e6e1] border border-[#d6d6d6] rounded-[16px] gap-2"
-          >
-            {isEditing ? (
-              <input
-                value={c.category}
-                onChange={(e) => handleUpdate(i, 'category', e.target.value)}
-                className="w-28 p-2 rounded-[8px] bg-white border border-[#d6d6d6] font-sf-semibold text-xs focus:border-red-500 outline-none"
-              />
-            ) : (
-              <span className="font-sf-semibold text-sm text-[#141414] w-28 truncate">
-                {c.category}
-              </span>
-            )}
-
-            <div className="flex items-center gap-2 flex-1 justify-end">
-              <div className="flex items-center bg-white/70 px-2 py-1 rounded-[8px] border border-[#d6d6d6]/60">
-                <span className="font-sf-bold text-xs text-[#626262] mr-1">৳</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={c.amount || ''}
-                    onChange={(e) => handleUpdate(i, 'amount', e.target.value.replace(/\D/g, ''))}
-                    className="w-24 text-right font-sf-bold text-sm outline-none transition-all bg-transparent text-black"
-                  />
-                ) : (
-                  <span className="w-24 text-right font-sf-bold text-sm text-black py-0.5">
-                    {c.amount ? n(c.amount) : ''}
+        {costs.map((c, i) => {
+          const isChefRow = isFixedMandatoryChef(c.category);
+          return (
+            <div
+              key={isChefRow ? 'fixed-chef' : `${c.category}-${i}`}
+              className="flex items-center justify-between p-3.5 bg-[#e5e6e1] border border-[#d6d6d6] rounded-[16px] gap-2"
+            >
+              {isEditing && !isChefRow ? (
+                <input
+                  value={c.category}
+                  onChange={(e) => handleUpdate(i, 'category', e.target.value)}
+                  className="w-28 p-2 rounded-[8px] bg-white border border-[#d6d6d6] font-sf-semibold text-xs focus:border-red-500 outline-none"
+                />
+              ) : (
+                <div className="flex items-center gap-1.5 w-32 min-w-0">
+                  <span className="font-sf-semibold text-sm text-[#141414] truncate">
+                    {c.category}
                   </span>
+                  {isChefRow && (
+                    <span className="px-1.5 py-0.5 rounded bg-black/8 text-[#626262] text-[8px] font-sf-bold uppercase shrink-0">
+                      {tr('Fixed', 'স্থায়ী')}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 flex-1 justify-end">
+                <div className="flex items-center bg-white/70 px-2 py-1 rounded-[8px] border border-[#d6d6d6]/60">
+                  <span className="font-sf-bold text-xs text-[#626262] mr-1">৳</span>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={c.amount || ''}
+                      onChange={(e) => handleUpdate(i, 'amount', e.target.value.replace(/\D/g, ''))}
+                      className="w-24 text-right font-sf-bold text-sm outline-none transition-all bg-transparent text-black"
+                    />
+                  ) : (
+                    <span className="w-24 text-right font-sf-bold text-sm text-black py-0.5">
+                      {c.amount ? n(c.amount) : ''}
+                    </span>
+                  )}
+                </div>
+
+                {isEditing && !isChefRow && (
+                  <button
+                    onClick={() => deleteCategory(i)}
+                    className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
+                    title={tr('Delete Category', 'খাত মুছুন')}
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 )}
               </div>
-
-              {isEditing && (
-                <button
-                  onClick={() => deleteCategory(i)}
-                  className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-colors"
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {isEditing && (
           <div className="flex gap-2 mt-3">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Eye,
   EyeOff,
@@ -23,6 +23,7 @@ import {
   SheetCard,
   type DashboardView,
   type PendingJoinRequest,
+  type BazarAlertItem,
 } from '@/components/DashboardShared';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import {
@@ -81,6 +82,8 @@ interface Ui2DashboardProps {
   onAddGuestMeal?: (date: string, person: string, count: number) => void;
   hasAvailableUpdate?: boolean;
   onOpenUpdateModal?: () => void;
+  bazarAlerts?: BazarAlertItem[];
+  prefillExpense?: { description: string; paidBy?: string; category?: 'Account' | 'Meal' | 'Grocery' | 'Special'; seq: number } | null;
 }
 
 export function Ui2Dashboard({
@@ -132,6 +135,8 @@ export function Ui2Dashboard({
   onAddGuestMeal,
   hasAvailableUpdate = false,
   onOpenUpdateModal,
+  bazarAlerts = [],
+  prefillExpense = null,
 }: Ui2DashboardProps) {
   const { tr, n, lang } = useLanguage();
   const isManager = mode === 'admin';
@@ -147,6 +152,17 @@ export function Ui2Dashboard({
     seq: 0,
   });
   const [pulseLogCard, setPulseLogCard] = useState(false);
+
+  useEffect(() => {
+    if (prefillExpense?.seq) {
+      setRequestedLogTab({ tab: 'expense', seq: prefillExpense.seq });
+      setPulseLogCard(true);
+      setTimeout(() => {
+        document.getElementById('ui2-log-entry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+      setTimeout(() => setPulseLogCard(false), 1600);
+    }
+  }, [prefillExpense?.seq]);
 
   // Calculations mirroring UI 1 exact contents (whole numbers everywhere except fractional Meal Rate)
   const costPerMeal = calculations?.costPerMeal
@@ -291,6 +307,7 @@ export function Ui2Dashboard({
         hostelNotices={hostelNotices}
         hasAvailableUpdate={hasAvailableUpdate}
         onOpenUpdateModal={onOpenUpdateModal}
+        bazarAlerts={bazarAlerts}
       />
 
       <main className="mx-auto w-[calc(100%-32px)] max-w-[1060px] pt-2 space-y-5">
@@ -675,6 +692,7 @@ export function Ui2Dashboard({
                     defaultDailyWeight={defaultDailyWeight}
                     showToast={showToast}
                     requestedTab={requestedLogTab}
+                    prefillExpense={prefillExpense}
                     onAddDeposit={isManager ? onAddDeposit : undefined}
                     onAddExpense={isManager ? onAddExpense : undefined}
                     onAddDailyMeal={isManager ? onAddDailyMeal : undefined}

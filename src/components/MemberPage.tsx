@@ -6,6 +6,7 @@ import {
   SectionTitle,
   SheetCard,
   type DashboardView,
+  type BazarAlertItem,
 } from '@/components/DashboardShared';
 import { Users, X, TrendingUp, Clock, Send } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
@@ -61,6 +62,8 @@ interface MemberPageProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
   hasAvailableUpdate?: boolean;
   onOpenUpdateModal?: () => void;
+  bazarAlerts?: BazarAlertItem[];
+  prefillExpense?: { description: string; paidBy?: string; category?: 'Account' | 'Meal' | 'Grocery' | 'Special'; seq: number } | null;
 }
 
 export default function MemberPage(props: MemberPageProps) {
@@ -100,6 +103,8 @@ export default function MemberPage(props: MemberPageProps) {
         showToast={props.showToast}
         hasAvailableUpdate={props.hasAvailableUpdate}
         onOpenUpdateModal={props.onOpenUpdateModal}
+        bazarAlerts={props.bazarAlerts}
+        prefillExpense={props.prefillExpense}
       />
     );
   }
@@ -138,9 +143,19 @@ function ClassicMemberPage({
   showToast,
   hasAvailableUpdate = false,
   onOpenUpdateModal,
+  bazarAlerts = [],
+  prefillExpense = null,
 }: MemberPageProps) {
   const { tr, n, lang } = useLanguage();
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
+
+  useEffect(() => {
+    if (prefillExpense?.seq) {
+      setTimeout(() => {
+        document.getElementById('member-log-entry')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+  }, [prefillExpense?.seq]);
 
   // Prevent background scrolling when modal overlays are active
   useEffect(() => {
@@ -227,6 +242,7 @@ function ClassicMemberPage({
         hostelNotices={hostelNotices}
         hasAvailableUpdate={hasAvailableUpdate}
         onOpenUpdateModal={onOpenUpdateModal}
+        bazarAlerts={bazarAlerts}
       />
 
       <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
@@ -270,14 +286,15 @@ function ClassicMemberPage({
           </div>
         </section>
 
-        {/* Member Deposit / Expense / Meal Log Form (Identical UI to Admin; STRICTLY no pencil icon & locked to member's name) */}
+        {/* Member Deposit / Expense / Meal Log Form (Identical UI to Admin; STRICTLY no pencil icon & Paid By locked to member or Meal) */}
         {allowMemberExpenseForm && onSubmitMemberTransaction && registeredName && (
-          <section className="flex flex-col gap-2.5">
+          <section id="member-log-entry" className="flex flex-col gap-2.5">
             <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
             <HostelLogEntryCard
               roommates={roommates}
               lockPaidByTo={registeredName}
               hideEditButton={true}
+              prefillExpense={prefillExpense}
               showToast={showToast}
               onSubmitMemberTransaction={onSubmitMemberTransaction}
               submitButtonLabel={tr('Send for Approval', 'অনুমোদনের জন্য পাঠান')}

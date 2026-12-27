@@ -35,7 +35,10 @@ import {
   MessageSquare,
   Smartphone,
   Info,
-  ArrowDownCircle
+  ArrowDownCircle,
+  Sun,
+  Moon,
+  ShoppingBag
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
@@ -280,6 +283,14 @@ export interface PendingJoinRequest {
   created_at: string;
 }
 
+export interface BazarAlertItem {
+  id: string;
+  type: 'entry' | 'checked';
+  actor: string;
+  itemName: string;
+  created_at: string;
+}
+
 interface DashboardHeaderProps {
   current: 'admin' | 'member';
   activeView?: DashboardView;
@@ -303,6 +314,7 @@ interface DashboardHeaderProps {
   memberRevisionTransactions?: PendingTransaction[];
   onOpenRevisionModal?: (tx: PendingTransaction) => void;
   hostelNotices?: HostelNoticeItem[];
+  bazarAlerts?: BazarAlertItem[];
   hasAvailableUpdate?: boolean;
   onOpenUpdateModal?: () => void;
 }
@@ -329,11 +341,12 @@ export function DashboardHeader({
   memberRevisionTransactions = [],
   onOpenRevisionModal,
   hostelNotices = [],
+  bazarAlerts = [],
   hasAvailableUpdate = false,
   onOpenUpdateModal,
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
-  const { isUi2 } = useUiTheme();
+  const { isUi2, isDark, toggleColorMode } = useUiTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -446,6 +459,9 @@ export function DashboardHeader({
       if (hostelNotices.length > 0) {
         localStorage.setItem('ami_last_seen_notice_id', String(hostelNotices[0].id));
       }
+      if (bazarAlerts.length > 0) {
+        localStorage.setItem('ami_last_seen_bazar_alert_id', String(bazarAlerts[0].id));
+      }
     } catch {}
 
     if (current === 'member' && onOpenNoticeModal) {
@@ -456,14 +472,20 @@ export function DashboardHeader({
   };
 
   const hasUnreadSilentOrDbNotice = useMemo(() => {
-    if (hostelNotices.length === 0) return false;
+    let unreadNotice = false;
+    let unreadBazar = false;
     try {
-      const seenId = localStorage.getItem('ami_last_seen_notice_id');
-      return seenId !== String(hostelNotices[0].id);
-    } catch {
-      return false;
-    }
-  }, [hostelNotices]);
+      if (hostelNotices.length > 0) {
+        const seenId = localStorage.getItem('ami_last_seen_notice_id');
+        unreadNotice = seenId !== String(hostelNotices[0].id);
+      }
+      if (bazarAlerts.length > 0) {
+        const seenBazarId = localStorage.getItem('ami_last_seen_bazar_alert_id');
+        unreadBazar = seenBazarId !== String(bazarAlerts[0].id);
+      }
+    } catch {}
+    return unreadNotice || unreadBazar;
+  }, [hostelNotices, bazarAlerts]);
 
   const actionableCount =
     (current === 'admin' ? pendingJoinRequests.length + pendingTransactions.length : memberRevisionTransactions.length);
@@ -505,12 +527,24 @@ export function DashboardHeader({
           className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
           title={tr('Home', 'হোম')}
         >
-          <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className="h-[34px] w-auto object-contain" />
+          <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className={`h-[34px] w-auto object-contain transition-all ${isDark ? 'dark-logo-emblem' : ''}`} />
         </div>
 
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
-          {/* 0. Software Update Icon (Left of Manager/Member icon; hidden until a new release appears) */}
+          {/* 0a. 1-Click Dark / Light Mode Toggle */}
+          <button
+            type="button"
+            onClick={toggleColorMode}
+            className="relative flex items-center justify-center p-0.5 text-[#141414] hover:text-red-600 transition-colors active:scale-90 cursor-pointer bg-transparent border-0 outline-none"
+            title={isDark ? tr('Switch to Light Mode', 'লাইট মোড চালু করুন') : tr('Switch to Dark Mode', 'ডার্ক মোড চালু করুন')}
+            aria-label={isDark ? tr('Light Mode', 'লাইট মোড') : tr('Dark Mode', 'ডার্ক মোড')}
+            data-testid="theme-mode-toggle"
+          >
+            {isDark ? <Sun size={20} className="text-amber-400" /> : <Moon size={20} className="text-current" />}
+          </button>
+
+          {/* 0b. Software Update Icon (Left of Manager/Member icon; hidden until a new release appears) */}
           {hasAvailableUpdate && onOpenUpdateModal && (
             <button
               type="button"
@@ -985,7 +1019,7 @@ export function DashboardHeader({
                                       {tx.description}
                                     </p>
                                     <p className="text-[9px] text-[#626262] mt-0.5">
-                                      {n(tx.date)} • {tr('Paid by:', 'পরিশোধকারী:')} {tx.paid_by}
+                                      {n(tx.date)} • {tr('Paid by:', 'পরিশোধকারী:')} {tx.paid_by === 'Meal' ? `${tx.submitted_by_name} | ${tr('Meal', 'মিল')}` : tx.paid_by}
                                     </p>
                                   </div>
                                   <button
@@ -1126,6 +1160,50 @@ export function DashboardHeader({
                       </div>
                     )}
 
+                    {/* Live Bazar Activity Alerts (distinct badge color for Entry vs Checked) */}
+                    {bazarAlerts.length > 0 && (
+                      <div className="divide-y divide-[#e5e6e1]">
+                        {bazarAlerts.map((alertItem) => {
+                          const dt = new Date(alertItem.created_at);
+                          const dStr = n(dt.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short' }));
+                          const tStr = n(dt.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
+                          const isChecked = alertItem.type === 'checked';
+                          return (
+                            <div key={alertItem.id} className="py-3 px-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-sf-semibold uppercase tracking-wider ${
+                                    isChecked
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  <ShoppingBag size={10} />
+                                  {isChecked
+                                    ? tr('Bazar Checked', 'বাজার সম্পন্ন')
+                                    : tr('Bazar Entry', 'বাজার তালিকা')}
+                                </span>
+                                <span className="text-[10px] text-[#8e8e8e]">
+                                  {dStr} • {tStr}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 font-sf-medium text-[12px] text-[#141414] leading-snug">
+                                {isChecked
+                                  ? tr(
+                                      `${alertItem.actor} checked '${alertItem.itemName}'`,
+                                      `${alertItem.actor} '${alertItem.itemName}' বাজার সম্পন্ন করেছেন`
+                                    )
+                                  : tr(
+                                      `${alertItem.actor} entered '${alertItem.itemName}'`,
+                                      `${alertItem.actor} '${alertItem.itemName}' তালিকায় যোগ করেছেন`
+                                    )}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     {/* DB Hostel Notices (Broadcasts & Silent Approved Transactions) */}
                     {hostelNotices.length > 0 && (
                       <div className="divide-y divide-[#e5e6e1]">
@@ -1243,7 +1321,7 @@ export function DashboardHeader({
                           </div>
                         );
                       })
-                    ) : pendingJoinRequests.length === 0 && pendingTransactions.length === 0 && memberRevisionTransactions.length === 0 && hostelNotices.length === 0 ? (
+                    ) : pendingJoinRequests.length === 0 && pendingTransactions.length === 0 && memberRevisionTransactions.length === 0 && bazarAlerts.length === 0 && hostelNotices.length === 0 ? (
                       <div className="py-8 text-center text-xs text-[#8e8e8e]">
                         {tr('No notifications yet', 'এখনো কোনো নোটিফিকেশন নেই')}
                       </div>

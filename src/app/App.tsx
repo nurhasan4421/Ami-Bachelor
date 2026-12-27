@@ -12,7 +12,7 @@ import { FixedCostsManager } from './components/FixedCostsManager';
 import { motion, AnimatePresence } from 'framer-motion';
 import MemberPage from '@/components/MemberPage';
 import AdminPage from '@/components/AdminPage';
-import { DashboardHeader, type DashboardView, type PendingJoinRequest } from '@/components/DashboardShared';
+import { DashboardHeader, type DashboardView, type PendingJoinRequest, type BazarAlertItem } from '@/components/DashboardShared';
 import { InstallPwaPrompt } from '@/components/InstallPwaPrompt';
 import { SoftwareUpdateModal } from '@/components/SoftwareUpdateModal';
 import SuperAdminPage from '@/components/SuperAdminPage';
@@ -166,6 +166,13 @@ export default function App() {
   const [openTimelineMenuId, setOpenTimelineMenuId] = useState<string | null>(null);
   const [showInstallPwa, setShowInstallPwa] = useState(false);
   const [isDangerZoneOpen, setIsDangerZoneOpen] = useState(false);
+  const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
+  const [bazarPrefillRequest, setBazarPrefillRequest] = useState<{
+    description: string;
+    paidBy?: string;
+    category?: 'Account' | 'Meal' | 'Grocery' | 'Special';
+    seq: number;
+  } | null>(null);
   const [showActiveMonthRedirectDialog, setShowActiveMonthRedirectDialog] = useState(false);
   const activeMonthRedirectTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeMonthGraceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -229,6 +236,7 @@ export default function App() {
   const hasLoadedPendingTxRef = useRef(false);
   const knownPendingTxSigRef = useRef<Map<string, string>>(new Map());
   const alertedTxSigRef = useRef<Set<string>>(new Set());
+  const recentLocalBazarKeysRef = useRef<Set<string>>(new Set());
 
   // Manager Settings drafts (Meal Cutoff & Meal Weights)
   const [cutoffDraft, setCutoffDraft] = useState('');
@@ -245,7 +253,7 @@ export default function App() {
     }
   });
   const [signingInDesktop, setSigningInDesktop] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' | 'bazar-add' | 'bazar-check' } | null>(null);
   const [dialog, setDialog] = useState<{
     isOpen: boolean;
     type: 'confirm' | 'prompt';
@@ -257,7 +265,7 @@ export default function App() {
     onConfirm: (val?: string) => void;
   } | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+  const showToast = (message: string, type: 'success' | 'error' | 'info' | 'bazar-add' | 'bazar-check' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
@@ -1025,7 +1033,32 @@ export default function App() {
         triggerSilentSync(tr("Fixed costs updated live", "ফিক্সড খরচ আপডেট হয়েছে"));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bazar_list', filter: `month_id=eq.${activeMonthId}` }, () => {
-        triggerSilentSync(tr("Bazar list updated live", "বাজার তালিকা আপডেট হয়েছে"));
+        fetchSheetData();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'history_logs', filter: `month_id=eq.${activeMonthId}` }, (payload: any) => {
+        const logRow = payload.new as AuditLog | undefined;
+        if (!logRow?.action) return;
+        const act = String(logRow.action);
+        const addMatch = act.match(/^\[BAZAR_ADD:#(\d+)\]\s*(.+?)\s+added\s+"([^"]+)"$/);
+        const checkMatch = act.match(/^\[BAZAR_CHECK:#(\d+)\]\s*(.+?)\s+checked\s+"([^"]+)"$/);
+        if (!addMatch && !checkMatch) return;
+
+        setAuditLogs((prev) => [logRow, ...prev.filter((x) => x.id !== logRow.id)]);
+        fetchSheetData();
+
+        if (recentLocalBazarKeysRef.current.has(act)) return;
+
+        if (addMatch) {
+          const [, , actor, itemName] = addMatch;
+          const msg = tr(`${actor} entered '${itemName}'`, `${actor} '${itemName}' তালিকায় যোগ করেছেন`);
+          showToast(msg, 'bazar-add');
+          showPhonePushNotification(tr("New Bazar Item", "নতুন বাজারের তালিকা"), msg);
+        } else if (checkMatch) {
+          const [, , actor, itemName] = checkMatch;
+          const msg = tr(`${actor} checked '${itemName}'`, `${actor} '${itemName}' বাজার সম্পন্ন করেছেন`);
+          showToast(msg, 'bazar-check');
+          showPhonePushNotification(tr("Bazar Completed", "বাজার সম্পন্ন"), msg);
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_schedules', filter: `month_id=eq.${activeMonthId}` }, () => {
         triggerSilentSync(tr("Meal schedule updated live", "খাবারের মেনু আপডেট হয়েছে"));
@@ -1157,18 +1190,75 @@ export default function App() {
   const handleAddBazarItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBazarItem.trim() || !activeMonthId) return;
-    const { data } = await supabase.from('bazar_list').insert([{ month_id: activeMonthId, date: scheduleDate, item_name: newBazarItem.trim() }]).select();
-    if (data) { setBazarItems([...bazarItems, data[0]]); setNewBazarItem(''); }
+    const itemName = newBazarItem.trim();
+    const actor = registeredName || userProfile?.username || 'Member';
+    const { data } = await supabase
+      .from('bazar_list')
+      .insert([{ month_id: activeMonthId, date: scheduleDate, item_name: itemName }])
+      .select();
+    if (data && data[0]) {
+      const created = data[0];
+      setBazarItems((prev) => [...prev, created]);
+      setNewBazarItem('');
+      const actionStr = `[BAZAR_ADD:#${created.id}] ${actor} added "${itemName}"`;
+      recentLocalBazarKeysRef.current.add(actionStr);
+      setTimeout(() => recentLocalBazarKeysRef.current.delete(actionStr), 8000);
+      const { data: logData } = await supabase
+        .from('history_logs')
+        .insert([{ month_id: activeMonthId, person: actor, action: actionStr }])
+        .select();
+      if (logData && logData[0]) {
+        setAuditLogs((prev) => [logData[0], ...prev]);
+      }
+      showToast(
+        tr(`${actor} entered '${itemName}'`, `${actor} '${itemName}' তালিকায় যোগ করেছেন`),
+        'bazar-add'
+      );
+    }
   };
 
   const handleToggleBazarItem = async (id: number, currentStatus: boolean) => {
     const newlyChecked = !currentStatus;
-    const completedBy = newlyChecked ? registeredName : undefined;
-    
-    setBazarItems(prev => prev.map(item => item.id === id ? { ...item, is_completed: newlyChecked, completed_by: completedBy } : item));
-    await supabase.from('bazar_list').update({ is_completed: newlyChecked }).eq('id', id);
-    
-    if (!effectiveIsManager) logAction(`Marked ${bazarItems.find(i=>i.id===id)?.item_name} as ${newlyChecked ? 'done' : 'needed'}`);
+    const actor = registeredName || userProfile?.username || 'Member';
+    const completedBy = newlyChecked ? actor : null;
+    const itemName = bazarItems.find((i) => i.id === id)?.item_name || '';
+
+    setBazarItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, is_completed: newlyChecked, completed_by: completedBy || undefined } : item
+      )
+    );
+    const { error } = await supabase
+      .from('bazar_list')
+      .update({ is_completed: newlyChecked, completed_by: completedBy })
+      .eq('id', id);
+
+    if (!error && newlyChecked && activeMonthId && itemName) {
+      const actionStr = `[BAZAR_CHECK:#${id}] ${actor} checked "${itemName}"`;
+      recentLocalBazarKeysRef.current.add(actionStr);
+      setTimeout(() => recentLocalBazarKeysRef.current.delete(actionStr), 8000);
+      const { data: logData } = await supabase
+        .from('history_logs')
+        .insert([{ month_id: activeMonthId, person: actor, action: actionStr }])
+        .select();
+      if (logData && logData[0]) {
+        setAuditLogs((prev) => [logData[0], ...prev]);
+      }
+      showToast(
+        tr(`${actor} checked '${itemName}'`, `${actor} '${itemName}' বাজার সম্পন্ন করেছেন`),
+        'bazar-check'
+      );
+    }
+  };
+
+  const handleLogBazarItemToExpense = (item: BazarItem) => {
+    setBazarPrefillRequest({
+      description: item.item_name,
+      category: 'Grocery',
+      paidBy: effectiveIsManager ? roommates[0] || registeredName : registeredName,
+      seq: Date.now(),
+    });
+    handleNavClick('dashboard');
   };
 
   const handleDeleteBazarItem = async (id: number) => {
@@ -1873,7 +1963,7 @@ export default function App() {
       submitted_by_user_id: session.user.id,
       submitted_by_name: registeredName,
       category: tx.category,
-      paid_by: registeredName,
+      paid_by: tx.category === 'Grocery' && tx.paidBy === 'Meal' ? 'Meal' : registeredName,
       amount: effectiveAmount,
       meal_count: mealCountVal,
       guest_meal_count: guestMealCountVal,
@@ -2182,7 +2272,41 @@ export default function App() {
 
   const displayedAccounts = effectiveIsManager ? calculations.indAccounts : calculations.indAccounts.filter(a => a.name.toLowerCase() === registeredName.toLowerCase());
   const sortedBazarItems = useMemo(() => { return [...bazarItems].sort((a, b) => { if (a.is_completed === b.is_completed) return a.id - b.id; return a.is_completed ? 1 : -1; }); }, [bazarItems]);
-  const visibleBazarItems = showAllBazar || effectiveIsManager ? sortedBazarItems : sortedBazarItems.slice(0, 4);
+  const { bazarAddedByMap, bazarAlerts } = useMemo(() => {
+    const addMap: Record<string, string> = {};
+    const alerts: BazarAlertItem[] = [];
+    const addRegex = /^\[BAZAR_ADD:#(\d+)\]\s*(.+?)\s+added\s+"([^"]+)"$/;
+    const checkRegex = /^\[BAZAR_CHECK:#(\d+)\]\s*(.+?)\s+checked\s+"([^"]+)"$/;
+    for (const log of auditLogs) {
+      const act = String(log.action || '');
+      const addMatch = act.match(addRegex);
+      if (addMatch) {
+        if (!addMap[addMatch[1]]) addMap[addMatch[1]] = addMatch[2];
+        if (alerts.length < 25) {
+          alerts.push({
+            id: `bazar-add-${log.id}`,
+            type: 'entry',
+            actor: addMatch[2],
+            itemName: addMatch[3],
+            created_at: log.created_at,
+          });
+        }
+        continue;
+      }
+      const checkMatch = act.match(checkRegex);
+      if (checkMatch && alerts.length < 25) {
+        alerts.push({
+          id: `bazar-check-${log.id}`,
+          type: 'checked',
+          actor: checkMatch[2],
+          itemName: checkMatch[3],
+          created_at: log.created_at,
+        });
+      }
+    }
+    return { bazarAddedByMap: addMap, bazarAlerts: alerts };
+  }, [auditLogs]);
+  const visibleBazarItems = sortedBazarItems;
   const totalIn = availability.filter(a => a.status === 'in').length;
   const totalOut = availability.filter(a => a.status === 'out').length;
   const visibleAvail = showAllAvail ? roommatesData : roommatesData.slice(0, 3);
@@ -2836,7 +2960,7 @@ export default function App() {
                               </span>
                             </div>
                             <p className="font-sf-medium text-xs text-[#444] mt-0.5">
-                              {tx.description} • {tx.date}
+                              {tx.description} • {tx.date} • {tr('Paid by:', 'পরিশোধকারী:')} {tx.paid_by === 'Meal' ? `${tx.submitted_by_name} | ${tr('Meal', 'মিল')}` : tx.paid_by}
                             </p>
                             {Array.isArray(tx.split_among) && tx.split_among.length > 0 && (
                               <p className="text-[10px] text-[#8e8e8e] mt-0.5">
@@ -3389,11 +3513,17 @@ export default function App() {
           >
             <div className={`flex items-center gap-2 px-3.5 py-2 rounded-full shadow-xl backdrop-blur-md border text-xs ${
               toast.type === 'error' ? 'bg-red-600/95 text-white border-red-500 shadow-red-600/25' :
+              toast.type === 'bazar-add' ? 'bg-amber-950/95 text-amber-50 border-amber-500 shadow-amber-900/30' :
+              toast.type === 'bazar-check' ? 'bg-emerald-950/95 text-emerald-50 border-emerald-500 shadow-emerald-900/30' :
               toast.type === 'info' ? 'bg-[#181818]/95 text-white border-[#383838] shadow-black/25' :
               'bg-[#181818]/95 text-white border-[#383838] shadow-black/25'
             }`}>
               {toast.type === 'error' ? (
                 <X size={14} strokeWidth={2.5} className="text-red-200 shrink-0" />
+              ) : toast.type === 'bazar-add' ? (
+                <ShoppingBag size={14} strokeWidth={2.5} className="text-amber-300 shrink-0" />
+              ) : toast.type === 'bazar-check' ? (
+                <CheckCircle2 size={14} strokeWidth={2.5} className="text-emerald-300 shrink-0" />
               ) : toast.type === 'info' ? (
                 <Bell size={14} strokeWidth={2.5} className="text-blue-300 shrink-0" />
               ) : (
@@ -3609,6 +3739,8 @@ export default function App() {
             defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
             hasAvailableUpdate={hasAvailableUpdate}
             onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+            bazarAlerts={bazarAlerts}
+            prefillExpense={bazarPrefillRequest}
           />
         ) : (
           <MemberPage
@@ -3643,6 +3775,8 @@ export default function App() {
             showToast={showToast}
             hasAvailableUpdate={hasAvailableUpdate}
             onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+            bazarAlerts={bazarAlerts}
+            prefillExpense={bazarPrefillRequest}
           />
         )
       ) : (
@@ -3668,6 +3802,7 @@ export default function App() {
             memberRevisionTransactions={myRevisionTxs}
             onOpenRevisionModal={openRevisionModal}
             hostelNotices={hostelNotices}
+            bazarAlerts={bazarAlerts}
             hasAvailableUpdate={hasAvailableUpdate}
             onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
           />
@@ -4099,26 +4234,6 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* UI 2 Quick Log directly inside Grocery / Log page */}
-                {isUi2 && (effectiveIsManager || currentHostel?.allow_member_expense_form) && (
-                  <div className="rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] ui2-dot-light">
-                    <HostelLogEntryCard
-                      roommates={roommates}
-                      lockPaidByTo={effectiveIsManager ? undefined : registeredName}
-                      hideEditButton={!effectiveIsManager}
-                      defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
-                      showToast={showToast}
-                      onAddDeposit={effectiveIsManager ? handleAddDeposit : undefined}
-                      onAddExpense={effectiveIsManager ? handleAddExpense : undefined}
-                      onAddDailyMeal={effectiveIsManager ? handleAddDailyMeal : undefined}
-                      onAddGuestMeal={effectiveIsManager ? handleAddGuestMeal : undefined}
-                      onAutoFillTodayMeals={effectiveIsManager ? handleAutoFillTodayMeals : undefined}
-                      onSubmitMemberTransaction={!effectiveIsManager ? handleMemberSubmitTransaction : undefined}
-                      submitButtonLabel={!effectiveIsManager ? tr('Send for Approval', 'অনুমোদনের জন্য পাঠান') : undefined}
-                    />
-                  </div>
-                )}
-
                 {/* Bazar Duty Rotation Strip */}
                 <BazarDutyStrip
                   config={currentHostel?.bazar_rotation}
@@ -4158,52 +4273,77 @@ export default function App() {
                     </button>
                   </form>
 
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                  {/* Clean Single-Card Today's Grocery List with Row Dividers */}
+                  <div className="rounded-[16px] bg-white border border-[#d6d6d6] divide-y divide-[#e5e6e1] max-h-[340px] overflow-y-auto">
                     {visibleBazarItems.length > 0 ? (
-                      visibleBazarItems.map((item) => (
-                        <div
-                          key={item.id}
-                          className={`flex items-center justify-between p-3 rounded-[12px] border transition-all ${
-                            item.is_completed
-                              ? 'bg-white/50 border-[#d6d6d6] opacity-60'
-                              : 'bg-white border-[#d6d6d6]'
-                          }`}
-                        >
+                      visibleBazarItems.map((item) => {
+                        const addedBy = bazarAddedByMap[String(item.id)];
+                        const canQuickLog = effectiveIsManager || Boolean(currentHostel?.allow_member_expense_form);
+                        return (
                           <div
-                            onClick={() => handleToggleBazarItem(item.id, item.is_completed)}
-                            className="flex items-center gap-3 flex-1 cursor-pointer select-none"
+                            key={item.id}
+                            className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-opacity ${
+                              item.is_completed ? 'opacity-65' : ''
+                            }`}
                           >
-                            <div
-                              className={`shrink-0 ${
-                                item.is_completed ? 'text-emerald-600' : 'text-[#8e8e8e]'
-                              }`}
-                            >
-                              {item.is_completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
-                            </div>
-                            <span
-                              className={`font-sf-medium text-xs ${
-                                item.is_completed ? 'line-through text-[#8e8e8e]' : 'text-[#141414]'
-                              }`}
-                            >
-                              {item.item_name}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {item.completed_by && (
-                              <span className="font-sf-bold text-[8px] text-[#626262] bg-[#f3f3f1] px-2 py-0.5 rounded-[6px]">
-                                {item.completed_by}
-                              </span>
-                            )}
                             <button
                               type="button"
-                              onClick={() => handleDeleteBazarItem(item.id)}
-                              className="text-[#8e8e8e] hover:text-red-600 p-1"
+                              onClick={() => handleToggleBazarItem(item.id, item.is_completed)}
+                              className="flex items-start gap-2.5 flex-1 min-w-0 text-left cursor-pointer bg-transparent border-0 p-0"
                             >
-                              <Trash2 size={15} />
+                              <div
+                                className={`mt-0.5 shrink-0 ${
+                                  item.is_completed ? 'text-emerald-600' : 'text-[#8e8e8e]'
+                                }`}
+                              >
+                                {item.is_completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <span
+                                  className={`block font-sf-medium text-xs break-words ${
+                                    item.is_completed ? 'line-through text-[#8e8e8e]' : 'text-[#141414]'
+                                  }`}
+                                >
+                                  {item.item_name}
+                                </span>
+                                {addedBy && (
+                                  <span className="block font-sf-regular text-[9px] text-[#8e8e8e] mt-0.5 leading-none">
+                                    {tr('Added by', 'লিখেছেন')} {addedBy}
+                                  </span>
+                                )}
+                              </div>
                             </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {item.completed_by && (
+                                <span className="font-sf-bold text-[9px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[6px] whitespace-nowrap">
+                                  ✓ {item.completed_by}
+                                </span>
+                              )}
+                              {canQuickLog && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleLogBazarItemToExpense(item)}
+                                  className="h-7 w-7 rounded-[8px] bg-[#f3f3f1] hover:bg-emerald-50 text-[#141414] hover:text-emerald-700 border border-[#d6d6d6] font-sf-black text-xs flex items-center justify-center transition-colors cursor-pointer"
+                                  title={tr('Log expense for this item', 'এই বাজারের খরচ যোগ করুন')}
+                                  aria-label={tr('Log expense', 'খরচ যোগ করুন')}
+                                >
+                                  ৳
+                                </button>
+                              )}
+                              {effectiveIsManager && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteBazarItem(item.id)}
+                                  className="text-[#8e8e8e] hover:text-red-600 p-1 cursor-pointer"
+                                  title={tr('Delete', 'মুছুন')}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
                       <p className="text-center font-sf-regular text-xs text-[#8e8e8e] py-6">
                         {tr('No bazar items for this date.', 'এই তারিখে কোনো বাজারের তালিকা নেই।')}
@@ -4884,38 +5024,54 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Audit Trail Logs */}
+                {/* Audit Trail Logs (Collapsed by default, tap arrow to open/collapse) */}
                 {effectiveIsManager && (
-                  <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <ClipboardList size={18} className="text-red-600" />
-                      <h3 className="font-sf-bold text-base text-[#141414]">{tr('Audit Trail Logs', 'অ্যাক্টিভিটি লগ')}</h3>
-                    </div>
-                    {auditLogs.length > 0 ? (
-                      <div className="bg-white rounded-[16px] border border-[#d6d6d6] divide-y divide-[#d6d6d6]/60 overflow-hidden max-h-[300px] overflow-y-auto">
-                        {auditLogs.map((log) => (
-                          <div
-                            key={log.id}
-                            className="flex items-center justify-between p-3 sm:px-4"
-                          >
-                            <div className="pr-2 min-w-0">
-                              <p className="font-sf-semibold text-xs text-[#141414] truncate">{log.action}</p>
-                              <p className="font-sf-regular text-[9px] text-[#626262]">{tr('By', 'দ্বারা:')} {log.person}</p>
-                            </div>
-                            <span className="font-sf-regular text-[9px] text-[#8e8e8e] shrink-0">
-                              {n(new Date(log.created_at).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : [], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              }))}
-                            </span>
+                  <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6]">
+                    <button
+                      type="button"
+                      onClick={() => setIsActivityLogOpen(!isActivityLogOpen)}
+                      className="w-full flex items-center justify-between font-sf-bold text-base text-[#141414] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ClipboardList size={18} className="text-red-600" />
+                        <span>{tr('Audit Trail Logs', 'অ্যাক্টিভিটি লগ')}</span>
+                      </span>
+                      <ChevronDown
+                        size={18}
+                        className={`text-[#626262] transition-transform duration-200 ${isActivityLogOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {isActivityLogOpen && (
+                      <div className="pt-3 mt-3 border-t border-[#d6d6d6]/70">
+                        {auditLogs.length > 0 ? (
+                          <div className="bg-white rounded-[16px] border border-[#d6d6d6] divide-y divide-[#d6d6d6]/60 overflow-hidden max-h-[300px] overflow-y-auto">
+                            {auditLogs.map((log) => (
+                              <div
+                                key={log.id}
+                                className="flex items-center justify-between p-3 sm:px-4"
+                              >
+                                <div className="pr-2 min-w-0">
+                                  <p className="font-sf-semibold text-xs text-[#141414] truncate">
+                                    {String(log.action || '').replace(/^\[BAZAR_(?:ADD|CHECK):#\d+\]\s*/, '')}
+                                  </p>
+                                  <p className="font-sf-regular text-[9px] text-[#626262]">{tr('By', 'দ্বারা:')} {log.person}</p>
+                                </div>
+                                <span className="font-sf-regular text-[9px] text-[#8e8e8e] shrink-0">
+                                  {n(new Date(log.created_at).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : [], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }))}
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="bg-white rounded-[16px] border border-[#d6d6d6] p-6 text-center">
-                        <p className="font-sf-regular text-xs text-[#8e8e8e]">
-                          {tr('No audit logs recorded.', 'কোনো লগ পাওয়া যায়নি।')}
-                        </p>
+                        ) : (
+                          <div className="bg-white rounded-[16px] border border-[#d6d6d6] p-6 text-center">
+                            <p className="font-sf-regular text-xs text-[#8e8e8e]">
+                              {tr('No audit logs recorded.', 'কোনো লগ পাওয়া যায়নি।')}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -1,0 +1,178 @@
+/*
+ * Dark Mode Layer — activates cleanly when <html data-color-mode="dark"> is set.
+ * Supports both UI 1 and UI 2 surfaces while preserving semantic lime/emerald/red accents.
+ */
+
+html[data-color-mode="dark"],
+html[data-color-mode="dark"] body {
+  background-color: #0b0e0b !important;
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] .ui-page-shell,
+html[data-color-mode="dark"] .min-h-dvh.bg-white,
+html[data-color-mode="dark"] .min-h-dvh.bg-\[\#f3f3f1\] {
+  background-color: #0b0e0b !important;
+  color: #edf2eb !important;
+}
+
+/* Header & Navbar */
+html[data-color-mode="dark"] header {
+  background-color: rgba(17, 21, 17, 0.94) !important;
+  border-color: #232a23 !important;
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] .dark-logo-emblem {
+  background-color: rgba(255, 255, 255, 0.94);
+  padding: 3px 9px;
+  border-radius: 10px;
+}
+
+/* Elevated Bento Cards & Surface Containers */
+html[data-color-mode="dark"] .ui-surface-card,
+html[data-color-mode="dark"] .bg-\[\#e5e6e1\],
+html[data-color-mode="dark"] .bg-\[\#f5f6f2\],
+html[data-color-mode="dark"] .bg-\[\#dedfd9\],
+html[data-color-mode="dark"] .bg-\[\#ebebeb\],
+html[data-color-mode="dark"] .bg-\[\#f3f3f1\],
+html[data-color-mode="dark"] .bg-\[\#f8f8f6\] {
+  background-color: #151915 !important;
+  border-color: #252c25 !important;
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] .ui2-dot-light,
+html[data-color-mode="dark"] .ui-surface-card,
+html[data-color-mode="dark"] .bg-\[\#e5e6e1\] {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) !important;
+  background-size: 10px 10px !important;
+}
+
+/* Inner List Cards & Pure White Surfaces */
+html[data-color-mode="dark"] .bg-white,
+html[data-color-mode="dark"] .bg-white\/95,
+html[data-color-mode="dark"] .bg-white\/70,
+html[data-color-mode="dark"] .bg-white\/50 {
+  background-color: #1b201b !important;
+  border-color: #2a332a !important;
+  color: #edf2eb !important;
+}
+
+/* Nested Inputs & Selects */
+html[data-color-mode="dark"] .bg-\[\#f5f5f5\],
+html[data-color-mode="dark"] .bg-slate-50,
+html[data-color-mode="dark"] .bg-slate-100,
+html[data-color-mode="dark"] .bg-\[\#f3f4f0\] {
+  background-color: #222922 !important;
+  border-color: #313b31 !important;
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] select option {
+  background-color: #1b201b !important;
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] input::placeholder,
+html[data-color-mode="dark"] textarea::placeholder {
+  color: #7e897d !important;
+}
+
+/* Dividers & Borders */
+html[data-color-mode="dark"] .border-\[\#d6d6d6\],
+html[data-color-mode="dark"] .border-\[\#e4e7dc\],
+html[data-color-mode="dark"] .border-\[\#dde2cf\],
+html[data-color-mode="dark"] .border-slate-200,
+html[data-color-mode="dark"] .border-slate-100,
+html[data-color-mode="dark"] .divide-\[\#d6d6d6\] > :not(:last-child),
+html[data-color-mode="dark"] .divide-\[\#e4e7dc\] > :not(:last-child),
+html[data-color-mode="dark"] .divide-\[\#e5e6e1\] > :not(:last-child) {
+  border-color: #283028 !important;
+}
+
+/* Typography Hierarchy */
+html[data-color-mode="dark"] .text-\[\#141414\],
+html[data-color-mode="dark"] .text-\[\#132a0a\],
+html[data-color-mode="dark"] .text-slate-900,
+html[data-color-mode="dark"] .text-slate-800,
+html[data-color-mode="dark"] .text-black {
+  color: #edf2eb !important;
+}
+
+html[data-color-mode="dark"] .text-\[\#626262\],
+html[data-color-mode="dark"] .text-\[\#607052\],
+html[data-color-mode="dark"] .text-\[\#58684b\],
+html[data-color-mode="dark"] .text-\[\#6d7c5e\],
+html[data-color-mode="dark"] .text-\[\#8e8e8e\],
+html[data-color-mode="dark"] .text-\[\#7c7f78\],
+html[data-color-mode="dark"] .text-slate-600,
+html[data-color-mode="dark"] .text-slate-500 {
+  color: #9ba799 !important;
+}
+
+/* Keep Volt-Lime Hero & Badges high contrast in Dark Mode */
+html[data-color-mode="dark"] .ui2-dot-lime,
+html[data-color-mode="dark"] .ui-hero-lime,
+html[data-color-mode="dark"] .bg-\[\#b4f000\] {
+  color: #132a0a !important;
+}
+
+html[data-color-mode="dark"] .ui2-dot-lime *,
+html[data-color-mode="dark"] .ui-hero-lime * {
+  color: #132a0a !important;
+}
+
+html[data-color-mode="dark"] .ui2-dot-lime .ui-neg-text,
+html[data-color-mode="dark"] .ui-hero-lime .ui-neg-text {
+  color: #b91c1c !important;
+}
+
+html[data-color-mode="dark"] .ui2-dot-lime .bg-\[\#132a0a\],
+html[data-color-mode="dark"] .ui2-dot-lime .bg-\[\#132a0a\] * {
+  color: #b4f000 !important;
+}
+
+/* Negative Due / Debited stays vivid red in Dark Mode */
+html[data-color-mode="dark"] .ui-neg-text {
+  color: #f87171 !important;
+}
+
+html[data-color-mode="dark"] .ui-neg-pill {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+/* Hover States */
+html[data-color-mode="dark"] .hover\:bg-\[\#ebf0dc\]:hover,
+html[data-color-mode="dark"] .hover\:bg-\[\#dedfd9\]:hover,
+html[data-color-mode="dark"] .hover\:bg-slate-50:hover,
+html[data-color-mode="dark"] .hover\:bg-\[\#f5f6f2\]:hover,
+html[data-color-mode="dark"] .hover\:bg-white:hover {
+  background-color: #232b23 !important;
+}
+
+/* Meal Spreadsheet Sticky Date Column in Dark Mode */
+html[data-color-mode="dark"] table .sticky.bg-\[\#dedfd9\],
+html[data-color-mode="dark"] table .sticky.bg-\[\#e5e6e1\] {
+  background-color: #181d18 !important;
+}
+
+/* Danger Zone Warning Popup stays Vivid Red in Dark Mode */
+html[data-color-mode="dark"] .ui-danger-modal {
+  background-color: #2b1214 !important;
+  border-color: #ef4444 !important;
+}
+html[data-color-mode="dark"] .ui-danger-modal .ui-danger-title {
+  color: #fca5a5 !important;
+}
+
+/* Primary Deep Forest Pills stay visible on Dark Surface */
+html[data-color-mode="dark"] .bg-\[\#132a0a\] {
+  border-color: #2f4e22 !important;
+}
+html[data-color-mode="dark"] button.bg-\[\#132a0a\] {
+  background-color: #1d3c11 !important;
+  color: #edf2eb !important;
+}
