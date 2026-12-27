@@ -514,3 +514,105 @@ html[data-ui-theme="ui5"] .ui-grad-btn {
 html[data-ui-theme="ui5"] .bg-\[\#4f8a00\] {
   background-color: #1951fc !important;
 }
+
+/* ============================================================================
+   UI 6 — "ZEN LEDGER" (Warm Alabaster #FAF8F5 / Deep Emerald #0F5C4D / Coral #E05A47)
+   Swiss Editorial Typography, Hairline Grids & Thumb-Zone Efficiency
+   ============================================================================ */
+html[data-ui-theme="ui6"] {
+  --t-nav-bg: rgba(250, 248, 245, 0.94);
+  --t-nav-border: #E9E4DC;
+  --t-nav-active-bg: #0F5C4D;
+  --t-nav-active-ink: #FAF8F5;
+  --t-nav-idle-ink: #6B726D;
+  background-color: #FAF8F5;
+  color: #161A18;
+}
+
+html[data-ui-theme="ui6"] body,
+html[data-ui-theme="ui6"] .ui-page-shell,
+html[data-ui-theme="ui6"] .min-h-dvh.bg-white {
+  background-color: #FAF8F5 !important;
+  color: #161A18 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-theme="ui6"] header {
+  background-color: rgba(250, 248, 245, 0.92) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: #E9E4DC !important;
+  color: #161A18 !important;
+}
+
+html[data-ui-theme="ui6"] .ui-surface-card,
+html[data-ui-theme="ui6"] .bg-\[\#e5e6e1\],
+html[data-ui-theme="ui6"] .bg-\[\#f5f6f2\] {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #E9E4DC !important;
+  box-shadow: 0 2px 10px -4px rgba(22, 26, 24, 0.05) !important;
+}
+
+html[data-ui-theme="ui6"] .hover\:bg-\[\#dedfd9\]:hover,
+html[data-ui-theme="ui6"] .bg-\[\#dedfd9\],
+html[data-ui-theme="ui6"] .hover\:bg-\[\#ebf0dc\]:hover {
+  background-color: #F3EFE8 !important;
+}
+
+html[data-ui-theme="ui6"] .bg-\[\#f5f5f5\] {
+  background-color: #FAF8F5 !important;
+  border-color: #E2DCD2 !important;
+}
+
+html[data-ui-theme="ui6"] .ui-hero-forest,
+html[data-ui-theme="ui6"] .ui2-dot-forest {
+  background: linear-gradient(135deg, #16302B 0%, #0D1E1A 100%) !important;
+  background-image: linear-gradient(135deg, #16302B 0%, #0D1E1A 100%) !important;
+  border-color: #24473F !important;
+  color: #FAF8F5 !important;
+}
+
+html[data-ui-theme="ui6"] .ui-hero-forest .text-red-500,
+html[data-ui-theme="ui6"] .ui-hero-forest .text-red-600 {
+  color: #6EE7B7 !important;
+}
+
+html[data-ui-theme="ui6"] .bg-red-600,
+html[data-ui-theme="ui6"] .bg-red-500,
+html[data-ui-theme="ui6"] .bg-black {
+  background-color: #0F5C4D !important;
+  color: #FAF8F5 !important;
+}
+
+html[data-ui-theme="ui6"] .bg-red-600 svg,
+html[data-ui-theme="ui6"] .bg-red-500 svg {
+  color: #FAF8F5 !important;
+}
+
+html[data-ui-theme="ui6"] .hover\:bg-red-700:hover,
+html[data-ui-theme="ui6"] .hover\:bg-red-600:hover {
+  background-color: #0A4338 !important;
+  color: #FAF8F5 !important;
+}
+
+html[data-ui-theme="ui6"] .text-red-500,
+html[data-ui-theme="ui6"] .text-red-600,
+html[data-ui-theme="ui6"] .text-red-700,
+html[data-ui-theme="ui6"] .text-\[\#234d11\],
+html[data-ui-theme="ui6"] .text-\[\#4f8a00\] {
+  color: #0F5C4D !important;
+}
+
+html[data-ui-theme="ui6"] .bg-red-50,
+html[data-ui-theme="ui6"] .bg-red-100,
+html[data-ui-theme="ui6"] .hover\:bg-red-50:hover {
+  background-color: #E7F5F0 !important;
+}
+
+html[data-ui-theme="ui6"] .border-red-200,
+html[data-ui-theme="ui6"] .border-red-300,
+html[data-ui-theme="ui6"] .border-red-500,
+html[data-ui-theme="ui6"] .focus\:border-red-500:focus {
+  border-color: #0F5C4D !important;
+}

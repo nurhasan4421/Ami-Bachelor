@@ -31,6 +31,8 @@ import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
 import { useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
 import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
+import { Ui6BottomNav } from '@/components/Ui6BottomNav';
+import { Ui6OnboardingShowcase } from '@/components/Ui6OnboardingShowcase';
 import { TimelineStatsCard } from '@/components/TimelineStatsCard';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
@@ -110,7 +112,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
-  const { uiVersion, isUi2, isDark, globalBotDeactivated, globalBotHidden } = useUiTheme();
+  const { uiVersion, isUi2, isUi6, isDark, globalBotDeactivated, globalBotHidden } = useUiTheme();
   const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -2435,6 +2437,23 @@ export default function App() {
       });
     };
 
+    if (isUi6) {
+      return (
+        <Ui6OnboardingShowcase
+          mode="auth"
+          onGoogleSignIn={handleGoogleSignIn}
+          signingInDesktop={signingInDesktop}
+          staySignedIn={staySignedIn}
+          onChangeStaySignedIn={(checked) => {
+            setStaySignedIn(checked);
+            try {
+              localStorage.setItem('ami_stay_signed_in', checked ? 'true' : 'false');
+            } catch {}
+          }}
+        />
+      );
+    }
+
     if (isUi2) {
       return (
         <Ui2OnboardingShowcase
@@ -3524,10 +3543,17 @@ export default function App() {
 
       {showUi2TourOverlay && (
         <div className="fixed inset-0 z-[120] overflow-y-auto bg-white">
-          <Ui2OnboardingShowcase
-            mode="tour"
-            onFinishTour={() => setShowUi2TourOverlay(false)}
-          />
+          {isUi6 ? (
+            <Ui6OnboardingShowcase
+              mode="tour"
+              onFinishTour={() => setShowUi2TourOverlay(false)}
+            />
+          ) : (
+            <Ui2OnboardingShowcase
+              mode="tour"
+              onFinishTour={() => setShowUi2TourOverlay(false)}
+            />
+          )}
         </div>
       )}
 
@@ -5247,13 +5273,20 @@ export default function App() {
         </div>
       )}
 
-      {/* UI 2 Persistent Floating Deep-Forest Dock across Dashboard & Subpages */}
+      {/* Persistent Bottom Navigation Dock across Modern Themes (UI 6 Anchored Sheet vs UI 2-5 Capsule Dock) */}
       {isUi2 && session && !isInitialSyncing && activeMonthId && !isHostelLocked && activeView !== 'super-admin' && !showUi2TourOverlay && (
-        <Ui2BottomNav
-          activeView={activeView}
-          onNavigate={handleNavClick}
-          isManager={effectiveIsManager}
-        />
+        isUi6 ? (
+          <Ui6BottomNav
+            activeView={activeView}
+            onNavigate={handleNavClick}
+          />
+        ) : (
+          <Ui2BottomNav
+            activeView={activeView}
+            onNavigate={handleNavClick}
+            isManager={effectiveIsManager}
+          />
+        )
       )}
     </div>
   );

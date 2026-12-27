@@ -103,6 +103,17 @@ export function generatePrintableDoc({
       sheetTopStripe: '4px solid #1951fc',
       sheetShadow: '0 10px 30px rgba(11,44,177,0.12)',
     },
+    ui6: {
+      pageBg: '#FAF8F5',
+      accent: '#0F5C4D',
+      accentHover: '#094338',
+      accentText: '#FAF8F5',
+      thBg: '#F3EFE8',
+      thText: '#161A18',
+      border: '#E9E4DC',
+      sheetTopStripe: '4px solid #0F5C4D',
+      sheetShadow: '0 6px 24px rgba(15,92,77,0.08)',
+    },
   };
   const pt = pdfThemeMap[uiTheme] || pdfThemeMap.ui2;
 

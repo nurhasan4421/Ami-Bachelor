@@ -2,13 +2,13 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useLanguage } from './i18n';
 import { supabase } from '../supabaseClient';
 
-export type UiVersion = 'ui1' | 'ui2' | 'ui3' | 'ui4' | 'ui5';
+export type UiVersion = 'ui1' | 'ui2' | 'ui3' | 'ui4' | 'ui5' | 'ui6';
 export type ColorMode = 'light' | 'dark';
 
 export const UI_VERSION_STORAGE_KEY = 'ami_ui_version';
 export const COLOR_MODE_STORAGE_KEY = 'ami_color_mode';
 
-const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2', 'ui3', 'ui4', 'ui5'];
+const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2', 'ui3', 'ui4', 'ui5', 'ui6'];
 
 export function isValidUiVersion(v: unknown): v is UiVersion {
   return typeof v === 'string' && (VALID_UI_VERSIONS as readonly string[]).includes(v);
@@ -17,8 +17,10 @@ export function isValidUiVersion(v: unknown): v is UiVersion {
 interface UiThemeContextValue {
   uiVersion: UiVersion;
   setUiVersion: (version: UiVersion) => void;
-  /** True for all modern card/dock/onboarding UIs (ui2, ui3, ui4, ui5) */
+  /** True for all modern card/dock/onboarding UIs (ui2..ui6) */
   isUi2: boolean;
+  /** True strictly for Zen Ledger layout architecture (ui6) */
+  isUi6: boolean;
   colorMode: ColorMode;
   isDark: boolean;
   setColorMode: (mode: ColorMode) => void;
@@ -32,6 +34,7 @@ const UiThemeContext = createContext<UiThemeContextValue>({
   uiVersion: 'ui2',
   setUiVersion: () => {},
   isUi2: true,
+  isUi6: false,
   colorMode: 'light',
   isDark: false,
   setColorMode: () => {},
@@ -46,6 +49,7 @@ function getMetaThemeColor(uiVersion: UiVersion, colorMode: ColorMode): string {
     if (uiVersion === 'ui3') return '#111111';
     if (uiVersion === 'ui4') return '#000000';
     if (uiVersion === 'ui5') return '#03195b';
+    if (uiVersion === 'ui6') return '#0E1110';
     return '#0b0e0b';
   }
   switch (uiVersion) {
@@ -59,6 +63,8 @@ function getMetaThemeColor(uiVersion: UiVersion, colorMode: ColorMode): string {
       return '#FFFFFF';
     case 'ui5':
       return '#eaf3ff';
+    case 'ui6':
+      return '#FAF8F5';
   }
 }
 
@@ -169,6 +175,7 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
         uiVersion,
         setUiVersion,
         isUi2: uiVersion !== 'ui1',
+        isUi6: uiVersion === 'ui6',
         colorMode,
         isDark: colorMode === 'dark',
         setColorMode,
@@ -201,6 +208,8 @@ export function getBrandLogoSrc(theme: boolean | UiVersion, isDark = false): str
       return isDark ? '/logo-ui4-dark.png' : '/logo-ui4.png';
     case 'ui5':
       return isDark ? '/logo-ui5-dark.png' : '/logo-ui5.png';
+    case 'ui6':
+      return isDark ? '/logo-ui6-dark.png' : '/logo-ui6.png';
   }
 }
 
@@ -251,6 +260,14 @@ const UI_THEME_OPTIONS: Array<{
     subtitleBn: 'লিকুইড গ্লাস',
     swatch: '#3781fc',
     activeClass: 'bg-gradient-to-r from-[#1951fc] to-[#0b2cb1] text-[#cbe9fd] border-[#3781fc] shadow-xs',
+  },
+  {
+    id: 'ui6',
+    label: 'UI 6',
+    subtitleEn: 'Zen Ledger',
+    subtitleBn: 'জেন লেজার',
+    swatch: '#0F5C4D',
+    activeClass: 'bg-[#0F5C4D] text-[#FAF8F5] border-[#0F5C4D] shadow-xs',
   },
 ];
 

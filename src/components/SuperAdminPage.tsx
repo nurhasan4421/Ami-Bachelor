@@ -808,14 +808,14 @@ export default function SuperAdminPage({
 
         {/* Super Admin Only: Global UI Selector + Entire-App Telegram Bot Controls */}
         <div className="space-y-3">
-          {/* 1. Interface Design Control (Super Admin Exclusive: UI 1 - UI 5) */}
+          {/* 1. Interface Design Control (Super Admin Exclusive: UI 1 - UI 6) */}
           <div className="rounded-[20px] bg-white border border-slate-200/80 px-4 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-sf-bold text-xs text-[#141414]">
-                {tr('Platform UI Theme (UI 1 – UI 5)', 'প্ল্যাটফর্ম ইউআই থিম (UI 1 – UI 5)')}
+                {tr('Platform UI Theme (UI 1 – UI 6)', 'প্ল্যাটফর্ম ইউআই থিম (UI 1 – UI 6)')}
               </p>
               <p className="font-sf-regular text-[10px] text-[#626262]">
-                {tr('Controlled strictly by Super Admin — switches theme, logo, PDF & dark palette globally', 'শুধুমাত্র সুপার অ্যাডমিনের নিয়ন্ত্রণে — পুরো সফটওয়্যার, লোগো ও পিডিএফ থিম পরিবর্তন হবে')}
+                {tr('Controlled strictly by Super Admin — switches theme, layout, logo, PDF & dark palette globally', 'শুধুমাত্র সুপার অ্যাডমিনের নিয়ন্ত্রণে — পুরো সফটওয়্যার, লেআউট, লোগো ও পিডিএফ থিম পরিবর্তন হবে')}
               </p>
             </div>
             <UiVersionDualSwitch compact onChangeVersion={handleChangeGlobalUiVersion} />

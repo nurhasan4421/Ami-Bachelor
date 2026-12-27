@@ -1,18 +1,18 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "releasedAt": "2026-12-27",
-  "titleEn": "5 Platform Themes (UI 1-5 + Liquid Glass), Dark Logos & Bulk Bazar Log",
-  "titleBn": "৫টি থিম (UI 1-5 ও লিকুইড গ্লাস), ডার্ক মোড লোগো ও মাল্টি-সিলেক্ট বাজার",
+  "titleEn": "UI 6 'Zen Ledger' Architecture (Research-Backed Layout, Light & Dark)",
+  "titleBn": "নতুন UI 6 'জেন লেজার' ডিজাইন (নতুন লেআউট, লাইট ও ডার্ক)",
   "notesEn": [
-    "Added 3 brand-new complete color themes controllable by Super Admin (UI 3 Electric Blue, UI 4 Gold & Oxford Navy, UI 5 Liquid Glass Cobalt) covering Light mode, Dark mode, onboarding, and PDF reports.",
-    "Created dedicated transparent Dark Mode logos across all 5 themes with zero white background box.",
-    "Added smooth spring-animated sliding pill transitions to the bottom navigation bar.",
-    "Added tap-and-hold multi-select on Today's Grocery list (switching round checkmarks into square-rounded checkboxes) so tapping ৳ logs all marked items together."
+    "Added brand-new UI 6 ('Zen Ledger') controllable by Super Admin — completely redesigned layout built around Fitts's Law, Hick's Law, and Swiss Editorial clarity.",
+    "Placed 1-tap Daily Meal IN/OUT status above the fold, paired with a Swiss split hero card (live per-meal rate & balance), progressive-disclosure quick log drawer, and animated segmented Overview / Activity / Flatmates workspace.",
+    "Built a new anchored full-width bottom sheet navigation bar with smooth top spring indicator and a dedicated 4-step segmented Zen onboarding showcase.",
+    "Included full Light (#FAF8F5) & Dark Obsidian (#0E1110) modes, transparent UI 6 logos, and Zen Ledger PDF styling."
   ],
   "notesBn": [
-    "সুপার অ্যাডমিনের জন্য UI 1 থেকে UI 5 পর্যন্ত ৩টি নতুন থিম (ইলেকট্রিক ব্লু, গোল্ড নেভি ও লিকুইড গ্লাস কোবাল্ট) লাইট, ডার্ক ও পিডিএফসহ যুক্ত হয়েছে।",
-    "ডার্ক মোডের জন্য সাদা ব্যাকগ্রাউন্ড ছাড়া ৫টি থিমের স্বচ্ছ ডার্ক লোগো তৈরি করা হয়েছে।",
-    "নিচের নেভিগেশন বারের বাটন পরিবর্তনে মসৃণ স্প্রিং অ্যানিমেশন যুক্ত হয়েছে।",
-    "আজকের বাজারে যেকোনো আইটেমে চেপে ধরে (Tap & Hold) একাধিক আইটেম মার্ক করে ৳ আইকনে চাপলে সবগুলো একসাথে খরচ বিবরণে যোগ হবে।"
+    "সুপার অ্যাডমিনের জন্য সম্পূর্ণ নতুন UI 6 ('জেন লেজার') যোগ করা হয়েছে—সহজ ব্যবহারযোগ্যতা ও পরিচ্ছন্ন হিসাব বিন্যাসের নতুন ডিজাইন।",
+    "শুরুতেই ১-ট্যাপ মিল চালু/বন্ধ সুইচ, লাইভ মিল রেটসহ পরিষ্কার ব্যালেন্স কার্ড, কুইক লগ ড্রয়ার এবং অ্যানিমেটেড ট্যাব (সংক্ষেপ / লেনদেন / সদস্যরা) যুক্ত হয়েছে।",
+    "নতুন অ্যানিমেটেড বটম শিট বার এবং প্রোগ্রেস-বারসহ নতুন ৪-ধাপের অনবোর্ডিং স্ক্রিন যোগ করা হয়েছে।",
+    "লাইট ও ডার্ক মোড, স্বচ্ছ UI 6 লোগো এবং ম্যাচিং পিডিএফ ডিজাইন যুক্ত রয়েছে।"
   ]
 }
