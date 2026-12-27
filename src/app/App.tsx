@@ -28,9 +28,10 @@ import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { MultiMonthCalculation } from '@/components/MultiMonthCalculation';
 import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
-import { UiVersionDualSwitch, useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
+import { useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
 import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
+import { TimelineStatsCard } from '@/components/TimelineStatsCard';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
@@ -109,7 +110,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
-  const { isUi2 } = useUiTheme();
+  const { isUi2, globalBotDeactivated, globalBotHidden } = useUiTheme();
   const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -1664,6 +1665,28 @@ export default function App() {
     }
   };
 
+  const handleToggleHostelBot = async () => {
+    const hostelId = currentMonthObj?.hostels?.id;
+    if (!hostelId || !effectiveIsManager || globalBotDeactivated || globalBotHidden) return;
+    const nextEnabled = !Boolean(currentMonthObj?.hostels?.bot_enabled);
+    try {
+      const { error } = await supabase
+        .from('hostels')
+        .update({ bot_enabled: nextEnabled })
+        .eq('id', hostelId);
+      if (error) throw error;
+      showToast(
+        nextEnabled
+          ? tr('Telegram Bot enabled for this hostel.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট চালু হয়েছে।')
+          : tr('Telegram Bot turned off for this hostel.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট বন্ধ করা হয়েছে।'),
+        nextEnabled ? 'success' : 'info'
+      );
+      await fetchMonthsAndHostels();
+    } catch (e: any) {
+      showToast(e?.message || tr('Failed to toggle Telegram bot', 'টেলিগ্রাম বট পরিবর্তন ব্যর্থ হয়েছে'), 'error');
+    }
+  };
+
   const handleAddExpense = async (ed: Omit<Expense, 'id'>) => {
     if (!activeMonthId) return;
     const { data, error } = await supabase.from('expenses').insert([{ ...ed, amount: Number(ed.amount), month_id: activeMonthId }]).select();
@@ -2352,27 +2375,44 @@ export default function App() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.3 }}
-              className="bg-white/95 backdrop-blur-xl w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-white/50 text-center"
+              className={`w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden text-center border backdrop-blur-xl ${
+                dialog.isDanger
+                  ? 'ui-danger-modal bg-red-50/95 border-2 border-red-300'
+                  : 'bg-white/95 border-white/50'
+              }`}
             >
               <div className="p-6 pb-4">
-                <h3 className="text-lg font-black text-slate-800 tracking-tight">{dialog.title}</h3>
-                {dialog.message && <p className="text-sm font-medium text-slate-500 mt-2">{dialog.message}</p>}
+                {dialog.isDanger && (
+                  <div className="ui-danger-icon w-11 h-11 rounded-full bg-red-100 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-3">
+                    <AlertCircle size={22} />
+                  </div>
+                )}
+                <h3 className={`text-lg font-black tracking-tight ${dialog.isDanger ? 'ui-danger-title text-red-700' : 'text-slate-800'}`}>{dialog.title}</h3>
+                {dialog.message && <p className={`text-sm font-medium mt-2 ${dialog.isDanger ? 'text-red-900/80' : 'text-slate-500'}`}>{dialog.message}</p>}
                 
                 {dialog.type === 'prompt' && (
                    <input 
                      autoFocus
                      defaultValue={dialog.defaultValue}
                      placeholder={dialog.placeholder}
-                     className="mt-4 w-full bg-slate-100 border border-slate-200 p-3 rounded-xl text-center font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                     className={`mt-4 w-full border p-3 rounded-xl text-center font-bold outline-none focus:ring-2 transition-all ${
+                       dialog.isDanger
+                         ? 'bg-white border-red-300 text-red-900 focus:ring-red-400/50'
+                         : 'bg-slate-100 border-slate-200 text-slate-800 focus:ring-blue-500/50'
+                     }`}
                      id="dialog-input"
                    />
                 )}
               </div>
               
-              <div className="flex border-t border-slate-200/60 bg-slate-50/50">
+              <div className={`flex border-t ${dialog.isDanger ? 'border-red-200 bg-red-100/40' : 'border-slate-200/60 bg-slate-50/50'}`}>
                 <button 
                   onClick={() => setDialog(null)}
-                  className="flex-1 py-4 text-sm font-bold text-slate-500 hover:bg-slate-100/50 transition-colors border-r border-slate-200/60 active:bg-slate-200/50"
+                  className={`flex-1 py-4 text-sm font-bold transition-colors border-r ${
+                    dialog.isDanger
+                      ? 'text-red-700 hover:bg-red-100/60 border-red-200'
+                      : 'text-slate-500 hover:bg-slate-100/50 border-slate-200/60 active:bg-slate-200/50'
+                  }`}
                 >
                   {tr('Cancel', 'বাতিল')}
                 </button>
@@ -2382,7 +2422,11 @@ export default function App() {
                      dialog.onConfirm(val);
                      setDialog(null);
                   }}
-                  className={`flex-1 py-4 text-sm font-black transition-colors hover:bg-slate-100/50 active:bg-slate-200/50 ${dialog.isDanger ? 'text-red-600' : 'text-blue-600'}`}
+                  className={`flex-1 py-4 text-sm font-black transition-colors cursor-pointer ${
+                    dialog.isDanger
+                      ? 'ui-danger-btn bg-red-600 hover:bg-red-700 text-white'
+                      : 'text-blue-600 hover:bg-slate-100/50 active:bg-slate-200/50'
+                  }`}
                 >
                   {tr('OK', 'ঠিক আছে')}
                 </button>
@@ -3653,6 +3697,15 @@ export default function App() {
                   </div>
                 </section>
 
+                {/* Last 12 Months Statistics Bar Card */}
+                <TimelineStatsCard
+                  monthsInHostel={visibleMonthsInHostel}
+                  activeMonthId={activeMonthId}
+                  isManager={effectiveIsManager}
+                  currentUserId={session?.user?.id}
+                  registeredName={registeredName}
+                />
+
                 {/* Months Directory */}
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-6">
                   {Object.keys(monthsByYear)
@@ -4298,7 +4351,7 @@ export default function App() {
                     <span className="font-sf-semibold text-[9px] text-[#626262] uppercase tracking-wider">
                       {tr('Total OUT', 'মোট বন্ধ (OUT)')}
                     </span>
-                    <span className="font-sf-bold text-3xl text-red-600 mt-0.5">
+                    <span className="font-sf-bold text-3xl text-slate-600 mt-0.5">
                       {n(totalOut)}
                     </span>
                   </div>
@@ -4332,7 +4385,7 @@ export default function App() {
                         onClick={() => handleToggleAvailability('out')}
                         className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs cursor-pointer ${
                           availability.find((a) => a.user_id === session?.user?.id)?.status === 'out'
-                            ? 'bg-red-600 text-white shadow-md'
+                            ? 'bg-slate-600 text-white shadow-md'
                             : 'bg-white text-[#141414] border border-[#d6d6d6] hover:bg-slate-50'
                         }`}
                       >
@@ -4359,7 +4412,7 @@ export default function App() {
                             <div className="flex items-center gap-2.5">
                               <span
                                 className={`p-1.5 rounded-[8px] ${
-                                  st === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'
+                                  st === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
                                 }`}
                               >
                                 {st === 'in' ? <UserCheck size={16} /> : <UserX size={16} />}
@@ -4372,7 +4425,7 @@ export default function App() {
                               className={`font-sf-bold text-[9px] uppercase px-2.5 py-0.5 rounded-full ${
                                 st === 'in'
                                   ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-red-50 text-red-600'
+                                  : 'bg-slate-200 text-slate-700'
                               }`}
                             >
                               {st === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}
@@ -4601,60 +4654,87 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Minimalist ManagerBro Section */}
-                <div className="relative rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6]">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-[#229ED9]/15 border border-[#229ED9]/30 flex items-center justify-center text-[#229ED9]">
-                        <Bot size={18} />
-                      </div>
-                      <div>
-                        <h4 className="font-sf-bold text-[14px] text-[#141414] flex items-center gap-1.5">
-                          ManagerBro
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                            currentMonthObj?.hostels?.bot_enabled
-                              ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-                              : 'bg-slate-200 text-slate-600 border border-slate-300'
-                          }`}>
-                            {currentMonthObj?.hostels?.bot_enabled ? tr('Active', 'চালু') : tr('Locked', 'লকড')}
-                          </span>
-                        </h4>
-                      </div>
-                    </div>
-
-                    {/* (i) Info button for 3-step overlay */}
-                    <button
-                      type="button"
-                      onClick={() => setShowTelegramInfoOverlay(!showTelegramInfoOverlay)}
-                      className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-[#d6d6d6] text-[#626262] flex items-center justify-center transition-colors shadow-xs cursor-pointer"
-                      title={tr('ManagerBro info', 'ManagerBro তথ্য')}
-                    >
-                      <Info size={15} />
-                    </button>
-                  </div>
-
-                  {/* If bot is disabled by Super Admin: Blurry disabled state + contact note */}
-                  {!currentMonthObj?.hostels?.bot_enabled ? (
-                    <div className="relative rounded-[16px] overflow-hidden p-4 bg-white/50 border border-dashed border-[#c4c4c4]">
-                      <div className="opacity-40 filter blur-[1px] pointer-events-none select-none flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] text-[#8e8e8e] block uppercase">{tr('Connect Code', 'কানেক্ট কোড')}</span>
-                          <span className="font-mono text-base font-bold text-slate-600">TG-XXXXXX</span>
+                {/* Minimalist ManagerBro Section (completely vanished if Super Admin toggled global_bot_hidden) */}
+                {!globalBotHidden && (
+                  <div className="relative rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6]">
+                    <div className="flex items-center justify-between mb-3 gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#229ED9]/15 border border-[#229ED9]/30 flex items-center justify-center text-[#229ED9] shrink-0">
+                          <Bot size={18} />
                         </div>
-                        <button className="px-3 py-1.5 bg-[#229ED9] text-white rounded-lg text-xs font-bold">{tr('Copy /link', 'কপি /link')}</button>
+                        <div className="min-w-0">
+                          <h4 className="font-sf-bold text-[14px] text-[#141414] flex items-center gap-1.5 flex-wrap">
+                            ManagerBro
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                              !globalBotDeactivated && currentMonthObj?.hostels?.bot_enabled
+                                ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                                : 'bg-slate-200 text-slate-600 border border-slate-300'
+                            }`}>
+                              {globalBotDeactivated
+                                ? tr('Deactivated', 'নিষ্ক্রিয়')
+                                : currentMonthObj?.hostels?.bot_enabled
+                                ? tr('Active', 'চালু')
+                                : tr('Off', 'বন্ধ')}
+                            </span>
+                          </h4>
+                        </div>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-slate-200 text-center">
-                        <p className="text-xs font-sf-bold text-slate-700">
-                          {lang === 'bn' ? (
-                            <>ManagerBro চালু করতে <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a>-এ যোগাযোগ করুন</>
-                          ) : (
-                            <>Contact <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a> to unlock ManagerBro</>
-                          )}
-                        </p>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {/* Hostel Admin per-hostel ON/OFF toggle when not paused globally */}
+                        {effectiveIsManager && !globalBotDeactivated && (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={Boolean(currentMonthObj?.hostels?.bot_enabled)}
+                            onClick={handleToggleHostelBot}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                              currentMonthObj?.hostels?.bot_enabled ? 'bg-emerald-600' : 'bg-[#bdbdbd]'
+                            }`}
+                            title={tr('Turn Telegram Bot ON or OFF for this hostel', 'এই হোস্টেলের জন্য টেলিগ্রাম বট চালু বা বন্ধ করুন')}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                                currentMonthObj?.hostels?.bot_enabled ? 'translate-x-5' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        )}
+
+                        {/* (i) Info button for 3-step overlay */}
+                        <button
+                          type="button"
+                          onClick={() => setShowTelegramInfoOverlay(!showTelegramInfoOverlay)}
+                          className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-[#d6d6d6] text-[#626262] flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                          title={tr('ManagerBro info', 'ManagerBro তথ্য')}
+                        >
+                          <Info size={15} />
+                        </button>
                       </div>
                     </div>
-                  ) : (
+
+                    {/* Global Super Admin Pause OR Per-Hostel OFF state */}
+                    {globalBotDeactivated || !currentMonthObj?.hostels?.bot_enabled ? (
+                      <div className="relative rounded-[16px] overflow-hidden p-4 bg-white/50 border border-dashed border-[#c4c4c4]">
+                        <div className="opacity-40 filter blur-[1px] pointer-events-none select-none flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] text-[#8e8e8e] block uppercase">{tr('Connect Code', 'কানেক্ট কোড')}</span>
+                            <span className="font-mono text-base font-bold text-slate-600">TG-XXXXXX</span>
+                          </div>
+                          <button className="px-3 py-1.5 bg-[#229ED9] text-white rounded-lg text-xs font-bold">{tr('Copy /link', 'কপি /link')}</button>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-slate-200 text-center">
+                          <p className="text-xs font-sf-bold text-slate-700">
+                            {globalBotDeactivated
+                              ? tr('ManagerBro is currently deactivated across all hostels by Super Admin.', 'সুপার অ্যাডমিন কর্তৃক সকল হোস্টেলের জন্য ManagerBro সাময়িকভাবে বন্ধ আছে।')
+                              : effectiveIsManager
+                              ? tr('Telegram Bot is turned off for this hostel. Use the switch above to turn it on.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট বন্ধ আছে। চালু করতে উপরের সুইচ ব্যবহার করুন।')
+                              : tr('Telegram Bot is currently turned off by the Hostel Manager.', 'হোস্টেল ম্যানেজার কর্তৃক টেলিগ্রাম বট বন্ধ রাখা হয়েছে।')}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
                     /* Active Bot Controls in White Card */
                     <div className="relative p-4 bg-white rounded-[16px] border border-[#d6d6d6] text-left">
                       {/* Open Bot at top right with Bot + icon */}
@@ -4745,40 +4825,15 @@ export default function App() {
                       </div>
                     </>
                   )}
-                </div>
+                  </div>
+                )}
 
-                {/* Account & Mode Control Card */}
+                {/* Account & Mode Control Card (UI switcher moved strictly to Super Admin) */}
                 <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3.5 ui-surface-card">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-sf-bold text-base text-[#141414] text-left">{tr('Account & Mode Control', 'অ্যাকাউন্ট ও মোড নিয়ন্ত্রণ')}</h3>
                     <LanguageDualSwitch />
                   </div>
-
-                  {/* UI Version Selector (UI 1 Classic vs UI 2 Neo Lime) */}
-                  <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] flex items-center justify-between gap-3">
-                    <div className="min-w-0 text-left">
-                      <p className="font-sf-bold text-xs text-[#141414]">
-                        {tr('Interface Design', 'অ্যাপ ডিজাইন (UI)')}
-                      </p>
-                      <p className="font-sf-regular text-[10px] text-[#626262] truncate">
-                        {isUi2
-                          ? tr('UI 2 Active • Neo Lime & Floating Dock', 'UI 2 চালু • নিও লাইম আধুনিক ডিজাইন')
-                          : tr('UI 1 Active • Classic Warm Slate', 'UI 1 চালু • ক্লাসিক ডিজাইন')}
-                      </p>
-                    </div>
-                    <UiVersionDualSwitch />
-                  </div>
-
-                  {isUi2 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowUi2TourOverlay(true)}
-                      className="w-full py-2.5 bg-[#132a0a] hover:bg-[#1c3e10] text-[#b4f000] rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
-                    >
-                      <Sparkles size={14} />
-                      <span>{tr('Preview 4-Screen Onboarding Tour', '৪-ধাপের অনবোর্ডিং ট্যুর দেখুন')}</span>
-                    </button>
-                  )}
                   <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] space-y-2.5 text-left">
                     <div>
                       <p className="font-sf-regular text-[9px] text-[#626262] uppercase tracking-wider">

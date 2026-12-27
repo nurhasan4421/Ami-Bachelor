@@ -437,65 +437,9 @@ export function Ui2Dashboard({
 
         {/* Responsive 2-Column Content Grid (Mobile: single stack; Desktop: balanced 2-col layout) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT / MAIN COLUMN (7 cols on PC) */}
+          {/* LEFT / MAIN COLUMN (7 cols on PC): Meal -> Rent & Utilities -> Grocery Expense/Deposit */}
           <div className="lg:col-span-7 space-y-5">
-            {/* Grocery Expense / Quick Log Entry Card (exact UI 1 form) */}
-            {(isManager || (allowMemberExpenseForm && onSubmitMemberTransaction && registeredName)) && (
-              <section id="ui2-log-entry" className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
-                  {isManager && (
-                    <button
-                      type="button"
-                      onClick={() => setShowManageEntriesModal(true)}
-                      className="text-[11px] font-sf-bold text-[#234d11] hover:underline cursor-pointer"
-                    >
-                      {tr('Manage / Delete', 'সম্পাদনা / মুছুন')}
-                    </button>
-                  )}
-                </div>
-
-                <div
-                  className={`rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] ui2-dot-light transition-all ${
-                    pulseLogCard ? 'ui2-highlight-pulse' : ''
-                  }`}
-                >
-                  <HostelLogEntryCard
-                    roommates={roommates}
-                    lockPaidByTo={isManager ? undefined : registeredName}
-                    hideEditButton={!isManager}
-                    onOpenEditModal={isManager ? () => setShowManageEntriesModal(true) : undefined}
-                    defaultDailyWeight={defaultDailyWeight}
-                    showToast={showToast}
-                    requestedTab={requestedLogTab}
-                    onAddDeposit={isManager ? onAddDeposit : undefined}
-                    onAddExpense={isManager ? onAddExpense : undefined}
-                    onAddDailyMeal={isManager ? onAddDailyMeal : undefined}
-                    onAddGuestMeal={isManager ? onAddGuestMeal : undefined}
-                    onAutoFillTodayMeals={isManager ? onAutoFillTodayMeals : undefined}
-                    onSubmitMemberTransaction={!isManager ? onSubmitMemberTransaction : undefined}
-                    submitButtonLabel={!isManager ? tr('Send for Approval', 'অনুমোদনের জন্য পাঠান') : undefined}
-                  />
-                </div>
-
-                {!isManager && myPendingTransactions.length > 0 && (
-                  <div className="rounded-[16px] bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Send size={13} className="text-amber-700 shrink-0" />
-                      <p className="text-[11px] font-sf-bold text-amber-900 truncate">
-                        {tr(
-                          `${myPendingTransactions.length} entry awaiting manager approval`,
-                          `${n(myPendingTransactions.length)}টি হিসাব অনুমোদনের অপেক্ষায়`
-                        )}
-                      </p>
-                    </div>
-                    <Clock size={14} className="text-amber-700 shrink-0" />
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* Meal Cards Rail — Exact UI 1 Cards (Count & Cost, SheetCard, Members Deposit / Balance) */}
+            {/* 1. Meal Cards Rail — Exact UI 1 Cards */}
             <section className="space-y-3">
               <SectionTitle>{tr('Meal', 'মিল')}</SectionTitle>
               <div className="card-rail flex gap-2.5 overflow-x-auto pb-1">
@@ -598,7 +542,7 @@ export function Ui2Dashboard({
               </div>
             </section>
 
-            {/* Rent & Utilities — Exact UI 1 Cards */}
+            {/* 2. Rent & Utilities — Exact UI 1 Cards */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <SectionTitle>{tr('Rent & Utilities', 'বাসা ভাড়া ও বিল')}</SectionTitle>
@@ -701,6 +645,62 @@ export function Ui2Dashboard({
                 )}
               </div>
             </section>
+
+            {/* 3. Grocery Expense / Quick Log Entry Card (exact UI 1 form) */}
+            {(isManager || (allowMemberExpenseForm && onSubmitMemberTransaction && registeredName)) && (
+              <section id="ui2-log-entry" className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <SectionTitle>{tr('Grocery Expense', 'বাজার খরচ')}</SectionTitle>
+                  {isManager && (
+                    <button
+                      type="button"
+                      onClick={() => setShowManageEntriesModal(true)}
+                      className="text-[11px] font-sf-bold text-[#234d11] hover:underline cursor-pointer"
+                    >
+                      {tr('Manage / Delete', 'সম্পাদনা / মুছুন')}
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className={`rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] ui2-dot-light transition-all ${
+                    pulseLogCard ? 'ui2-highlight-pulse' : ''
+                  }`}
+                >
+                  <HostelLogEntryCard
+                    roommates={roommates}
+                    lockPaidByTo={isManager ? undefined : registeredName}
+                    hideEditButton={!isManager}
+                    onOpenEditModal={isManager ? () => setShowManageEntriesModal(true) : undefined}
+                    defaultDailyWeight={defaultDailyWeight}
+                    showToast={showToast}
+                    requestedTab={requestedLogTab}
+                    onAddDeposit={isManager ? onAddDeposit : undefined}
+                    onAddExpense={isManager ? onAddExpense : undefined}
+                    onAddDailyMeal={isManager ? onAddDailyMeal : undefined}
+                    onAddGuestMeal={isManager ? onAddGuestMeal : undefined}
+                    onAutoFillTodayMeals={isManager ? onAutoFillTodayMeals : undefined}
+                    onSubmitMemberTransaction={!isManager ? onSubmitMemberTransaction : undefined}
+                    submitButtonLabel={!isManager ? tr('Send for Approval', 'অনুমোদনের জন্য পাঠান') : undefined}
+                  />
+                </div>
+
+                {!isManager && myPendingTransactions.length > 0 && (
+                  <div className="rounded-[16px] bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Send size={13} className="text-amber-700 shrink-0" />
+                      <p className="text-[11px] font-sf-bold text-amber-900 truncate">
+                        {tr(
+                          `${myPendingTransactions.length} entry awaiting manager approval`,
+                          `${n(myPendingTransactions.length)}টি হিসাব অনুমোদনের অপেক্ষায়`
+                        )}
+                      </p>
+                    </div>
+                    <Clock size={14} className="text-amber-700 shrink-0" />
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
           {/* RIGHT COLUMN (5 cols on PC): Expense History / Recent Grocery + Availability + Meals To Cook */}
@@ -815,7 +815,7 @@ export function Ui2Dashboard({
                     onClick={() => onToggleAvailability?.('out')}
                     className={`h-[26px] px-2.5 rounded-full text-[11px] font-sf-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
                       myCurrentStatus === 'out'
-                        ? 'bg-red-600 text-white ui-neg-pill'
+                        ? 'bg-[#64748b] text-white'
                         : 'bg-[#f5f6f2] text-[#132a0a] border border-[#e4e7dc]'
                     }`}
                   >
@@ -850,7 +850,7 @@ export function Ui2Dashboard({
                   className="flex flex-col items-center justify-center gap-0.5 border-l border-[#e4e7dc] hover:bg-white transition-colors cursor-pointer"
                 >
                   <span className="font-sf-semibold text-[9px] text-[#607052]">{tr('Total OUT', 'মোট বন্ধ (OUT)')}</span>
-                  <span className="font-sf-black text-[18px] text-[#dc2626] ui-neg-text leading-tight">{n(totalOut)}</span>
+                  <span className="font-sf-black text-[18px] text-[#64748b] leading-tight">{n(totalOut)}</span>
                 </button>
               </div>
             </section>
@@ -985,7 +985,7 @@ export function Ui2Dashboard({
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-sf-bold uppercase ${
                         status === 'in'
                           ? 'bg-[#b4f000] text-[#132a0a]'
-                          : 'bg-red-100 text-[#dc2626] ui-neg-pill'
+                          : 'bg-slate-200 text-slate-700'
                       }`}
                     >
                       {status === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}

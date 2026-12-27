@@ -436,6 +436,25 @@ async function handleTelegramUpdate(update: any) {
   }
 }
 
+async function getGlobalBotBlockReason(): Promise<string | null> {
+  try {
+    const res = await supabaseFetch('rpc/get_public_platform_config', {
+      method: 'POST',
+      body: '{}',
+    });
+    if (!res.ok) return null;
+    const rows: any[] = await res.json();
+    const cfg = Array.isArray(rows) ? rows[0] : rows;
+    if (cfg?.global_bot_hidden) {
+      return '⚠️ <b>Telegram Bot Unavailable:</b> Telegram Bot has been disabled across the platform by Super Admin.';
+    }
+    if (cfg?.global_bot_deactivated) {
+      return '⚠️ <b>Telegram Bot Paused:</b> Telegram Bot is temporarily deactivated across all hostels by Super Admin.';
+    }
+  } catch {}
+  return null;
+}
+
 async function handleCallbackQuery(cb: any) {
   const callbackId = cb.id;
   const data = cb.data as string;
@@ -444,6 +463,13 @@ async function handleCallbackQuery(cb: any) {
 
   if (!chatId || !messageId) {
     await answerCallbackQuery(callbackId, 'Invalid request');
+    return;
+  }
+
+  const globalBlockMsg = await getGlobalBotBlockReason();
+  if (globalBlockMsg) {
+    await answerCallbackQuery(callbackId, 'Bot deactivated by Super Admin');
+    await editTelegramMessage(chatId, messageId, globalBlockMsg);
     return;
   }
 
@@ -716,8 +742,19 @@ async function handleMessage(msg: any) {
 
   // 1. Command /start or /menu
   if (text.startsWith('/start') || text.startsWith('/menu')) {
+    const blockStart = await getGlobalBotBlockReason();
+    if (blockStart) {
+      await sendTelegramMessage(chatId, blockStart, MAIN_REPLY_KEYBOARD);
+      return;
+    }
     const welcome = `👋 <b>Welcome to Ami Bachelor Bot!</b>\n\nUse the buttons below to record meals or expenses:`;
     await sendTelegramMessage(chatId, welcome, MAIN_REPLY_KEYBOARD);
+    return;
+  }
+
+  const globalBlock = await getGlobalBotBlockReason();
+  if (globalBlock) {
+    await sendTelegramMessage(chatId, globalBlock, MAIN_REPLY_KEYBOARD);
     return;
   }
 

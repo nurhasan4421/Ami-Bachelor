@@ -636,7 +636,7 @@ function ClassicAdminPage({
                 onClick={() => onToggleAvailability?.('out')}
                 className={`flex h-[26px] items-center rounded-full px-[10px] font-sf-medium text-[11px] leading-none transition-all whitespace-nowrap shadow-xs cursor-pointer ${
                   myCurrentStatus === 'out'
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-slate-600 text-white'
                     : 'bg-white text-[#141414] hover:bg-slate-50'
                 }`}
               >
@@ -669,13 +669,13 @@ function ClassicAdminPage({
               type="button"
               onClick={() => onToggleAvailability?.('out')}
               className={`flex flex-col items-center justify-center gap-[2px] border-l border-[#d6d6d6] transition-colors cursor-pointer ${
-                myCurrentStatus === 'out' ? 'bg-[#ebebeb] ring-1 ring-red-500/50' : 'bg-[#ebebeb] hover:bg-[#e2e2e2]'
+                myCurrentStatus === 'out' ? 'bg-[#ebebeb] ring-1 ring-slate-400/60' : 'bg-[#ebebeb] hover:bg-[#e2e2e2]'
               }`}
             >
               <span className="font-sf-semibold text-[9px] text-[#626262]">
                 {tr('Total OUT', 'মোট বন্ধ (OUT)')}
               </span>
-              <span className="font-sf-bold text-[18px] text-red-600 leading-tight">{n(totalOut)}</span>
+              <span className="font-sf-bold text-[18px] text-slate-600 leading-tight">{n(totalOut)}</span>
             </button>
           </div>
         </section>
@@ -957,7 +957,7 @@ function ClassicAdminPage({
                       className={`px-3 py-1 rounded-full font-sf-bold text-[10px] uppercase ${
                         status === 'in'
                           ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-red-100 text-red-700'
+                          : 'bg-slate-200 text-slate-700'
                       }`}
                     >
                       {status === 'in' ? tr('IN', 'চালু') : tr('OUT', 'বন্ধ')}

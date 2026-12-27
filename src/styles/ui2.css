@@ -25,7 +25,7 @@ html[data-ui-theme="ui2"] .ui-surface-card,
 html[data-ui-theme="ui2"] .bg-\[\#e5e6e1\] {
   background-color: #f5f6f2 !important;
   border-color: #e4e7dc !important;
-  background-image: radial-gradient(rgba(19, 42, 10, 0.055) 1px, transparent 1px) !important;
+  background-image: radial-gradient(rgba(19, 42, 10, 0.026) 1px, transparent 1px) !important;
   background-size: 10px 10px !important;
 }
 
@@ -215,6 +215,27 @@ html[data-ui-theme="ui2"] .shadow-red-700\/25 {
 /* Override ring color on bell/update dot over white header */
 html[data-ui-theme="ui2"] header .ring-\[\#f3f3f1\] {
   --tw-ring-color: #ffffff !important;
+}
+
+/* Danger Zone Warning Popup MUST stay vivid red across both UI 1 & UI 2 */
+html[data-ui-theme="ui2"] .ui-danger-modal {
+  background-color: #fff5f5 !important;
+  border-color: #fca5a5 !important;
+}
+html[data-ui-theme="ui2"] .ui-danger-modal .ui-danger-icon {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  border-color: #fca5a5 !important;
+}
+html[data-ui-theme="ui2"] .ui-danger-modal .ui-danger-title {
+  color: #b91c1c !important;
+}
+html[data-ui-theme="ui2"] .ui-danger-modal .ui-danger-btn {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+html[data-ui-theme="ui2"] .ui-danger-modal .ui-danger-btn:hover {
+  background-color: #b91c1c !important;
 }
 
 /* Semantic Negative / Debited / Due indicators MUST remain crisp red so +/- is immediately clear */

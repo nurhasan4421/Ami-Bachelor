@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../supabaseClient';
 import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut, AtSign, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
-import { useLanguage, LanguageDualSwitch } from '../../lib/i18n';
+import { useLanguage } from '../../lib/i18n';
 import { useUiTheme, getBrandLogoSrc } from '../../lib/uiTheme';
 
 interface HostelData { 
@@ -48,6 +48,7 @@ export function HostelOnboarding({
 }: HostelOnboardingProps) {
   const { tr, n } = useLanguage();
   const { isUi2 } = useUiTheme();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
@@ -498,14 +499,7 @@ export function HostelOnboarding({
                 <ShieldCheck size={18} /> {tr('Super Admin Panel', 'সুপার অ্যাডমিন প্যানেল')}
               </button>
             ) : <div />}
-            {onLogout && (
-              <button
-                onClick={onLogout}
-                className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 text-xs font-sf-bold rounded-[30px] border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
-              >
-                <LogOut size={16} /> {tr('Logout', 'লগআউট')}
-              </button>
-            )}
+            <div />
           </>
         ) : (
           <>
@@ -524,20 +518,7 @@ export function HostelOnboarding({
         <div className="w-full max-w-[280px] sm:max-w-[300px] mx-auto my-auto">
           <div className="text-center mb-4">
             <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
-            <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
-            <div className="flex justify-center items-center gap-1.5 flex-wrap mt-1">
-              <LanguageDualSwitch />
-              {isUi2 && onReplayTour && (
-                <button
-                  type="button"
-                  onClick={onReplayTour}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#b4f000] text-[#132a0a] text-[10px] font-sf-black cursor-pointer hover:brightness-95 transition-all"
-                >
-                  <Sparkles size={10} />
-                  <span>{tr('Tour', 'ট্যুর')}</span>
-                </button>
-              )}
-            </div>
+            <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5">@NURHASAN4421</p>
           </div>
 
           <div className="w-full relative flex flex-col justify-center">
@@ -862,7 +843,64 @@ export function HostelOnboarding({
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Bottom plain grey text Logout button matching @NURHASAN4421 onboarding position */}
+      {onLogout && (
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pt-2 text-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowLogoutConfirm(true)}
+            className="bg-transparent border-0 p-1 text-xs font-sf-bold text-[#8e8e8e] hover:text-[#141414] transition-colors cursor-pointer"
+          >
+            {tr('Logout', 'লগআউট')}
+          </button>
+        </footer>
+      )}
     </div>
+
+    {/* Logout Confirmation Popup */}
+    {showLogoutConfirm && onLogout && (
+      <div
+        className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        onClick={() => setShowLogoutConfirm(false)}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-xs rounded-[24px] bg-white border border-slate-200 p-6 shadow-2xl text-center space-y-4"
+        >
+          <div className="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+            <LogOut size={19} />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-black text-[#141414]">
+              {tr('Logout Account?', 'লগআউট করবেন?')}
+            </h3>
+            <p className="text-xs font-medium text-[#626262]">
+              {tr('Are you sure you want to sign out of your account?', 'আপনি কি আপনার অ্যাকাউন্ট থেকে লগআউট করতে নিশ্চিত?')}
+            </p>
+          </div>
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowLogoutConfirm(false)}
+              className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-colors"
+            >
+              {tr('Cancel', 'বাতিল')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowLogoutConfirm(false);
+                onLogout();
+              }}
+              className="flex-1 py-2.5 rounded-xl bg-[#132a0a] hover:bg-[#1e4210] text-white font-bold text-xs cursor-pointer transition-colors"
+            >
+              {tr('Logout', 'লগআউট')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
   </div>
 );
 }

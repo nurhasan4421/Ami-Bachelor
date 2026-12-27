@@ -33,6 +33,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient';
 import { useLanguage } from '../lib/i18n';
+import { UiVersionDualSwitch, useUiTheme, type UiVersion } from '../lib/uiTheme';
 
 export interface SuperAdminHostel {
   id: number | string;
@@ -96,6 +97,7 @@ export default function SuperAdminPage({
   showToast
 }: SuperAdminPageProps) {
   const { tr, n, lang } = useLanguage();
+  const { setUiVersion, refreshPlatformConfig } = useUiTheme();
   const [hostels, setHostels] = useState<SuperAdminHostel[]>([]);
   const [managersDir, setManagersDir] = useState<ManagerDirectoryEntry[]>([]);
   const [feedbackList, setFeedbackList] = useState<Array<{
@@ -120,6 +122,10 @@ export default function SuperAdminPage({
   const [actionLoadingId, setActionLoadingId] = useState<string | number | null>(null);
   const [autoApproveHostels, setAutoApproveHostels] = useState<boolean>(false);
   const [togglingAutoApprove, setTogglingAutoApprove] = useState<boolean>(false);
+  const [globalBotDeactivated, setGlobalBotDeactivated] = useState<boolean>(false);
+  const [globalBotHidden, setGlobalBotHidden] = useState<boolean>(false);
+  const [savingGlobalBot, setSavingGlobalBot] = useState<boolean>(false);
+  const [savingUiControl, setSavingUiControl] = useState<boolean>(false);
 
   // Rejection modal state
   const [rejectingHostel, setRejectingHostel] = useState<SuperAdminHostel | null>(null);
@@ -136,14 +142,25 @@ export default function SuperAdminPage({
   const fetchHostelsData = async () => {
     setLoading(true);
     try {
-      // 0. Fetch global Auto-Approve Hostels setting
+      // 0. Fetch global Platform Settings (Auto-Approve, Bot controls, Default UI)
       const { data: platformRow } = await supabase
         .from('platform_settings')
-        .select('auto_approve_hostels')
+        .select('auto_approve_hostels, global_bot_deactivated, global_bot_hidden, default_ui_version')
         .eq('id', 'global')
         .maybeSingle();
-      if (platformRow && typeof platformRow.auto_approve_hostels === 'boolean') {
-        setAutoApproveHostels(platformRow.auto_approve_hostels);
+      if (platformRow) {
+        if (typeof platformRow.auto_approve_hostels === 'boolean') {
+          setAutoApproveHostels(platformRow.auto_approve_hostels);
+        }
+        if (typeof platformRow.global_bot_deactivated === 'boolean') {
+          setGlobalBotDeactivated(platformRow.global_bot_deactivated);
+        }
+        if (typeof platformRow.global_bot_hidden === 'boolean') {
+          setGlobalBotHidden(platformRow.global_bot_hidden);
+        }
+        if (platformRow.default_ui_version === 'ui1' || platformRow.default_ui_version === 'ui2') {
+          setUiVersion(platformRow.default_ui_version);
+        }
       }
 
       // 1. Fetch manager checklist directory (with real auth emails)
@@ -477,6 +494,75 @@ export default function SuperAdminPage({
     }
   };
 
+  const handleToggleGlobalBotDeactivated = async () => {
+    if (savingGlobalBot) return;
+    const nextVal = !globalBotDeactivated;
+    setSavingGlobalBot(true);
+    try {
+      const { error } = await supabase.rpc('set_platform_control_settings', {
+        p_global_bot_deactivated: nextVal,
+      });
+      if (error) throw error;
+      setGlobalBotDeactivated(nextVal);
+      await refreshPlatformConfig();
+      showToast?.(
+        nextVal
+          ? tr('Telegram Bot deactivated across all hostels.', 'সকল হোস্টেলের জন্য টেলিগ্রাম বট নিষ্ক্রিয় করা হয়েছে।')
+          : tr('Telegram Bot reactivated globally.', 'সকল হোস্টেলের জন্য টেলিগ্রাম বট পুনরায় চালু হয়েছে।'),
+        nextVal ? 'info' : 'success'
+      );
+    } catch (err: any) {
+      showToast?.(err?.message || tr('Failed to update global bot status', 'বট স্ট্যাটাস আপডেট ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setSavingGlobalBot(false);
+    }
+  };
+
+  const handleToggleGlobalBotHidden = async () => {
+    if (savingGlobalBot) return;
+    const nextVal = !globalBotHidden;
+    setSavingGlobalBot(true);
+    try {
+      const { error } = await supabase.rpc('set_platform_control_settings', {
+        p_global_bot_hidden: nextVal,
+      });
+      if (error) throw error;
+      setGlobalBotHidden(nextVal);
+      await refreshPlatformConfig();
+      showToast?.(
+        nextVal
+          ? tr('Telegram Bot completely vanished from Settings for all hostels.', 'সব হোস্টেলের সেটিংস থেকে টেলিগ্রাম বট সম্পূর্ণ সরানো হয়েছে।')
+          : tr('Telegram Bot section restored in Settings.', 'সেটিংসে টেলিগ্রাম বট সেকশন ফিরিয়ে আনা হয়েছে।'),
+        nextVal ? 'info' : 'success'
+      );
+    } catch (err: any) {
+      showToast?.(err?.message || tr('Failed to update bot visibility', 'বট দৃশ্যমানতা পরিবর্তন ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setSavingGlobalBot(false);
+    }
+  };
+
+  const handleChangeGlobalUiVersion = async (nextUi: UiVersion) => {
+    if (savingUiControl) return;
+    setSavingUiControl(true);
+    try {
+      const { error } = await supabase.rpc('set_platform_control_settings', {
+        p_default_ui_version: nextUi,
+      });
+      if (error) throw error;
+      setUiVersion(nextUi);
+      await refreshPlatformConfig();
+      showToast?.(
+        tr(`Active Platform UI switched to ${nextUi.toUpperCase()}`, `প্ল্যাটফর্মের ডিজাইন ${nextUi.toUpperCase()}-এ পরিবর্তন হয়েছে`),
+        'success'
+      );
+    } catch (err: any) {
+      showToast?.(err?.message || tr('Failed to switch platform UI', 'ইউআই পরিবর্তন ব্যর্থ হয়েছে'), 'error');
+    } finally {
+      setSavingUiControl(false);
+    }
+  };
+
   const handleDeleteFeedback = async (id: string) => {
     const { error } = await supabase.from('app_feedback').delete().eq('id', id);
     if (error) {
@@ -718,6 +804,90 @@ export default function SuperAdminPage({
               }`}
             />
           </button>
+        </div>
+
+        {/* Super Admin Only: Global UI Selector + Entire-App Telegram Bot Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* 1. Interface Design Control (Super Admin Exclusive) */}
+          <div className="rounded-[20px] bg-white border border-slate-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="font-sf-bold text-xs text-[#141414] truncate">
+                {tr('Platform UI Theme', 'প্ল্যাটফর্ম ইউআই থিম')}
+              </p>
+              <p className="font-sf-regular text-[10px] text-[#626262] truncate">
+                {tr('Controlled strictly by Super Admin', 'শুধুমাত্র সুপার অ্যাডমিনের নিয়ন্ত্রণে')}
+              </p>
+            </div>
+            <UiVersionDualSwitch compact onChangeVersion={handleChangeGlobalUiVersion} />
+          </div>
+
+          {/* 2. Global Deactivate Telegram Bot across all hostels */}
+          <div className="rounded-[20px] bg-white border border-slate-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Bot size={13} className={globalBotDeactivated ? 'text-slate-400' : 'text-[#229ED9]'} />
+                <p className="font-sf-bold text-xs text-[#141414] truncate">
+                  {tr('Deactivate All Bots', 'সকল বট নিষ্ক্রিয় করুন')}
+                </p>
+              </div>
+              <p className="font-sf-regular text-[10px] text-[#626262] truncate">
+                {globalBotDeactivated
+                  ? tr('Paused globally across all hostels', 'সব হোস্টেলের জন্য বট সাময়িক বন্ধ')
+                  : tr('Bot active per hostel settings', 'হোস্টেল অনুযায়ী বট সক্রিয়')}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={globalBotDeactivated}
+              disabled={savingGlobalBot}
+              onClick={handleToggleGlobalBotDeactivated}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${
+                globalBotDeactivated ? 'bg-amber-600' : 'bg-slate-300'
+              }`}
+              title={tr('Deactivate Telegram bot for all hostels', 'সব হোস্টেলের জন্য টেলিগ্রাম বট বন্ধ করুন')}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                  globalBotDeactivated ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 3. Global Vanish Telegram Bot completely from Settings */}
+          <div className="rounded-[20px] bg-white border border-slate-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Power size={13} className={globalBotHidden ? 'text-red-600' : 'text-slate-600'} />
+                <p className="font-sf-bold text-xs text-[#141414] truncate">
+                  {tr('Vanish Telegram Bot', 'টেলিগ্রাম বট সম্পূর্ণ সরান')}
+                </p>
+              </div>
+              <p className="font-sf-regular text-[10px] text-[#626262] truncate">
+                {globalBotHidden
+                  ? tr('Hidden completely from all hostels', 'সব হোস্টেল থেকে সম্পূর্ণ অদৃশ্য')
+                  : tr('Visible inside hostel Settings', 'হোস্টেল সেটিংসে দৃশ্যমান')}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={globalBotHidden}
+              disabled={savingGlobalBot}
+              onClick={handleToggleGlobalBotHidden}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${
+                globalBotHidden ? 'bg-red-600' : 'bg-slate-300'
+              }`}
+              title={tr('Totally vanish Telegram Bot from Settings for all hostels', 'সব হোস্টেলের সেটিংস থেকে বট সম্পূর্ণ লুকান')}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                  globalBotHidden ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Metric Cards Row */}

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Sparkles, LayoutGrid } from 'lucide-react';
 import { useLanguage } from './i18n';
+import { supabase } from '../supabaseClient';
 
 export type UiVersion = 'ui1' | 'ui2';
 
@@ -10,24 +11,76 @@ interface UiThemeContextValue {
   uiVersion: UiVersion;
   setUiVersion: (version: UiVersion) => void;
   isUi2: boolean;
+  globalBotDeactivated: boolean;
+  globalBotHidden: boolean;
+  refreshPlatformConfig: () => Promise<void>;
 }
 
 const UiThemeContext = createContext<UiThemeContextValue>({
-  uiVersion: 'ui1',
+  uiVersion: 'ui2',
   setUiVersion: () => {},
-  isUi2: false,
+  isUi2: true,
+  globalBotDeactivated: false,
+  globalBotHidden: false,
+  refreshPlatformConfig: async () => {},
 });
 
 export function UiThemeProvider({ children }: { children: React.ReactNode }) {
   const [uiVersion, setUiVersionState] = useState<UiVersion>(() => {
     try {
       const saved = localStorage.getItem(UI_VERSION_STORAGE_KEY);
-      if (saved === 'ui2' || saved === 'ui3') return 'ui2';
-      return 'ui1';
+      if (saved === 'ui1' || saved === 'ui2') return saved;
+      if (saved === 'ui3') return 'ui2';
+      return 'ui2';
     } catch {
-      return 'ui1';
+      return 'ui2';
     }
   });
+  const [globalBotDeactivated, setGlobalBotDeactivated] = useState(false);
+  const [globalBotHidden, setGlobalBotHidden] = useState(false);
+
+  const refreshPlatformConfig = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.rpc('get_public_platform_config');
+      if (error || !data) return;
+      const cfg = Array.isArray(data) ? data[0] : data;
+      if (!cfg) return;
+      if (typeof cfg.global_bot_deactivated === 'boolean') {
+        setGlobalBotDeactivated(cfg.global_bot_deactivated);
+      }
+      if (typeof cfg.global_bot_hidden === 'boolean') {
+        setGlobalBotHidden(cfg.global_bot_hidden);
+      }
+      if (cfg.default_ui_version === 'ui1' || cfg.default_ui_version === 'ui2') {
+        setUiVersionState(cfg.default_ui_version);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    refreshPlatformConfig();
+
+    const channel = supabase
+      .channel('public-platform-config-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'platform_settings' },
+        () => {
+          refreshPlatformConfig();
+        }
+      )
+      .subscribe();
+
+    const onFocus = () => {
+      refreshPlatformConfig();
+    };
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      supabase.removeChannel(channel);
+    };
+  }, [refreshPlatformConfig]);
 
   useEffect(() => {
     try {
@@ -43,7 +96,16 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <UiThemeContext.Provider value={{ uiVersion, setUiVersion, isUi2: uiVersion === 'ui2' }}>
+    <UiThemeContext.Provider
+      value={{
+        uiVersion,
+        setUiVersion,
+        isUi2: uiVersion === 'ui2',
+        globalBotDeactivated,
+        globalBotHidden,
+        refreshPlatformConfig,
+      }}
+    >
       {children}
     </UiThemeContext.Provider>
   );
@@ -58,19 +120,26 @@ export function getBrandLogoSrc(isUi2: boolean | UiVersion): string {
 }
 
 /**
- * Dual-switch toggle rendered strictly inside App Settings so users can preview UI 1 or UI 2 anytime.
+ * Dual-switch toggle rendered strictly inside Super Admin Panel.
  */
 export function UiVersionDualSwitch({
   compact = false,
   className = '',
+  onChangeVersion,
 }: {
   compact?: boolean;
   className?: string;
+  onChangeVersion?: (next: UiVersion) => void;
 }) {
   const { uiVersion, setUiVersion } = useUiTheme();
   const { tr } = useLanguage();
 
   const btnBase = compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+
+  const handleSelect = (next: UiVersion) => {
+    setUiVersion(next);
+    onChangeVersion?.(next);
+  };
 
   return (
     <div
@@ -84,7 +153,7 @@ export function UiVersionDualSwitch({
     >
       <button
         type="button"
-        onClick={() => setUiVersion('ui1')}
+        onClick={() => handleSelect('ui1')}
         className={`inline-flex items-center gap-1 rounded-full font-sf-bold leading-tight transition-all cursor-pointer ${btnBase} ${
           uiVersion === 'ui1'
             ? 'bg-white text-[#141414] shadow-xs'
@@ -97,7 +166,7 @@ export function UiVersionDualSwitch({
 
       <button
         type="button"
-        onClick={() => setUiVersion('ui2')}
+        onClick={() => handleSelect('ui2')}
         className={`inline-flex items-center gap-1 rounded-full font-sf-bold leading-tight transition-all cursor-pointer ${btnBase} ${
           uiVersion === 'ui2'
             ? 'bg-[#132a0a] text-[#b4f000] shadow-xs'

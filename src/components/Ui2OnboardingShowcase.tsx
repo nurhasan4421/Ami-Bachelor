@@ -456,16 +456,16 @@ export function Ui2OnboardingShowcase({
     <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
       {/* Kolo-Inspired Editorial Layout: Top Illustration -> Left Logo, Headline & Dots -> Full-Width CTA Pill + Centered Skip */}
       <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial">
+        <motion.div
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.14}
+          onDragEnd={handleDragEnd}
+          className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial cursor-grab active:cursor-grabbing touch-pan-y select-none"
+        >
           {/* Top Open Vector Visual Stage (Upper viewport on Mobile, Left Column on Desktop) */}
           <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4">
-            <motion.div
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.22}
-              onDragEnd={handleDragEnd}
-              className="w-full max-w-[340px] sm:max-w-[380px] cursor-grab active:cursor-grabbing touch-pan-y"
-            >
+            <div className="w-full max-w-[340px] sm:max-w-[380px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${lang}-${step}`}
@@ -477,21 +477,21 @@ export function Ui2OnboardingShowcase({
                   <AnimatedVectorScene slideIndex={step} tr={tr} n={n} />
                 </motion.div>
               </AnimatePresence>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Lower Editorial Column: Left-Aligned Logo -> Two-Tone Headline -> Desc -> Left Dots -> Full-Width CTA + Centered Skip */}
+          {/* Lower Editorial Column: Left-Aligned Larger Logo (grown +X,+Y keeping left/bottom anchored) -> Headline -> Desc -> Dots -> Actions */}
           <div className="lg:col-span-6 flex flex-col items-start text-left max-w-[420px] mx-auto lg:mx-0 w-full pb-1">
-            {/* Left-Aligned Compact Brand Logo */}
-            <div className="mb-3.5 flex items-center justify-start">
+            {/* Left-Aligned Brand Logo (grown upward +Y and rightward +X) */}
+            <div className="mb-3.5 flex items-end justify-start">
               <img
                 src="/logo-ui2.png"
                 alt="Ami Bachelor"
-                className="h-9 sm:h-10 w-auto object-contain"
+                className="h-12 sm:h-[54px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none"
               />
             </div>
 
-            {/* Left-Aligned Bold Two-Tone Headline & Subtitle */}
+            {/* Left-Aligned Bold Two-Tone Headline & Subtitle (also swipeable across text!) */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={`copy-${lang}-${step}`}
@@ -515,7 +515,11 @@ export function Ui2OnboardingShowcase({
             </AnimatePresence>
 
             {/* Left-Aligned Compact Pagination Dots */}
-            <div className="flex items-center justify-start gap-1.5 mb-6" data-ui2-dots="true">
+            <div
+              className="flex items-center justify-start gap-1.5 mb-6"
+              data-ui2-dots="true"
+              onPointerDownCapture={(e) => e.stopPropagation()}
+            >
               {slides.map((_, idx) => (
                 <button
                   key={idx}
@@ -532,7 +536,7 @@ export function Ui2OnboardingShowcase({
             </div>
 
             {/* Full-Width Bottom Thumb-Zone Pill CTA + Centered Skip / Back Directly Below */}
-            <div className="w-full space-y-2.5">
+            <div className="w-full space-y-2.5" onPointerDownCapture={(e) => e.stopPropagation()}>
               {!isLast ? (
                 <motion.button
                   key="ui2-kolo-next-pill"
@@ -610,7 +614,7 @@ export function Ui2OnboardingShowcase({
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
       </main>
 
       <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-1 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f] shrink-0">

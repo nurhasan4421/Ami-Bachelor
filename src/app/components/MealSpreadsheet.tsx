@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Utensils, Edit3, Save, Sparkles } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Utensils, Edit3, Save, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../lib/i18n';
 
 interface DailyMeal {
@@ -34,6 +34,11 @@ export function MealSpreadsheet({
   const { tr, n, lang } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [draftMeals, setDraftMeals] = useState<DailyMeal[]>(dailyMeals);
+  const [isDateCompact, setIsDateCompact] = useState(false);
+
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const swipeStartXRef = useRef<number | null>(null);
+  const stickySwipeXRef = useRef<number | null>(null);
 
   useEffect(() => {
     setDraftMeals(dailyMeals);
@@ -90,6 +95,78 @@ export function MealSpreadsheet({
     }
   };
 
+  // Auto-shrink Date column when user scrolls member columns left; handle pushing right at 1st column to expand Date back
+  const handleTableScroll = () => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    if (el.scrollLeft > 16 && !isDateCompact) {
+      setIsDateCompact(true);
+    }
+  };
+
+  const handleTableTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTableTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const el = tableScrollRef.current;
+    if (!el || swipeStartXRef.current === null) return;
+    const currentX = e.touches[0]?.clientX ?? swipeStartXRef.current;
+    const deltaX = currentX - swipeStartXRef.current;
+
+    // Pushing right when 1st member column is already flush (scrollLeft <= 2) -> restore full Date + Day + Month
+    if (el.scrollLeft <= 2 && deltaX > 22 && isDateCompact) {
+      setIsDateCompact(false);
+    } else if (deltaX < -20 && !isDateCompact) {
+      // Pushing left -> shrink Date column to day-number only
+      setIsDateCompact(true);
+    }
+  };
+
+  const handleTableWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    if (el.scrollLeft <= 2 && e.deltaX < -12 && isDateCompact) {
+      setIsDateCompact(false);
+    } else if (e.deltaX > 12 && !isDateCompact) {
+      setIsDateCompact(true);
+    }
+  };
+
+  const handleStickyDateTouchStart = (e: React.TouchEvent) => {
+    stickySwipeXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleStickyDateTouchEnd = (e: React.TouchEvent) => {
+    if (stickySwipeXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? stickySwipeXRef.current;
+    const deltaX = endX - stickySwipeXRef.current;
+    stickySwipeXRef.current = null;
+    if (deltaX < -16) {
+      setIsDateCompact(true);
+    } else if (deltaX > 16) {
+      const el = tableScrollRef.current;
+      if (!el || el.scrollLeft <= 2) setIsDateCompact(false);
+    }
+  };
+
+  const formatDateCell = (dateStr: string) => {
+    const dt = new Date(dateStr);
+    if (isDateCompact) {
+      const dayNum = dt.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        day: '2-digit',
+      });
+      return n(dayNum);
+    }
+    return n(
+      dt.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        day: '2-digit',
+        month: 'short',
+        weekday: 'short',
+      })
+    );
+  };
+
   return (
     <div className="flex flex-col h-full text-[#141414]">
       {/* Header */}
@@ -143,12 +220,39 @@ export function MealSpreadsheet({
       </div>
 
       {/* Spreadsheet Table */}
-      <div className="overflow-x-auto rounded-[16px] border border-[#d6d6d6] bg-[#e5e6e1] card-rail">
+      <div
+        ref={tableScrollRef}
+        onScroll={handleTableScroll}
+        onTouchStart={handleTableTouchStart}
+        onTouchMove={handleTableTouchMove}
+        onWheel={handleTableWheel}
+        className="overflow-x-auto rounded-[16px] border border-[#d6d6d6] bg-[#e5e6e1] card-rail"
+      >
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-[#d6d6d6] bg-black/5">
-              <th className="p-3 font-sf-bold text-[#626262] uppercase text-[10px] tracking-wider sticky left-0 bg-[#dedfd9]">
-                {tr('Date', 'তারিখ')}
+              <th
+                onClick={() => setIsDateCompact((v) => !v)}
+                onTouchStart={handleStickyDateTouchStart}
+                onTouchEnd={handleStickyDateTouchEnd}
+                title={isDateCompact ? tr('Tap to expand full date & month', 'সম্পূর্ণ তারিখ দেখতে ট্যাপ করুন') : tr('Tap or push left to shrink to date number', 'সংক্ষিপ্ত তারিখ দেখতে ট্যাপ বা বামে সরান')}
+                className={`font-sf-bold text-[#626262] uppercase text-[10px] tracking-wider sticky left-0 z-10 bg-[#dedfd9] cursor-pointer select-none transition-all ${
+                  isDateCompact ? 'w-[44px] min-w-[44px] max-w-[44px] px-1.5 py-3 text-center' : 'p-3'
+                }`}
+              >
+                <span className="inline-flex items-center gap-0.5">
+                  {isDateCompact ? (
+                    <>
+                      <span>{tr('Dt', 'তাং')}</span>
+                      <ChevronRight size={10} />
+                    </>
+                  ) : (
+                    <>
+                      <span>{tr('Date', 'তারিখ')}</span>
+                      <ChevronLeft size={10} />
+                    </>
+                  )}
+                </span>
               </th>
               {roommates.map((r) => (
                 <th
@@ -186,12 +290,15 @@ export function MealSpreadsheet({
                     key={date}
                     className="border-b border-[#d6d6d6]/60 hover:bg-black/5 transition-colors"
                   >
-                    <td className="p-3 font-sf-medium text-[#141414] whitespace-nowrap sticky left-0 bg-[#e5e6e1]">
-                      {n(new Date(date).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        weekday: 'short',
-                      }))}
+                    <td
+                      onClick={() => setIsDateCompact((v) => !v)}
+                      onTouchStart={handleStickyDateTouchStart}
+                      onTouchEnd={handleStickyDateTouchEnd}
+                      className={`font-sf-medium text-[#141414] whitespace-nowrap sticky left-0 z-10 bg-[#e5e6e1] cursor-pointer select-none transition-all ${
+                        isDateCompact ? 'w-[44px] min-w-[44px] max-w-[44px] px-1.5 py-3 text-center font-sf-bold' : 'p-3'
+                      }`}
+                    >
+                      {formatDateCell(date)}
                     </td>
                     {roommates.map((r) => {
                       const count = Number(dayRecord?.meals?.[r] || 0);
@@ -252,8 +359,13 @@ export function MealSpreadsheet({
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-[#d6d6d6] bg-black/5 font-sf-bold">
-              <td className="p-3 uppercase text-[10px] text-[#626262] sticky left-0 bg-[#dedfd9]">
-                {tr('Total Meals', 'মোট মিল')}
+              <td
+                onClick={() => setIsDateCompact((v) => !v)}
+                className={`uppercase text-[10px] text-[#626262] sticky left-0 z-10 bg-[#dedfd9] cursor-pointer select-none ${
+                  isDateCompact ? 'w-[44px] min-w-[44px] max-w-[44px] px-1 py-3 text-center' : 'p-3'
+                }`}
+              >
+                {isDateCompact ? tr('Sum', 'মোট') : tr('Total Meals', 'মোট মিল')}
               </td>
               {roommates.map((r) => (
                 <td key={r} className="p-3 text-center text-[#141414] font-sf-bold text-sm">
