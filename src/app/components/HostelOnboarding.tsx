@@ -47,7 +47,7 @@ export function HostelOnboarding({
   onReplayTour
 }: HostelOnboardingProps) {
   const { tr, n } = useLanguage();
-  const { isUi2, isUi3, uiVersion } = useUiTheme();
+  const { isUi2 } = useUiTheme();
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
@@ -483,11 +483,7 @@ export function HostelOnboarding({
   return (
     <div
       className={`flex flex-col min-h-dvh h-dvh max-h-dvh overflow-y-auto overscroll-none font-sans ${
-        isUi3
-          ? 'bg-[#F2F2EE] text-[#111111]'
-          : isUi2
-          ? 'bg-white text-[#132a0a]'
-          : 'bg-[#f3f3f1] text-[#141414]'
+        isUi2 ? 'bg-white text-[#132a0a]' : 'bg-[#f3f3f1] text-[#141414]'
       }`}
     >
       {/* Top Header Bar at exact same Y-axis position */}
@@ -527,17 +523,15 @@ export function HostelOnboarding({
       <div className="flex flex-col items-center flex-1 px-4 py-2 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
         <div className="w-full max-w-[280px] sm:max-w-[300px] mx-auto my-auto">
           <div className="text-center mb-4">
-            <img src={getBrandLogoSrc(uiVersion)} alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
+            <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
             <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
             <div className="flex justify-center items-center gap-1.5 flex-wrap mt-1">
               <LanguageDualSwitch />
-              {(isUi2 || isUi3) && onReplayTour && (
+              {isUi2 && onReplayTour && (
                 <button
                   type="button"
                   onClick={onReplayTour}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-sf-black cursor-pointer hover:brightness-95 transition-all ${
-                    isUi3 ? 'bg-[#EA4C2B] text-white' : 'bg-[#b4f000] text-[#132a0a]'
-                  }`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#b4f000] text-[#132a0a] text-[10px] font-sf-black cursor-pointer hover:brightness-95 transition-all"
                 >
                   <Sparkles size={10} />
                   <span>{tr('Tour', 'ট্যুর')}</span>
@@ -622,9 +616,7 @@ export function HostelOnboarding({
                       onClick={() => { setMode('join'); setJoinSuccessMsg(''); setError(''); }} 
                       disabled={!canJoin} 
                       className={`w-full max-w-[280px] mx-auto py-3 font-bold text-xs active:scale-98 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50 ${
-                        isUi3
-                          ? 'rounded-full bg-[#111111] hover:bg-[#1f1f1d] text-white shadow-md shadow-black/15'
-                          : isUi2
+                        isUi2
                           ? 'rounded-full bg-[#132a0a] hover:bg-[#1b3c0e] text-white shadow-md shadow-[#132a0a]/15'
                           : 'rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20'
                       }`}
@@ -636,9 +628,7 @@ export function HostelOnboarding({
                         onClick={() => { setMode('create'); setError(''); }}
                         disabled={!canCreate}
                         className={`text-xs font-black transition-colors disabled:opacity-50 cursor-pointer ${
-                          isUi3
-                            ? 'w-full max-w-[280px] mx-auto py-2.5 rounded-full bg-[#FAF9F7] border border-black/10 hover:bg-white text-[#111111] block shadow-xs'
-                            : isUi2
+                          isUi2
                             ? 'w-full max-w-[280px] mx-auto py-2.5 rounded-full bg-[#b4f000] hover:brightness-95 text-[#132a0a] block'
                             : 'text-blue-600 hover:text-blue-800'
                         }`}

@@ -16,7 +16,7 @@ interface AboutPageProps {
 
 export function AboutPage({ userId, userEmail, userName, showToast }: AboutPageProps) {
   const { tr, n, lang } = useLanguage();
-  const { uiVersion } = useUiTheme();
+  const { isUi2 } = useUiTheme();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
@@ -138,7 +138,7 @@ export function AboutPage({ userId, userEmail, userName, showToast }: AboutPageP
       <section className="rounded-[24px] bg-white p-6 sm:p-7 shadow-sm border border-[#d6d6d6] text-center flex flex-col items-center">
         {/* App Icon */}
         <div className="w-20 h-20 rounded-[22px] bg-[#f8f8f6] p-2.5 shadow-md border border-[#e5e6e1] mb-3.5 flex items-center justify-center">
-          <img src={getBrandLogoSrc(uiVersion)} alt="Ami Bachelor" className="w-full h-full object-contain" />
+          <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className="w-full h-full object-contain" />
         </div>
 
         {/* App Name & Meta */}
@@ -148,7 +148,7 @@ export function AboutPage({ userId, userEmail, userName, showToast }: AboutPageP
 
         <div className="space-y-0.5 text-xs font-sf-medium text-[#626262] mb-3">
           <p><strong className="text-[#141414]">{tr('Version:', 'ভার্সন:')}</strong> {n(CURRENT_APP_VERSION)}</p>
-          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.27 (Build 230)', '২০২৬.১২.২৭ (বিল্ড ২৩০)')}</p>
+          <p><strong className="text-[#141414]">{tr('Build:', 'বিল্ড:')}</strong> {tr('2026.12.27 (Build 231)', '২০২৬.১২.২৭ (বিল্ড ২৩১)')}</p>
           <p><strong className="text-[#141414]">{tr('Developer:', 'ডেভেলপার:')}</strong> @nurhasan4421</p>
         </div>
 

@@ -80,7 +80,7 @@ export function MultiMonthCalculation({
   registeredName = '',
 }: MultiMonthCalculationProps) {
   const { tr, n } = useLanguage();
-  const { uiVersion } = useUiTheme();
+  const { isUi2 } = useUiTheme();
 
   // Shared dataset cache keyed by monthId
   const [datasetsByMonth, setDatasetsByMonth] = useState<Record<string, MonthDataset>>({});
@@ -385,7 +385,7 @@ export function MultiMonthCalculation({
 
     const contentHtml = `
       <div style="text-align:center;margin-bottom:24px;">
-        <img src="${window.location.origin}${getBrandLogoSrc(uiVersion)}" style="height:48px;object-fit:contain;margin-bottom:8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height:48px;object-fit:contain;margin-bottom:8px;" />
         <h1>${escapeHtml(titleLabel)}</h1>
         <p style="color:#64748b;font-size:12px;margin:4px 0 0 0;">${escapeHtml(hostelName)}${memberHeaderNote} • ${monthsText}</p>
       </div>

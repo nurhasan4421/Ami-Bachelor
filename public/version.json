@@ -1,16 +1,16 @@
 {
-  "version": "2.3.0",
+  "version": "2.3.1",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 3: Tally° Industrial Minimalist Experience",
-  "titleBn": "UI 3: ট্যালি ইন্ডাস্ট্রিয়াল মিনিমালিস্ট ডিজাইন",
+  "titleEn": "UI 2 Subtle Dot-Matrix Cards & Cleanup",
+  "titleBn": "UI 2 কার্ডে সফট ডট ডিজাইন যুক্ত হয়েছে",
   "notesEn": [
-    "Introduced full UI 3 theme inspired by Tally° Industrial Minimalist design: warm alabaster #F2F2EE canvas, dot-matrix bento cards, obsidian #0E0E0E heroes, and signal vermilion #EA4C2B accents.",
-    "Added custom UI 3 brand mark, Inter & JetBrains Mono typography, floating obsidian bottom dock, and animated 4-screen dot-matrix & radial dial onboarding.",
-    "Select UI 1, UI 2, or UI 3 anytime inside Settings → Interface Design."
+    "Removed UI 3 theme cleanly to keep the interface focused on UI 1 Classic and UI 2 Neo Lime.",
+    "Added a subtle low-opacity dot-matrix texture across UI 2 surface cards, hero banners, and onboarding cards.",
+    "Fixed version bump so the in-app Software Update dialog delivers this update immediately."
   ],
   "notesBn": [
-    "নতুন UI 3 ডিজাইন যুক্ত হয়েছে: অ্যালবাস্টার #F2F2EE ক্যানভাস, ডট-ম্যাট্রিক্স কার্ড, অবসিডিয়ান #0E0E0E হিরো কার্ড ও ভার্মিলিয়ন #EA4C2B অ্যাক্সেন্ট।",
-    "UI 3-এর জন্য নতুন লোগো, ইন্টার ও জেটব্রেইনস মনো ফন্ট, ফ্লোটিং বটম ডক এবং ৪-ধাপের অ্যানিমেটেড অনবোর্ডিং যোগ করা হয়েছে।",
-    "সেটিংস → অ্যাপ ডিজাইন (UI) থেকে যেকোনো সময় UI 1, UI 2 বা UI 3 নির্বাচন করতে পারবেন।"
+    "UI 3 থিম সম্পূর্ণ সরিয়ে UI 1 এবং UI 2-তে ফোকাস করা হয়েছে।",
+    "UI 2-এর সব কার্ড ও হিরো ব্যানারে হালকা অপাসিটির ডট-ম্যাট্রিক্স ডিজাইন যুক্ত করা হয়েছে।",
+    "ভার্সন আপডেট করা হয়েছে যাতে অ্যাপের ভেতরেই আপডেট পপআপ দেখা যায়।"
   ]
 }

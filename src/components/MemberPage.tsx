@@ -12,7 +12,6 @@ import { useLanguage } from '@/lib/i18n';
 import { useUiTheme } from '@/lib/uiTheme';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { Ui2Dashboard } from '@/components/Ui2Dashboard';
-import { Ui3Dashboard } from '@/components/Ui3Dashboard';
 import { roundWhole } from '@/lib/monthCalculations';
 import {
   isPastCutoffTime,
@@ -65,45 +64,7 @@ interface MemberPageProps {
 }
 
 export default function MemberPage(props: MemberPageProps) {
-  const { isUi2, isUi3 } = useUiTheme();
-  if (isUi3) {
-    return (
-      <Ui3Dashboard
-        mode="member"
-        onNavigate={props.onNavigate}
-        activeView={props.activeView}
-        onToggleRole={props.onToggleRole}
-        registeredName={props.registeredName}
-        registeredUsername={props.registeredUsername}
-        hostelName={props.hostelName}
-        monthName={props.monthName}
-        roommates={props.roommates}
-        calculations={props.calculations}
-        mealSchedule={props.mealSchedule}
-        availability={props.availability}
-        onToggleAvailability={props.onToggleAvailability}
-        expensesList={props.expensesList}
-        dailyMeals={props.dailyMeals}
-        fixedCosts={props.fixedCosts}
-        broadcastNotice={props.broadcastNotice}
-        currentUserId={props.currentUserId}
-        onOpenInstallPwa={props.onOpenInstallPwa}
-        onLogout={props.onLogout}
-        isSuperAdmin={props.isSuperAdmin}
-        onOpenSuperAdmin={props.onOpenSuperAdmin}
-        allowMemberExpenseForm={props.allowMemberExpenseForm}
-        onSubmitMemberTransaction={props.onSubmitMemberTransaction}
-        myPendingTransactions={props.myPendingTransactions}
-        memberRevisionTransactions={props.memberRevisionTransactions}
-        onOpenRevisionModal={props.onOpenRevisionModal}
-        hostelNotices={props.hostelNotices}
-        mealCutoffTime={props.mealCutoffTime}
-        showToast={props.showToast}
-        hasAvailableUpdate={props.hasAvailableUpdate}
-        onOpenUpdateModal={props.onOpenUpdateModal}
-      />
-    );
-  }
+  const { isUi2 } = useUiTheme();
   if (isUi2) {
     return (
       <Ui2Dashboard

@@ -19,11 +19,14 @@ html[data-ui-theme="ui2"] .ui-main-container {
   padding-top: 8px;
 }
 
-/* Soft fintech surface cards replacing warm grey #e5e6e1 */
+/* Subtle low-opacity dot-matrix card textures inspired by tactile industrial cards */
+html[data-ui-theme="ui2"] .ui2-dot-light,
 html[data-ui-theme="ui2"] .ui-surface-card,
 html[data-ui-theme="ui2"] .bg-\[\#e5e6e1\] {
   background-color: #f5f6f2 !important;
   border-color: #e4e7dc !important;
+  background-image: radial-gradient(rgba(19, 42, 10, 0.055) 1px, transparent 1px) !important;
+  background-size: 10px 10px !important;
 }
 
 html[data-ui-theme="ui2"] .ui-surface-card {
@@ -42,18 +45,34 @@ html[data-ui-theme="ui2"] .bg-\[\#f5f5f5\] {
   border-radius: 10px !important;
 }
 
-/* Deep Forest Hero Banner Cards on Subpages */
-html[data-ui-theme="ui2"] .ui-hero-forest {
-  background: linear-gradient(135deg, #16330b 0%, #0d1f06 100%) !important;
+/* Deep Forest Hero Banner Cards on Subpages + subtle dot texture */
+html[data-ui-theme="ui2"] .ui-hero-forest,
+html[data-ui-theme="ui2"] .ui2-dot-forest {
+  background-color: #132a0a !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(135deg, #16330b 0%, #0d1f06 100%) !important;
+  background-size: 10px 10px, 100% 100% !important;
   border: 1px solid #244816 !important;
   color: #f4f7ec !important;
+}
+
+html[data-ui-theme="ui2"] .ui-hero-forest {
   border-radius: 26px !important;
 }
 
-html[data-ui-theme="ui2"] .ui-hero-lime {
-  background: linear-gradient(135deg, #c1fa18 0%, #a5e600 100%) !important;
+html[data-ui-theme="ui2"] .ui-hero-lime,
+html[data-ui-theme="ui2"] .ui2-dot-lime {
+  background-color: #b4f000 !important;
+  background-image:
+    radial-gradient(rgba(19, 42, 10, 0.055) 1px, transparent 1px),
+    linear-gradient(135deg, #c6ff1a 0%, #a5e600 100%) !important;
+  background-size: 10px 10px, 100% 100% !important;
   border: 1px solid #96d400 !important;
   color: #132a0a !important;
+}
+
+html[data-ui-theme="ui2"] .ui-hero-lime {
   border-radius: 26px !important;
 }
 

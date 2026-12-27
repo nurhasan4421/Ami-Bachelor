@@ -5,7 +5,6 @@
   import { UiThemeProvider } from "./lib/uiTheme";
   import "./styles/index.css";
   import "./styles/ui2.css";
-  import "./styles/ui3.css";
 
   createRoot(document.getElementById("root")!).render(
     <LanguageProvider>

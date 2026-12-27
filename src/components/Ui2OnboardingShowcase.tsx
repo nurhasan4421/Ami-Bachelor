@@ -46,7 +46,7 @@ function AnimatedVectorScene({
           initial={{ rotate: 10, y: 8, opacity: 0 }}
           animate={{ rotate: 6, y: 2, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.06 }}
-          className="absolute w-[188px] sm:w-[210px] h-[112px] rounded-[20px] bg-[#132a0a] shadow-xl -translate-x-4 translate-y-1 flex flex-col justify-between p-3.5 text-white/90 border border-[#2a4d19]"
+          className="absolute w-[188px] sm:w-[210px] h-[112px] rounded-[20px] ui2-dot-forest shadow-xl -translate-x-4 translate-y-1 flex flex-col justify-between p-3.5 text-white/90 border border-[#2a4d19]"
         >
           <div className="flex justify-between items-center">
             <span className="text-[9px] font-bold uppercase tracking-widest text-[#b4f000]">
@@ -67,7 +67,7 @@ function AnimatedVectorScene({
             y: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
             scale: { type: 'spring', stiffness: 180, damping: 14, delay: 0.1 },
           }}
-          className="relative w-[198px] sm:w-[220px] h-[120px] rounded-[22px] bg-gradient-to-br from-[#c6ff1a] to-[#a3e000] shadow-2xl border border-white/70 p-4 flex flex-col justify-between text-[#132a0a]"
+          className="relative w-[198px] sm:w-[220px] h-[120px] rounded-[22px] ui2-dot-lime shadow-2xl border border-white/70 p-4 flex flex-col justify-between text-[#132a0a]"
         >
           <div className="flex items-center justify-between">
             <div className="w-7 h-5 rounded-[5px] bg-[#132a0a]/15 border border-[#132a0a]/20 flex items-center justify-center">
@@ -116,7 +116,7 @@ function AnimatedVectorScene({
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 170, damping: 16 }}
-          className="relative w-[240px] sm:w-[260px] rounded-[26px] bg-[#132a0a] text-white p-4 shadow-2xl border border-[#2a4d19]"
+          className="relative w-[240px] sm:w-[260px] rounded-[26px] ui2-dot-forest text-white p-4 shadow-2xl border border-[#2a4d19]"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#b4f000]">
@@ -199,7 +199,7 @@ function AnimatedVectorScene({
           initial={{ y: 12, opacity: 0 }}
           animate={{ y: 6, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 165, damping: 16 }}
-          className="relative z-10 w-[238px] sm:w-[258px] rounded-[24px] bg-white border border-[#dfe5d1] p-4 shadow-xl"
+          className="relative z-10 w-[238px] sm:w-[258px] rounded-[24px] ui2-dot-light bg-white border border-[#dfe5d1] p-4 shadow-xl"
         >
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[10px] font-black uppercase tracking-wider text-[#132a0a]">
@@ -245,7 +245,7 @@ function AnimatedVectorScene({
         initial={{ x: -16, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 170, damping: 16 }}
-        className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] bg-white border border-[#dfe5d1] p-3.5 shadow-lg"
+        className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] ui2-dot-light bg-white border border-[#dfe5d1] p-3.5 shadow-lg"
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
@@ -279,7 +279,7 @@ function AnimatedVectorScene({
           x: { type: 'spring', stiffness: 170, damping: 16, delay: 0.08 },
           y: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
         }}
-        className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] bg-[#132a0a] text-white p-3.5 shadow-xl border border-[#2a4d19]"
+        className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] ui2-dot-forest text-white p-3.5 shadow-xl border border-[#2a4d19]"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">

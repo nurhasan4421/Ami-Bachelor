@@ -11,7 +11,7 @@ interface InstallPwaPromptProps {
 
 export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPromptProps) {
   const { tr, n, lang } = useLanguage();
-  const { uiVersion } = useUiTheme();
+  const { isUi2 } = useUiTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
@@ -103,7 +103,7 @@ export function InstallPwaPrompt({ onDismiss, forceOpen = false }: InstallPwaPro
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e6e1]">
               <div className="flex items-center gap-3">
-                <img src={getBrandLogoSrc(uiVersion)} alt="Ami Bachelor" className="h-10 w-10 rounded-2xl object-contain shadow-xs bg-[#f3f3f1] p-1 border border-[#e5e6e1]" />
+                <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className="h-10 w-10 rounded-2xl object-contain shadow-xs bg-[#f3f3f1] p-1 border border-[#e5e6e1]" />
                 <div>
                   <h3 className="font-sf-bold text-base text-[#141414] flex items-center gap-1.5">
                     {tr('Add to Home Screen', 'হোম স্ক্রিনে যোগ করুন')} <Sparkles size={14} className="text-red-600" />

@@ -324,7 +324,7 @@ export function Ui2Dashboard({
         )}
 
         {/* 1. Volt Lime Hero Card — Exact UI 1 Content (Manager / Member) */}
-        <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#c6ff1a] via-[#b4f000] to-[#9cd600] px-[22px] py-[19px] text-[#132a0a] shadow-lg shadow-[#b4f000]/25 border border-[#a8e200]">
+        <section className="relative overflow-hidden rounded-[26px] ui2-dot-lime px-[22px] py-[19px] text-[#132a0a] shadow-lg shadow-[#b4f000]/25 border border-[#a8e200]">
           {/* Top Row: Avatar, Name, @username, Role, Hostel Name & Member count + Privacy Eye */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -456,7 +456,7 @@ export function Ui2Dashboard({
                 </div>
 
                 <div
-                  className={`rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] transition-all ${
+                  className={`rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] ui2-dot-light transition-all ${
                     pulseLogCard ? 'ui2-highlight-pulse' : ''
                   }`}
                 >
@@ -502,7 +502,7 @@ export function Ui2Dashboard({
                 {!isManager && (
                   <article
                     onClick={() => onNavigate('accounts')}
-                    className="flex h-[128px] w-[160px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                    className="flex h-[128px] w-[160px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] ui2-dot-light border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
                     tabIndex={0}
                   >
                     <div className="flex items-center gap-1.5">
@@ -525,7 +525,7 @@ export function Ui2Dashboard({
                 {/* Count & Cost */}
                 <article
                   onClick={() => onNavigate('meals')}
-                  className="flex h-[128px] w-[164px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                  className="flex h-[128px] w-[164px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] ui2-dot-light border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
                   tabIndex={0}
                 >
                   <div className="flex items-center gap-1.5">
@@ -564,7 +564,7 @@ export function Ui2Dashboard({
                 {isManager && (
                   <article
                     onClick={() => onNavigate('accounts')}
-                    className="flex h-[128px] w-[210px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
+                    className="flex h-[128px] w-[210px] shrink-0 cursor-pointer flex-col justify-between rounded-[20px] bg-[#f5f6f2] ui2-dot-light border border-[#e4e7dc] px-3 py-2.5 hover:bg-[#ebf0dc] transition-colors"
                     tabIndex={0}
                   >
                     <div className="flex items-center justify-between">
@@ -740,7 +740,7 @@ export function Ui2Dashboard({
                 )}
               </div>
 
-              <div className="flex min-h-[190px] flex-col rounded-[24px] bg-[#f5f6f2] border border-[#e4e7dc] p-3">
+              <div className="flex min-h-[190px] flex-col rounded-[24px] bg-[#f5f6f2] ui2-dot-light border border-[#e4e7dc] p-3">
                 <div className="max-h-[190px] overflow-y-auto overscroll-contain pr-1 divide-y divide-[#e4e7dc] mini-card-scroll">
                   {(isManager ? displayedExpenses : recentGroceryItems).map((item) => (
                     <div
@@ -833,7 +833,7 @@ export function Ui2Dashboard({
                 </div>
               </div>
 
-              <div className="grid h-[60px] grid-cols-2 overflow-hidden rounded-[18px] border border-[#e4e7dc] bg-[#f5f6f2]">
+              <div className="grid h-[60px] grid-cols-2 overflow-hidden rounded-[18px] border border-[#e4e7dc] bg-[#f5f6f2] ui2-dot-light">
                 <button
                   type="button"
                   disabled={cutoffPassed}
@@ -865,7 +865,7 @@ export function Ui2Dashboard({
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-2.5 rounded-[20px] bg-[#f5f6f2] border border-[#e4e7dc] p-3">
+              <div className="grid grid-cols-3 gap-2.5 rounded-[20px] bg-[#f5f6f2] ui2-dot-light border border-[#e4e7dc] p-3">
                 {[
                   { type: 'breakfast' as const, label: tr('BREAKFAST', 'সকাল'), value: mealSchedule.breakfast && mealSchedule.breakfast !== '0' ? mealSchedule.breakfast : tr('Roti + Dal', 'রুটি + ডাল') },
                   { type: 'lunch' as const, label: tr('LUNCH', 'দুপুর'), value: mealSchedule.lunch && mealSchedule.lunch !== '0' ? mealSchedule.lunch : tr('Rice + Fish', 'ভাত + মাছ') },
