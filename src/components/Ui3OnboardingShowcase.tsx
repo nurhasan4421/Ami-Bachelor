@@ -355,34 +355,42 @@ export function Ui3OnboardingShowcase({
 
   const slides = [
     {
-      titleLeadEn: 'Manage smarter.',
-      titleMutedEn: 'Split anywhere.',
-      titleLeadBn: 'স্মার্ট হিসাব।',
-      titleMutedBn: 'সহজ ভাগাভাগি।',
+      leadEn: 'Manage your ',
+      accentEn: 'shared mess ',
+      tailEn: 'companion.',
+      leadBn: 'মেসের হিসাব ',
+      accentBn: 'স্মার্টভাবে ',
+      tailBn: 'পরিচালনা করুন।',
       descEn: 'Nur, Anas & Didar track shared deposits, bills, and mess balances with dot-precision clarity.',
       descBn: 'নূর, আনাস ও দিদার মিলে মেসের সব জমা, বিল ও ব্যালেন্স দেখুন নির্ভুলভাবে।',
     },
     {
-      titleLeadEn: 'Daily meals.',
-      titleMutedEn: 'Fair per-meal rate.',
-      titleLeadBn: 'দৈনিক মিল।',
-      titleMutedBn: 'সঠিক মিল রেট।',
+      leadEn: 'Track daily ',
+      accentEn: 'meals & rate ',
+      tailEn: 'in real time.',
+      leadBn: 'প্রতিদিনের মিল ও ',
+      accentBn: 'সঠিক রেট ',
+      tailBn: 'লাইভ হিসাব।',
       descEn: 'Track daily counts, guest meals, and exact real-time meal cost in one industrial matrix.',
       descBn: 'প্রতিদিনের মিল, অতিথি মিল ও আসল মিল রেট হিসাব হবে স্বয়ংক্রিয়ভাবে।',
     },
     {
-      titleLeadEn: 'Every taka.',
-      titleMutedEn: 'Accounted clearly.',
-      titleLeadBn: 'প্রতিটি টাকা।',
-      titleMutedBn: 'স্বচ্ছ হিসাব।',
+      leadEn: 'Every taka ',
+      accentEn: 'accounted for ',
+      tailEn: 'clearly.',
+      leadBn: 'সবার জমা ও ',
+      accentBn: 'বাকি ব্যালেন্স ',
+      tailBn: 'স্বচ্ছ হিসাব।',
       descEn: 'Instant member credit/debit status and whole-number hostel bills with clear +/- indicators.',
       descBn: 'প্রতিটি সদস্যের জমা ও বাকি আলাদাভাবে দেখুন পরিষ্কার রঙ ও পূর্ণসংখ্যায়।',
     },
     {
-      titleLeadEn: 'Bazar & ledger.',
-      titleMutedEn: 'Synced live.',
-      titleLeadBn: 'বাজার ও খাতা।',
-      titleMutedBn: 'একসাথে লাইভ।',
+      leadEn: 'Automated ',
+      accentEn: 'bazar duty ',
+      tailEn: '& synced ledger.',
+      leadBn: 'বাজারের পালা ও ',
+      accentBn: 'খাতার খসড়া ',
+      tailBn: 'সবসময় লাইভ।',
       descEn: 'Automated bazar rotation for Nur, Anas & Didar paired with instant expense history.',
       descBn: 'নূর, আনাস ও দিদারের বাজারের পালা ও প্রতিদিনের খরচের হিসাব এক জায়গায়।',
     },
@@ -484,92 +492,13 @@ export function Ui3OnboardingShowcase({
     </svg>
   );
 
-  const primaryCtaButton =
-    mode === 'tour' ? (
-      <motion.button
-        key="primary-tour"
-        layout="position"
-        type="button"
-        onClick={onFinishTour}
-        className="flex-1 h-[48px] px-4 rounded-full bg-[#EA4C2B] hover:bg-[#d54122] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-colors active:scale-98 cursor-pointer"
-      >
-        <ShieldCheck size={15} />
-        <span className="truncate">{tr('Enter Workspace', 'অ্যাপে প্রবেশ করুন')}</span>
-      </motion.button>
-    ) : (
-      <motion.button
-        key="primary-google"
-        layout="position"
-        type="button"
-        disabled={signingInDesktop}
-        onClick={onGoogleSignIn}
-        className="flex-1 h-[48px] px-4 rounded-full bg-[#FAF9F7] hover:bg-white border border-black/10 disabled:opacity-60 text-[#111111] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-98 cursor-pointer"
-      >
-        {googleSvg}
-        <span className="truncate">
-          {signingInDesktop
-            ? tr('Signing in...', 'সাইন ইন হচ্ছে...')
-            : tr('Sign in with Google', 'Google সাইন ইন')}
-        </span>
-      </motion.button>
-    );
-
-  const compactNavButton = (
-    <motion.button
-      key="compact-nav"
-      layout="position"
-      type="button"
-      onClick={isLast ? handleBack : handleNext}
-      aria-label={isLast ? tr('Back', 'পিছনে') : tr('Next', 'পরবর্তী')}
-      className="w-[27%] min-w-[88px] max-w-[114px] shrink-0 h-[48px] px-2.5 rounded-full bg-[#111111] hover:bg-[#1f1f1d] text-white font-bold text-xs flex items-center justify-between shadow-lg shadow-black/15 transition-colors active:scale-97 cursor-pointer"
-    >
-      {isLast ? (
-        <>
-          <span className="h-7 w-7 rounded-full bg-[#EA4C2B] text-white flex items-center justify-center shrink-0">
-            <ArrowLeft size={14} />
-          </span>
-          <span className="pr-1.5">{tr('Back', 'পিছনে')}</span>
-        </>
-      ) : (
-        <>
-          <span className="pl-1.5">{tr('Next', 'পরবর্তী')}</span>
-          <span className="h-7 w-7 rounded-full bg-[#EA4C2B] text-white flex items-center justify-center shrink-0">
-            <ArrowRight size={14} />
-          </span>
-        </>
-      )}
-    </motion.button>
-  );
-
   return (
     <div className="min-h-dvh w-full bg-[#F2F2EE] text-[#111111] flex flex-col justify-between overflow-x-clip">
-      {/* Clean Top Bar: Skip pinned top-right */}
-      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-1 flex items-center justify-end gap-2 shrink-0 min-h-[42px]">
-        {(!isLast || mode === 'tour') && (
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="px-3.5 py-1.5 rounded-full bg-[#FAF9F7] hover:bg-white border border-black/5 text-[11px] font-bold text-[#111111] shadow-2xs transition-colors cursor-pointer"
-          >
-            {tr('Skip', 'স্কিপ')}
-          </button>
-        )}
-      </header>
-
-      {/* Main Content centered vertically between Skip (top) & @NURHASAN4421 (bottom) */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-2 flex flex-col items-center justify-center">
-        {/* Big Middle-Positioned UI 3 Brand Logo */}
-        <div className="w-full flex justify-center mb-4 sm:mb-6">
-          <img
-            src="/logo-ui3.png"
-            alt="Ami Bachelor"
-            className="h-14 sm:h-16 md:h-[72px] w-auto object-contain mx-auto"
-          />
-        </div>
-
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
-          {/* Swipeable Tally Dot-Matrix Bento Stage */}
-          <div className="lg:col-span-6 flex flex-col items-center justify-center">
+      {/* Main Content: Top Open Hero Illustration -> Bottom-Left Editorial Copy & Dots -> Full-Width Pill + Centered Skip */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12 items-center flex-1 lg:flex-initial">
+          {/* Top Hero Visual Stage (Upper ~38-42% on mobile, Left Column on Desktop) */}
+          <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4 min-h-[240px] sm:min-h-[280px]">
             <motion.div
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
@@ -589,9 +518,44 @@ export function Ui3OnboardingShowcase({
                 </motion.div>
               </AnimatePresence>
             </motion.div>
+          </div>
 
-            {/* Minimal Swipe Dots */}
-            <div className="flex items-center justify-center gap-1.5 mt-3">
+          {/* Lower Editorial Column: Left-Aligned Logo -> Two-Tone Headline -> Subtitle -> Dots -> Full-Width CTA Pill + Centered Skip */}
+          <div className="lg:col-span-6 flex flex-col items-start text-left max-w-[420px] mx-auto lg:mx-0 w-full pb-1">
+            {/* Left-Aligned Compact Brand Mark (Kolo Placement) */}
+            <div className="mb-3.5 flex items-center justify-start">
+              <img
+                src="/logo-ui3.png"
+                alt="Ami Bachelor"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+            </div>
+
+            {/* Left-Aligned Editorial Two-Tone Headline + Description */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`copy-${lang}-${step}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.22 }}
+                className="space-y-2.5 mb-4 w-full"
+              >
+                <h1 className="text-[28px] sm:text-[34px] lg:text-[38px] tracking-[-0.03em] leading-[1.08] font-black text-[#111111]">
+                  {tr(current.leadEn, current.leadBn)}
+                  <span className="text-[#EA4C2B]">
+                    {tr(current.accentEn, current.accentBn)}
+                  </span>
+                  {tr(current.tailEn, current.tailBn)}
+                </h1>
+                <p className="text-[13px] sm:text-sm font-medium text-[#6E6E6A] leading-relaxed max-w-[36ch]">
+                  {tr(current.descEn, current.descBn)}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Left-Aligned Compact Pagination Dots */}
+            <div className="flex items-center justify-start gap-1.5 mb-6" data-ui3-dots="true">
               {slides.map((_, idx) => (
                 <button
                   key={idx}
@@ -600,56 +564,78 @@ export function Ui3OnboardingShowcase({
                   aria-label={`Slide ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === step
-                      ? 'w-6 bg-[#EA4C2B]'
+                      ? 'w-5 bg-[#EA4C2B]'
                       : 'w-1.5 bg-[#D2D2CE] hover:bg-[#9B9B97]'
                   }`}
                 />
               ))}
             </div>
-          </div>
 
-          {/* Right / Bottom: Two-Tone Industrial Split Headline + Dynamic Swapping Action Row */}
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left max-w-[360px] sm:max-w-[400px] mx-auto w-full">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`copy-${lang}-${step}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.22 }}
-                className="space-y-2 mb-5"
-              >
-                <h1 className="text-[26px] sm:text-[32px] lg:text-[36px] tracking-[-0.03em] leading-[1.05] font-black">
-                  <span className="block text-[#111111]">
-                    {tr(current.titleLeadEn, current.titleLeadBn)}
+            {/* Full-Width Primary Thumb-Zone CTA Pill + Centered Skip / Back Directly Below */}
+            <div className="w-full space-y-2.5">
+              {!isLast ? (
+                <motion.button
+                  key="kolo-next-pill"
+                  layout="position"
+                  type="button"
+                  onClick={handleNext}
+                  className="w-full h-[52px] px-6 rounded-full bg-[linear-gradient(90deg,#FFA13A_0%,#EA4C2B_52%,#C92D12_100%)] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(234,76,43,0.28)] transition-all active:scale-98 cursor-pointer"
+                >
+                  <span>{tr('Next', 'পরবর্তী')}</span>
+                </motion.button>
+              ) : mode === 'tour' ? (
+                <motion.button
+                  key="kolo-tour-pill"
+                  layout="position"
+                  type="button"
+                  onClick={onFinishTour}
+                  className="w-full h-[52px] px-6 rounded-full bg-[linear-gradient(90deg,#FFA13A_0%,#EA4C2B_52%,#C92D12_100%)] hover:brightness-105 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(234,76,43,0.28)] transition-all active:scale-98 cursor-pointer"
+                >
+                  <ShieldCheck size={16} />
+                  <span>{tr('Enter Workspace', 'অ্যাপে প্রবেশ করুন')}</span>
+                </motion.button>
+              ) : (
+                <motion.button
+                  key="kolo-google-pill"
+                  layout="position"
+                  type="button"
+                  disabled={signingInDesktop}
+                  onClick={onGoogleSignIn}
+                  className="w-full h-[52px] px-6 rounded-full bg-[#111111] hover:bg-[#1f1f1d] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] transition-all active:scale-98 cursor-pointer"
+                >
+                  {googleSvg}
+                  <span>
+                    {signingInDesktop
+                      ? tr('Signing in...', 'সাইন ইন হচ্ছে...')
+                      : tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}
                   </span>
-                  <span className="block text-[#9B9B97]">
-                    {tr(current.titleMutedEn, current.titleMutedBn)}
-                  </span>
-                </h1>
-                <p className="text-xs sm:text-sm font-medium text-[#7C7C78] leading-relaxed">
-                  {tr(current.descEn, current.descBn)}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+                </motion.button>
+              )}
 
-            <div className="w-full space-y-3">
-              <div className="w-full flex items-center gap-2.5">
-                {isLast ? (
-                  <>
-                    {compactNavButton}
-                    {primaryCtaButton}
-                  </>
+              {/* Centered Secondary Action right underneath Pill (Kolo "Skip" placement) */}
+              <div className="flex items-center justify-center gap-5 pt-1">
+                {!isLast ? (
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="py-1.5 px-3 text-xs font-bold text-[#6E6E6A] hover:text-[#111111] transition-colors cursor-pointer"
+                  >
+                    {tr('Skip', 'স্কিপ')}
+                  </button>
                 ) : (
-                  <>
-                    {primaryCtaButton}
-                    {compactNavButton}
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="py-1.5 px-3 text-xs font-bold text-[#6E6E6A] hover:text-[#111111] transition-colors cursor-pointer flex items-center gap-1"
+                  >
+                    <ArrowLeft size={13} />
+                    <span>{tr('Back', 'পিছনে')}</span>
+                  </button>
                 )}
               </div>
 
-              {mode === 'auth' && onChangeStaySignedIn && (
-                <label className="flex items-center justify-center lg:justify-start gap-2 cursor-pointer select-none">
+              {isLast && mode === 'auth' && onChangeStaySignedIn && (
+                <label className="flex items-center justify-center gap-2 pt-0.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={staySignedIn}
