@@ -133,6 +133,11 @@ export function Ui2Dashboard({
   const [hideAmount, setHideAmount] = useState(false);
   const [showManageEntriesModal, setShowManageEntriesModal] = useState(false);
   const [showMemberNoticeBanner, setShowMemberNoticeBanner] = useState(false);
+  const [requestedLogTab, setRequestedLogTab] = useState<{ tab: 'expense' | 'meal'; seq: number }>({
+    tab: 'expense',
+    seq: 0,
+  });
+  const [pulseLogCard, setPulseLogCard] = useState(false);
 
   // Member & Manager calculations (whole integer currency, fractional Meal Rate only)
   const costPerMeal = calculations?.costPerMeal
@@ -178,13 +183,18 @@ export function Ui2Dashboard({
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 4);
 
-  const scrollToLogEntry = () => {
-    const el = document.getElementById('ui2-log-entry');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else {
-      onNavigate('expenses');
-    }
+  const jumpToLogEntry = (tab: 'expense' | 'meal') => {
+    setRequestedLogTab((prev) => ({ tab, seq: prev.seq + 1 }));
+    setPulseLogCard(true);
+    setTimeout(() => setPulseLogCard(false), 1800);
+    setTimeout(() => {
+      const el = document.getElementById('ui2-log-entry');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        onNavigate('expenses');
+      }
+    }, 60);
   };
 
   return (
@@ -280,7 +290,7 @@ export function Ui2Dashboard({
 
               {/* Giant Clean Whole Balance */}
               <div className="my-1">
-                <p className={`font-sf-black text-[34px] sm:text-[40px] tracking-tight leading-none ${isHeroDue ? 'text-red-700' : 'text-[#132a0a]'}`}>
+                <p className={`font-sf-black text-[34px] sm:text-[40px] tracking-tight leading-none ${isHeroDue ? 'text-[#9a3412]' : 'text-[#132a0a]'}`}>
                   {hideAmount
                     ? '৳ •••••'
                     : heroPrimaryAmount > 0
@@ -308,16 +318,20 @@ export function Ui2Dashboard({
             <section className="grid grid-cols-3 gap-2.5">
               <button
                 type="button"
-                onClick={isManager ? scrollToLogEntry : () => onNavigate('meals')}
+                onClick={() =>
+                  isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
+                }
                 className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
               >
                 <Utensils size={14} className="text-[#b4f000] shrink-0" />
-                <span className="truncate">{isManager ? tr('Add Meal', 'মিল যোগ') : tr('Meal Sheet', 'মিল শিট')}</span>
+                <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Add Meal', 'মিল যোগ') : tr('Meal Sheet', 'মিল শিট')}</span>
               </button>
 
               <button
                 type="button"
-                onClick={allowMemberExpenseForm || isManager ? scrollToLogEntry : () => onNavigate('accounts')}
+                onClick={() =>
+                  allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
+                }
                 className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
               >
                 <Plus size={15} className="text-[#b4f000] shrink-0" />
@@ -326,11 +340,11 @@ export function Ui2Dashboard({
 
               <button
                 type="button"
-                onClick={() => onNavigate(isManager ? 'fixed-costs' : 'availability')}
+                onClick={() => onNavigate('fixed-costs')}
                 className="h-[46px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
               >
                 <LayoutGrid size={14} className="text-[#b4f000] shrink-0" />
-                <span className="truncate">{isManager ? tr('Fixed Cost', 'ফিক্সড বিল') : tr('My Status', 'আমার অবস্থা')}</span>
+                <span className="truncate">{tr('Fixed Cost', 'ফিক্সড বিল')}</span>
               </button>
             </section>
 
@@ -395,7 +409,7 @@ export function Ui2Dashboard({
                     onClick={() => onToggleAvailability('out')}
                     className={`px-3.5 py-2 rounded-full text-xs font-sf-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
                       myCurrentStatus === 'out'
-                        ? 'bg-red-600 text-white shadow-xs'
+                        ? 'bg-[#b45309] text-white shadow-xs'
                         : 'bg-white text-[#132a0a] border border-[#dde2cf]'
                     }`}
                   >
@@ -424,7 +438,11 @@ export function Ui2Dashboard({
                   )}
                 </div>
 
-                <div className="rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2]">
+                <div
+                  className={`rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2] transition-all ${
+                    pulseLogCard ? 'ui2-highlight-pulse' : ''
+                  }`}
+                >
                   <HostelLogEntryCard
                     roommates={roommates}
                     lockPaidByTo={isManager ? undefined : registeredName}
@@ -432,6 +450,7 @@ export function Ui2Dashboard({
                     onOpenEditModal={isManager ? () => setShowManageEntriesModal(true) : undefined}
                     defaultDailyWeight={defaultDailyWeight}
                     showToast={showToast}
+                    requestedTab={requestedLogTab}
                     onAddDeposit={isManager ? onAddDeposit : undefined}
                     onAddExpense={isManager ? onAddExpense : undefined}
                     onAddDailyMeal={isManager ? onAddDailyMeal : undefined}
@@ -516,8 +535,8 @@ export function Ui2Dashboard({
                       {tr('Accounts & MMC', 'অ্যাকাউন্টস ও MMC')}
                     </span>
                     <div className="flex -space-x-1.5">
-                      <span className="w-4 h-4 rounded-full bg-red-500/90" />
-                      <span className="w-4 h-4 rounded-full bg-amber-400/90" />
+                      <span className="w-4 h-4 rounded-full bg-[#b4f000]" />
+                      <span className="w-4 h-4 rounded-full bg-white/80" />
                     </div>
                   </div>
                   <div className="mt-4 flex items-end justify-between relative z-10">
@@ -700,7 +719,7 @@ export function Ui2Dashboard({
                     <button
                       type="button"
                       onClick={() => onDeleteExpense(exp.id)}
-                      className="p-1.5 rounded-full text-red-600 hover:bg-red-50 cursor-pointer"
+                      className="p-1.5 rounded-full text-[#132a0a] hover:bg-[#e5f2bd] cursor-pointer"
                       aria-label={tr('Delete', 'মুছুন')}
                     >
                       <Trash2 size={14} />
@@ -725,7 +744,7 @@ export function Ui2Dashboard({
                     <button
                       type="button"
                       onClick={() => onDeleteDeposit(dep.id)}
-                      className="p-1.5 rounded-full text-red-600 hover:bg-red-50 cursor-pointer"
+                      className="p-1.5 rounded-full text-[#132a0a] hover:bg-[#e5f2bd] cursor-pointer"
                       aria-label={tr('Delete', 'মুছুন')}
                     >
                       <Trash2 size={14} />

@@ -31,6 +31,7 @@ import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
 import { UiVersionDualSwitch, useUiTheme } from '@/lib/uiTheme';
 import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
+import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
@@ -1174,7 +1175,13 @@ export default function App() {
     }
   };
 
-  const handleNavClick = (view: ViewState) => { setActiveView(view); setIsMenuOpen(false); };
+  const handleNavClick = (view: ViewState) => {
+    setActiveView(view);
+    setIsMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
   
   const handlePrintMasterTransaction = () => {
     const totalExp = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -2262,9 +2269,6 @@ export default function App() {
 
     return (
       <div className="min-h-dvh w-full bg-[#f3f3f1] flex items-center justify-center p-4 relative">
-        <div className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] right-4 z-20">
-          <UiVersionDualSwitch compact />
-        </div>
         <div className="w-full max-w-[280px] sm:max-w-[300px] text-center relative mx-auto my-auto">
           <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform mb-2" />
           <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mb-6">@NURHASAN4421</p>
@@ -4030,6 +4034,26 @@ export default function App() {
                     </span>
                   </div>
                 </section>
+
+                {/* UI 2 Quick Log directly inside Grocery / Log page */}
+                {isUi2 && (effectiveIsManager || currentHostel?.allow_member_expense_form) && (
+                  <div className="rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2]">
+                    <HostelLogEntryCard
+                      roommates={roommates}
+                      lockPaidByTo={effectiveIsManager ? undefined : registeredName}
+                      hideEditButton={!effectiveIsManager}
+                      defaultDailyWeight={getMealWeightTotal(currentHostel?.meal_weights)}
+                      showToast={showToast}
+                      onAddDeposit={effectiveIsManager ? handleAddDeposit : undefined}
+                      onAddExpense={effectiveIsManager ? handleAddExpense : undefined}
+                      onAddDailyMeal={effectiveIsManager ? handleAddDailyMeal : undefined}
+                      onAddGuestMeal={effectiveIsManager ? handleAddGuestMeal : undefined}
+                      onAutoFillTodayMeals={effectiveIsManager ? handleAutoFillTodayMeals : undefined}
+                      onSubmitMemberTransaction={!effectiveIsManager ? handleMemberSubmitTransaction : undefined}
+                      submitButtonLabel={!effectiveIsManager ? tr('Send for Approval', 'অনুমোদনের জন্য পাঠান') : undefined}
+                    />
+                  </div>
+                )}
 
                 {/* Bazar Duty Rotation Strip */}
                 <BazarDutyStrip

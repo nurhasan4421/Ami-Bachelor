@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../supabaseClient';
 import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut, AtSign, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { useLanguage, LanguageDualSwitch } from '../../lib/i18n';
-import { UiVersionDualSwitch, useUiTheme } from '../../lib/uiTheme';
+import { useUiTheme } from '../../lib/uiTheme';
 
 interface HostelData { 
   id: number | string; 
@@ -526,7 +526,6 @@ export function HostelOnboarding({
             <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
             <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
             <div className="flex justify-center items-center gap-1.5 flex-wrap mt-1">
-              <UiVersionDualSwitch compact />
               <LanguageDualSwitch />
               {isUi2 && onReplayTour && (
                 <button

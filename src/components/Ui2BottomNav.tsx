@@ -13,8 +13,15 @@ interface Ui2BottomNavProps {
  * Attachment-inspired floating deep-forest (#132a0a) rounded pill navigation bar
  * with Volt Lime (#b4f000) active highlight bubble.
  */
-export function Ui2BottomNav({ activeView, onNavigate, isManager }: Ui2BottomNavProps) {
+export function Ui2BottomNav({ activeView, onNavigate }: Ui2BottomNavProps) {
   const { tr } = useLanguage();
+
+  const handleTap = (view: DashboardView) => {
+    onNavigate(view);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
 
   const navItems: Array<{
     view: DashboardView;
@@ -37,7 +44,7 @@ export function Ui2BottomNav({ activeView, onNavigate, isManager }: Ui2BottomNav
     },
     {
       view: 'expenses',
-      label: tr('Log / Bazar', 'বাজার/জমা'),
+      label: tr('Grocery', 'বাজার'),
       icon: <Plus size={20} strokeWidth={2.6} />,
       isCenter: true,
       matchViews: ['expenses'],
@@ -50,7 +57,7 @@ export function Ui2BottomNav({ activeView, onNavigate, isManager }: Ui2BottomNav
     },
     {
       view: 'settings',
-      label: tr('More', 'সেটিংস'),
+      label: tr('Settings', 'সেটিংস'),
       icon: <Settings size={19} strokeWidth={2.2} />,
       matchViews: ['settings', 'manage-hostel', 'about'],
     },
@@ -68,14 +75,14 @@ export function Ui2BottomNav({ activeView, onNavigate, isManager }: Ui2BottomNav
             <button
               key={item.view}
               type="button"
-              onClick={() => onNavigate(item.view)}
+              onClick={() => handleTap(item.view)}
               aria-label={item.label}
-              title={`${item.label}${isManager && item.view === 'expenses' ? ' (Bazar / Ledger)' : ''}`}
+              title={item.label}
               className={`group relative flex items-center justify-center rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
                 isActive
                   ? 'h-[44px] px-4 bg-[#b4f000] text-[#132a0a] shadow-md gap-1.5'
                   : item.isCenter
-                  ? 'h-[44px] w-[44px] bg-white/10 text-white hover:bg-white/20'
+                  ? 'h-[44px] w-[44px] bg-white/15 text-[#b4f000] hover:bg-white/25'
                   : 'h-[44px] w-[44px] text-white/75 hover:text-white hover:bg-white/10'
               }`}
             >

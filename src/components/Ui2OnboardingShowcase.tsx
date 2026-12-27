@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronLeft, Sparkles, Check, ShieldCheck } from 'lucide-react';
-import { useLanguage, LanguageDualSwitch } from '../lib/i18n';
-import { UiVersionDualSwitch } from '../lib/uiTheme';
+import { ArrowRight, ChevronLeft, Check, ShieldCheck, Globe } from 'lucide-react';
+import { useLanguage } from '../lib/i18n';
 
 interface Ui2OnboardingShowcaseProps {
   /** 'auth' when rendered for unauthenticated login; 'tour' when replayed by a signed-in user */
@@ -15,21 +14,20 @@ interface Ui2OnboardingShowcaseProps {
   onFinishTour?: () => void;
 }
 
-/** Custom animated vector scenes tailored for Ami Bachelor's 4 onboarding steps */
+/** Custom animated vector scenes using strictly Nur, Hasan, Didar, Anas demo names */
 function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
   if (slideIndex === 0) {
-    // Slide 1: Stacked Lime/Forest/Cobalt Mess Wallet Cards + Orbiting ৳ Coins (inspired by attachment)
+    // Slide 1: Stacked Lime/Forest/Teal Hostel Wallet Cards + Orbiting ৳ Coins
     return (
       <div className="relative h-[220px] sm:h-[250px] w-full flex items-center justify-center select-none">
-        {/* Soft Volt Lime Glow */}
         <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/25 blur-2xl pointer-events-none" />
 
-        {/* Back Card (Cobalt / Teal Accent) */}
+        {/* Back Card */}
         <motion.div
           initial={{ rotate: -14, y: 18, opacity: 0 }}
           animate={{ rotate: -10, y: 12, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 160, damping: 16 }}
-          className="absolute w-[184px] sm:w-[205px] h-[112px] rounded-[20px] bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] shadow-lg translate-x-5 translate-y-4"
+          className="absolute w-[184px] sm:w-[205px] h-[112px] rounded-[20px] bg-gradient-to-br from-[#2d5a16] to-[#1b3a0d] shadow-lg translate-x-5 translate-y-4"
         />
 
         {/* Middle Card (Deep Forest) */}
@@ -43,7 +41,9 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
             <span className="text-[9px] font-bold uppercase tracking-widest text-[#b4f000]">MESS FUND</span>
             <span className="h-2.5 w-2.5 rounded-full bg-[#b4f000]" />
           </div>
-          <p className="font-mono text-xs font-bold tracking-wider opacity-60">AMI ••••• 2026</p>
+          <p className="font-mono text-[10px] font-bold tracking-wider opacity-75">
+            NUR • HASAN • DIDAR • ANAS
+          </p>
         </motion.div>
 
         {/* Top Card (Volt Lime Hero Card) */}
@@ -60,10 +60,10 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
             <div className="w-7 h-5 rounded-[5px] bg-[#132a0a]/15 border border-[#132a0a]/20 flex items-center justify-center">
               <div className="w-3.5 h-2.5 border border-[#132a0a]/40 rounded-[2px]" />
             </div>
-            <span className="text-[10px] font-black tracking-widest uppercase">HOSTEL</span>
+            <span className="text-[10px] font-black tracking-widest uppercase">NUR</span>
           </div>
           <div>
-            <p className="text-[9px] font-bold uppercase opacity-70">Live Balance</p>
+            <p className="text-[9px] font-bold uppercase opacity-70">Mess Balance</p>
             <p className="text-xl font-black tracking-tight">+৳12,500</p>
           </div>
         </motion.div>
@@ -90,17 +90,16 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
   }
 
   if (slideIndex === 1) {
-    // Slide 2: Live Daily Meals & Automatic Per-Meal Rate Vector
+    // Slide 2: Live Daily Meals & Automatic Per-Meal Rate Vector (Nur, Hasan, Didar, Anas)
     return (
       <div className="relative h-[220px] sm:h-[250px] w-full flex items-center justify-center select-none">
         <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/20 blur-2xl pointer-events-none" />
 
-        {/* Meal Rate Calculator Plate Card */}
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 170, damping: 16 }}
-          className="relative w-[224px] sm:w-[244px] rounded-[26px] bg-[#132a0a] text-white p-4 shadow-2xl border border-[#2a4d19]"
+          className="relative w-[228px] sm:w-[248px] rounded-[26px] bg-[#132a0a] text-white p-4 shadow-2xl border border-[#2a4d19]"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#b4f000]">LIVE MEAL RATE</span>
@@ -119,33 +118,39 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
               <p className="text-2xl font-black tracking-tight text-white">৳48.50</p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-white/60">Today</p>
-              <p className="text-lg font-black text-[#b4f000]">24 Meals</p>
+              <p className="text-[10px] text-white/60">Members</p>
+              <p className="text-xs font-black text-[#b4f000]">Nur • Hasan • Didar • Anas</p>
             </div>
           </div>
 
-          {/* Animated Meal Bars */}
-          <div className="grid grid-cols-5 gap-1.5 items-end h-12 pt-2 border-t border-white/10">
-            {[45, 72, 60, 92, 78].map((pct, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ height: 0 }}
-                animate={{ height: `${pct}%` }}
-                transition={{ duration: 0.7, delay: idx * 0.1, type: 'spring' }}
-                className={`rounded-t-[6px] ${idx === 3 ? 'bg-[#b4f000]' : 'bg-white/25'}`}
-              />
+          {/* Animated Member Meal Bars */}
+          <div className="grid grid-cols-4 gap-2 items-end h-14 pt-2 border-t border-white/10">
+            {[
+              { name: 'Nur', pct: 85, highlight: true },
+              { name: 'Hasan', pct: 68, highlight: false },
+              { name: 'Didar', pct: 92, highlight: true },
+              { name: 'Anas', pct: 74, highlight: false },
+            ].map((bar, idx) => (
+              <div key={bar.name} className="flex flex-col items-center gap-1 h-full justify-end">
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: `${bar.pct}%` }}
+                  transition={{ duration: 0.7, delay: idx * 0.1, type: 'spring' }}
+                  className={`w-full rounded-t-[6px] ${bar.highlight ? 'bg-[#b4f000]' : 'bg-white/25'}`}
+                />
+                <span className="text-[8px] font-bold text-white/75">{bar.name}</span>
+              </div>
             ))}
           </div>
         </motion.div>
 
-        {/* Floating Meal Chip */}
         <motion.div
           animate={{ y: [0, -7, 0] }}
           transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute -bottom-1 right-6 sm:right-12 px-3 py-1.5 rounded-full bg-[#b4f000] text-[#132a0a] font-black text-[11px] shadow-lg border border-white flex items-center gap-1.5"
         >
           <span>🍱</span>
-          <span>B + L + D = 3</span>
+          <span>Didar + Anas = 6</span>
         </motion.div>
       </div>
     );
@@ -161,30 +166,30 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
         <motion.div
           initial={{ x: -24, rotate: -6, opacity: 0 }}
           animate={{ x: -30, rotate: -6, opacity: 1 }}
-          className="absolute w-[156px] h-[170px] rounded-[22px] bg-[#f4f6ee] border border-[#dce2cf] p-3 shadow-md"
+          className="absolute w-[160px] h-[174px] rounded-[22px] bg-[#f4f6ee] border border-[#dce2cf] p-3 shadow-md"
         >
           <p className="text-[10px] font-black text-[#132a0a]/60">OCT 2026</p>
           <div className="mt-3 space-y-2">
             <div className="h-2 w-20 rounded-full bg-[#d8dfcb]" />
             <div className="h-2 w-14 rounded-full bg-[#d8dfcb]" />
           </div>
-          <p className="mt-8 text-xs font-black text-[#132a0a]">CR +৳450</p>
+          <p className="mt-8 text-xs font-black text-[#132a0a]">Anas +৳450</p>
         </motion.div>
 
         {/* Front MMC Combined Sheet */}
         <motion.div
           animate={{ y: [0, -5, 0] }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative z-10 w-[186px] rounded-[24px] bg-white border-2 border-[#132a0a] p-4 shadow-2xl translate-x-6"
+          className="relative z-10 w-[196px] rounded-[24px] bg-white border-2 border-[#132a0a] p-4 shadow-2xl translate-x-6"
         >
           <div className="flex items-center justify-between">
             <span className="px-2 py-0.5 rounded-full bg-[#132a0a] text-[#b4f000] text-[9px] font-black">MMC</span>
-            <span className="text-[10px] font-bold text-[#626262]">3 Months</span>
+            <span className="text-[10px] font-bold text-[#626262]">Oct – Dec</span>
           </div>
           <div className="mt-3 space-y-1.5 text-[11px] font-bold text-[#132a0a]">
-            <div className="flex justify-between"><span>Oct</span><span className="text-emerald-700">+৳450</span></div>
-            <div className="flex justify-between"><span>Nov</span><span className="text-red-600">-৳150</span></div>
-            <div className="flex justify-between"><span>Dec</span><span className="text-emerald-700">+৳200</span></div>
+            <div className="flex justify-between"><span>Nur</span><span className="text-emerald-700">+৳450</span></div>
+            <div className="flex justify-between"><span>Hasan</span><span className="text-[#b45309]">-৳150</span></div>
+            <div className="flex justify-between"><span>Didar</span><span className="text-emerald-700">+৳200</span></div>
           </div>
           <div className="mt-3 pt-2 border-t border-dashed border-[#cfd6c2] flex items-center justify-between">
             <span className="text-[10px] font-black text-[#626262]">NET</span>
@@ -192,11 +197,10 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
           </div>
         </motion.div>
 
-        {/* PDF Badge */}
         <motion.div
           animate={{ rotate: [3, -3, 3] }}
           transition={{ duration: 2.5, repeat: Infinity }}
-          className="absolute -bottom-1 left-10 sm:left-16 px-3 py-1 rounded-full bg-[#132a0a] text-white text-[10px] font-black shadow-lg"
+          className="absolute -bottom-1 left-8 sm:left-14 px-3 py-1 rounded-full bg-[#132a0a] text-[#b4f000] text-[10px] font-black shadow-lg"
         >
           PDF Statement ✓
         </motion.div>
@@ -204,12 +208,11 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
     );
   }
 
-  // Slide 4: Bazar Duty Rotation & Manager Approval Bell
+  // Slide 4: Bazar Duty Rotation & Manager Approval Bell (Nur, Hasan, Didar, Anas)
   return (
     <div className="relative h-[220px] sm:h-[250px] w-full flex items-center justify-center select-none">
       <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/25 blur-2xl pointer-events-none" />
 
-      {/* Rotating Duty Ring */}
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
@@ -219,11 +222,10 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
         <div className="w-3 h-3 rounded-full bg-[#132a0a] absolute -bottom-1.5" />
       </motion.div>
 
-      {/* Center Duty + Approval Hub Card */}
       <motion.div
         animate={{ scale: [1, 1.03, 1] }}
         transition={{ duration: 2.8, repeat: Infinity }}
-        className="absolute w-[196px] rounded-[24px] bg-[#132a0a] text-white p-4 shadow-2xl border border-[#2a4d19]"
+        className="absolute w-[206px] rounded-[24px] bg-[#132a0a] text-white p-4 shadow-2xl border border-[#2a4d19]"
       >
         <div className="flex items-center gap-2 mb-2.5">
           <div className="h-7 w-7 rounded-full bg-[#b4f000] text-[#132a0a] flex items-center justify-center font-black text-xs">
@@ -231,11 +233,11 @@ function AnimatedVectorScene({ slideIndex }: { slideIndex: number }) {
           </div>
           <div>
             <p className="text-[9px] font-bold text-[#b4f000] uppercase">Today's Bazar</p>
-            <p className="text-xs font-black">Ajmain → Next: Nur</p>
+            <p className="text-xs font-black">Nur → Next: Hasan</p>
           </div>
         </div>
         <div className="rounded-[12px] bg-white/10 p-2 flex items-center justify-between text-[10px]">
-          <span className="text-white/80">Bazar ৳850</span>
+          <span className="text-white/85">Didar & Anas ৳850</span>
           <span className="px-2 py-0.5 rounded-full bg-[#b4f000] text-[#132a0a] font-black text-[9px]">Approved</span>
         </div>
       </motion.div>
@@ -251,15 +253,16 @@ export function Ui2OnboardingShowcase({
   onChangeStaySignedIn,
   onFinishTour,
 }: Ui2OnboardingShowcaseProps) {
-  const { tr, n } = useLanguage();
-  const [step, setStep] = useState(0);
+  const { tr, n, lang, setLang } = useLanguage();
+  // Step -1 = initial Logo + Language Picker screen (only shown first on auth entry); 0..3 = 4 onboarding slides
+  const [step, setStep] = useState<number>(mode === 'auth' ? -1 : 0);
 
   const slides = [
     {
       headlineEn: 'EXPERIENCE SMART HOSTEL WALLET',
       headlineBn: 'স্মার্ট হোস্টেল হিসাব এক জায়গায়',
-      descEn: 'Track shared deposits, fixed bills, and live member balances with whole-number clarity.',
-      descBn: 'হোস্টেলের জমা, ফিক্সড বিল ও সদস্যদের নিট ব্যালেন্স দেখুন একদম সহজ ও স্বচ্ছভাবে।',
+      descEn: 'Nur, Hasan, Didar & Anas track shared deposits, fixed bills, and live balances with whole-number clarity.',
+      descBn: 'নূর, হাসান, দিদার ও আনাসের মতো সহজেই হোস্টেলের জমা, ফিক্সড বিল ও নিট ব্যালেন্স দেখুন।',
     },
     {
       headlineEn: 'INSTANT MEALS & PER-MEAL RATE',
@@ -281,6 +284,82 @@ export function Ui2OnboardingShowcase({
     },
   ];
 
+  const handleChooseLang = (chosen: 'en' | 'bn') => {
+    setLang(chosen);
+    setStep(0);
+  };
+
+  // ================= INTRO SCREEN: LOGO + LANGUAGE SELECT =================
+  if (step === -1) {
+    return (
+      <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between p-5 overflow-x-clip">
+        <div />
+
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-[340px] mx-auto text-center space-y-6"
+        >
+          <div className="space-y-2">
+            <img
+              src="/logo.png"
+              alt="Ami Bachelor"
+              className="w-32 sm:w-36 h-auto mx-auto object-contain"
+            />
+            <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#6d7c5e]">
+              @NURHASAN4421
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f4f6ee] border border-[#e3e8d7] text-[10px] font-sf-bold text-[#3f5e24]">
+              <Globe size={12} />
+              <span>SELECT LANGUAGE • ভাষা নির্বাচন করুন</span>
+            </div>
+            <h1 className="font-sf-black text-xl text-[#132a0a] tracking-tight pt-1">
+              {lang === 'bn' ? 'আমি ব্যাচেলরে স্বাগতম' : 'Welcome to Ami Bachelor'}
+            </h1>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => handleChooseLang('en')}
+              className="group rounded-[22px] bg-[#132a0a] hover:bg-[#1c3e10] text-white p-4 flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-[#132a0a]/15 transition-all active:scale-97 cursor-pointer"
+            >
+              <span className="text-[10px] font-sf-bold uppercase tracking-widest text-[#b4f000]">
+                EN
+              </span>
+              <span className="font-sf-black text-base">English</span>
+              <span className="text-[10px] text-white/70 flex items-center gap-0.5">
+                Continue <ArrowRight size={11} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleChooseLang('bn')}
+              className="group rounded-[22px] bg-[#b4f000] hover:brightness-95 text-[#132a0a] p-4 flex flex-col items-center justify-center gap-1.5 shadow-md transition-all active:scale-97 cursor-pointer border border-[#9fd400]"
+            >
+              <span className="text-[10px] font-sf-bold uppercase tracking-widest text-[#234d11]">
+                BN
+              </span>
+              <span className="font-sf-black text-base">বাংলা</span>
+              <span className="text-[10px] text-[#234d11] font-sf-bold flex items-center gap-0.5">
+                এগিয়ে যান <ArrowRight size={11} />
+              </span>
+            </button>
+          </div>
+        </motion.div>
+
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+8px)] text-center text-[10px] font-sf-medium text-[#7b896f]">
+          @NURHASAN4421 • Ami Bachelor
+        </footer>
+      </div>
+    );
+  }
+
+  // ================= 4-SCREEN ANIMATED ONBOARDING SLIDES =================
   const current = slides[step];
   const isLast = step === slides.length - 1;
 
@@ -302,25 +381,31 @@ export function Ui2OnboardingShowcase({
     }
   };
 
+  const handleBack = () => {
+    if (step > 0) {
+      setStep((s) => s - 1);
+    } else if (mode === 'auth') {
+      setStep(-1);
+    }
+  };
+
   return (
     <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
-      {/* Subtle Top Utility Strip: Brand/Switchers + Skip */}
+      {/* Clean Top Bar: Logo only on left, Skip on right (NO language or UI switcher on top!) */}
       <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-2 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <img src="/logo.png" alt="Ami Bachelor" className="h-7 w-auto object-contain" />
-          <span className="hidden sm:inline-block text-[10px] font-black uppercase tracking-[0.2em] text-[#132a0a]/50">
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#132a0a]/55">
             AMI BACHELOR
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <UiVersionDualSwitch compact />
-          <LanguageDualSwitch />
+        <div className="flex items-center gap-1.5">
           {(!isLast || mode === 'tour') && (
             <button
               type="button"
               onClick={handleSkip}
-              className="px-3 py-1 rounded-full text-[11px] font-sf-bold text-[#4a6239] hover:text-[#132a0a] hover:bg-[#f4f6ee] transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-[#f4f6ee] hover:bg-[#e6ecd8] text-[11px] font-sf-bold text-[#132a0a] transition-colors cursor-pointer"
             >
               {tr('Skip', 'স্কিপ')}
             </button>
@@ -328,22 +413,21 @@ export function Ui2OnboardingShowcase({
         </div>
       </header>
 
-      {/* Main Responsive Stage: Centered card on phone/tab, Balanced 2-col split on desktop */}
+      {/* Main Responsive Stage: Phone / Tablet centered, PC 2-column */}
       <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-center">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left / Top: Animated Custom Vector Stage */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center">
             <div className="w-full max-w-[340px] sm:max-w-[380px] rounded-[32px] bg-gradient-to-b from-[#f7f9f1] to-white border border-[#e7ecdc] p-4 sm:p-6 shadow-xs relative overflow-hidden">
               <div className="flex items-center justify-between mb-1">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b4f000]/35 text-[#132a0a] text-[10px] font-sf-bold">
-                  <Sparkles size={11} />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b4f000]/45 text-[#132a0a] text-[10px] font-sf-bold">
                   <span>{tr(`Step ${n(step + 1)} of ${n(slides.length)}`, `ধাপ ${n(step + 1)} / ${n(slides.length)}`)}</span>
                 </span>
-                {step > 0 && (
+                {(step > 0 || mode === 'auth') && (
                   <button
                     type="button"
-                    onClick={() => setStep((s) => Math.max(0, s - 1))}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-sf-bold text-[#4a6239] hover:text-[#132a0a] cursor-pointer"
+                    onClick={handleBack}
+                    className="inline-flex items-center gap-0.5 text-[11px] font-sf-bold text-[#3f5e24] hover:text-[#132a0a] cursor-pointer"
                   >
                     <ChevronLeft size={14} />
                     <span>{tr('Back', 'পিছনে')}</span>
@@ -402,7 +486,7 @@ export function Ui2OnboardingShowcase({
               </motion.div>
             </AnimatePresence>
 
-            {/* Primary Pill CTA Stack (matching left phone mockup) */}
+            {/* Primary Pill CTA Stack */}
             <div className="w-full space-y-2.5">
               {!isLast ? (
                 <>
@@ -476,7 +560,7 @@ export function Ui2OnboardingShowcase({
                 </>
               )}
 
-              {/* Stay Signed In Mini Checkbox (preserved cleanly in auth mode) */}
+              {/* Stay Signed In Mini Checkbox */}
               {mode === 'auth' && onChangeStaySignedIn && (
                 <label className="pt-1 flex items-center justify-center lg:justify-start gap-2 cursor-pointer select-none">
                   <input

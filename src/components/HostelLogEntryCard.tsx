@@ -28,6 +28,7 @@ interface HostelLogEntryCardProps {
     guest_meal_count?: number;
   }) => Promise<void>;
   submitButtonLabel?: string;
+  requestedTab?: { tab: 'expense' | 'meal'; seq: number };
 }
 
 export function HostelLogEntryCard({
@@ -44,11 +45,18 @@ export function HostelLogEntryCard({
   onAutoFillTodayMeals,
   onSubmitMemberTransaction,
   submitButtonLabel,
+  requestedTab,
 }: HostelLogEntryCardProps) {
   const { tr, n } = useLanguage();
   const todayStr = getLocalDateStr();
 
   const [activeLogTab, setActiveLogTab] = useState<'expense' | 'meal'>('expense');
+
+  useEffect(() => {
+    if (requestedTab?.seq) {
+      setActiveLogTab(requestedTab.tab);
+    }
+  }, [requestedTab?.seq, requestedTab?.tab]);
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
   // Meal Log state

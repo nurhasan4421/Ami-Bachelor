@@ -1,16 +1,16 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Neo-Lime Theme & 4-Screen Animated Onboarding",
-  "titleBn": "নতুন UI 2 নিও-লাইম থিম ও ৪-ধাপের অ্যানিমেটেড অনবোর্ডিং",
+  "titleEn": "UI 2 Navigation, Language Gate & Complete Lime/Forest Harmony",
+  "titleBn": "UI 2 নেভিগেশন, ভাষা নির্বাচন ও লাইম-ফরেস্ট কালার আপডেট",
   "notesEn": [
-    "Added UI 1 (Classic) & UI 2 (Neo-Lime Fintech) switcher inside Settings, Setup, and Sign-In while keeping the live UI 1 intact.",
-    "New 4-screen interactive animated onboarding showcase with custom hostel wallet, meal rate, MMC, and bazar rotation vectors plus Skip & Next controls.",
-    "UI 2 features a crisp white & Volt Lime dashboard, stacked hostel wallet cards, floating deep-forest bottom dock, and responsive layouts across phone, tablet, and PC."
+    "UI 1 / UI 2 switcher now appears strictly inside Settings (removed from onboarding, login, and setup).",
+    "Entering UI 2 shows Logo + Language selection first, then takes you cleanly into the 4-screen animated onboarding in your selected language using Nur, Hasan, Didar & Anas demo names.",
+    "Replaced all remaining UI-1 red accents in UI 2 with Deep Forest & Volt Lime, and fixed bottom navbar + Add Meal / Add Log / Fixed Cost exact scrolling & tab targeting."
   ],
   "notesBn": [
-    "পুরনো UI 1 অপরিবর্তিত রেখে সেটিংস, সেটআপ ও সাইন-ইন স্ক্রিনে নতুন UI 2 (নিও-লাইম) বাছাই করার অপশন যুক্ত হয়েছে।",
-    "হোস্টেল ওয়ালেট, মিল রেট, MMC ও বাজার রোস্টারের অ্যানিমেটেড ভেক্টর এবং Skip ও Next বাটনসহ ৪-ধাপের নতুন অনবোর্ডিং স্ক্রিন যোগ হয়েছে।",
-    "ফোন, ট্যাব ও পিসির জন্য রেসপন্সিভ ভোল্ট-লাইম ড্যাশবোর্ড, ওয়ালেট কার্ড স্ট্যাক ও ফ্লোটিং বটম ডক যুক্ত হয়েছে।"
+    "UI 1 / UI 2 নির্বাচন এখন শুধু অ্যাপের সেটিংসে থাকবে (অনবোর্ডিং বা সেটআপে থাকবে না)।",
+    "UI 2-তে প্রবেশ করলে প্রথমে লোগো ও ভাষা নির্বাচন আসবে এবং নির্বাচিত ভাষায় নূর, হাসান, দিদার ও আনাস নামসহ ৪-ধাপের অনবোর্ডিং দেখাবে।",
+    "UI 2-এর সব পুরনো লাল রঙ লাইম-ফরেস্ট রঙে পরিবর্তন করা হয়েছে এবং বটম নেভবার, Add Meal, Add Log ও Fixed Cost বাটনের টার্গেট স্ক্রল ঠিক করা হয়েছে।"
   ]
 }
