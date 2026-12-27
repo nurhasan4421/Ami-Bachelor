@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Check, ShieldCheck, ShoppingBag, ReceiptText, SkipForward } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
+import { useUiTheme, getBrandLogoSrc } from '../lib/uiTheme';
 
 interface Ui2OnboardingShowcaseProps {
   /** 'auth' when rendered for unauthenticated login; 'tour' when replayed by a signed-in user */
@@ -313,6 +314,7 @@ export function Ui2OnboardingShowcase({
   onFinishTour,
 }: Ui2OnboardingShowcaseProps) {
   const { tr, n, lang, setLang } = useLanguage();
+  const { uiVersion, isDark } = useUiTheme();
   // Step -1 = initial Logo + Welcome + compact vertical Language selector; 0..3 = 4 swipeable slides; 4 = final Logo + Google Sign-In screen
   const [step, setStep] = useState<number>(mode === 'auth' ? -1 : 0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
@@ -378,7 +380,7 @@ export function Ui2OnboardingShowcase({
             className="w-full max-w-[280px] sm:max-w-[300px] mx-auto text-center space-y-4"
           >
             <img
-              src="/logo-ui2.png"
+              src={getBrandLogoSrc(uiVersion, isDark)}
               alt="Ami Bachelor"
               className="w-40 sm:w-44 h-auto mx-auto object-contain dark-logo-emblem"
             />
@@ -482,7 +484,7 @@ export function Ui2OnboardingShowcase({
             className="w-full max-w-[280px] sm:max-w-[300px] mx-auto text-center space-y-5"
           >
             <img
-              src="/logo-ui2.png"
+              src={getBrandLogoSrc(uiVersion, isDark)}
               alt="Ami Bachelor"
               className="w-40 sm:w-44 h-auto mx-auto object-contain dark-logo-emblem pointer-events-none"
             />
@@ -611,7 +613,7 @@ export function Ui2OnboardingShowcase({
             {/* Fixed Left-Aligned Brand Logo (grown +X,+Y keeping bottom-left anchored) */}
             <div className="mb-3.5 flex items-end justify-start">
               <img
-                src="/logo-ui2.png"
+                src={getBrandLogoSrc(uiVersion, isDark)}
                 alt="Ami Bachelor"
                 className="h-[50px] sm:h-[56px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none dark-logo-emblem"
               />
@@ -691,7 +693,7 @@ export function Ui2OnboardingShowcase({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="ml-auto w-[40%] min-w-[126px] max-w-[164px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
+                    className="ui-grad-btn ml-auto w-[40%] min-w-[126px] max-w-[164px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
                   >
                     <span>{tr('Next', 'পরবর্তী')}</span>
                     <ArrowRight size={14} />
@@ -700,7 +702,7 @@ export function Ui2OnboardingShowcase({
                   <button
                     type="button"
                     onClick={onFinishTour}
-                    className="ml-auto w-[42%] min-w-[136px] max-w-[172px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
+                    className="ui-grad-btn ml-auto w-[42%] min-w-[136px] max-w-[172px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
                   >
                     <ShieldCheck size={14} />
                     <span className="truncate">{tr('Enter App', 'প্রবেশ করুন')}</span>

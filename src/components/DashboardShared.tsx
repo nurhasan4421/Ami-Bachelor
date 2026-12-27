@@ -346,7 +346,7 @@ export function DashboardHeader({
   onOpenUpdateModal,
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
-  const { isUi2, isDark, toggleColorMode } = useUiTheme();
+  const { uiVersion, isUi2, isDark, toggleColorMode } = useUiTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
@@ -527,7 +527,7 @@ export function DashboardHeader({
           className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
           title={tr('Home', 'হোম')}
         >
-          <img src={getBrandLogoSrc(isUi2)} alt="Ami Bachelor" className={`h-[34px] w-auto object-contain transition-all ${isDark ? 'dark-logo-emblem' : ''}`} />
+          <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className={`h-[34px] w-auto object-contain transition-all ${isDark ? 'dark-logo-emblem' : ''}`} />
         </div>
 
         {/* Action Controls & Dropdown Menu */}

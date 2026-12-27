@@ -110,7 +110,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
-  const { isUi2, globalBotDeactivated, globalBotHidden } = useUiTheme();
+  const { uiVersion, isUi2, isDark, globalBotDeactivated, globalBotHidden } = useUiTheme();
   const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -173,6 +173,10 @@ export default function App() {
     category?: 'Account' | 'Meal' | 'Grocery' | 'Special';
     seq: number;
   } | null>(null);
+  const [selectedBazarIds, setSelectedBazarIds] = useState<number[]>([]);
+  const bazarLongPressTimerRef = useRef<any>(null);
+  const bazarPointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const bazarLongPressedRef = useRef(false);
   const [showActiveMonthRedirectDialog, setShowActiveMonthRedirectDialog] = useState(false);
   const activeMonthRedirectTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeMonthGraceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -1252,13 +1256,35 @@ export default function App() {
   };
 
   const handleLogBazarItemToExpense = (item: BazarItem) => {
+    let descriptionText = item.item_name;
+    if (selectedBazarIds.length > 0 && selectedBazarIds.includes(item.id)) {
+      const selectedItems = visibleBazarItems.filter((b) => selectedBazarIds.includes(b.id));
+      if (selectedItems.length > 0) {
+        descriptionText = selectedItems.map((b) => b.item_name).join(', ');
+      }
+      setSelectedBazarIds([]);
+    }
     setBazarPrefillRequest({
-      description: item.item_name,
+      description: descriptionText,
       category: 'Grocery',
       paidBy: effectiveIsManager ? roommates[0] || registeredName : registeredName,
       seq: Date.now(),
     });
     handleNavClick('dashboard');
+  };
+
+  const clearBazarLongPress = () => {
+    if (bazarLongPressTimerRef.current) {
+      clearTimeout(bazarLongPressTimerRef.current);
+      bazarLongPressTimerRef.current = null;
+    }
+    bazarPointerStartRef.current = null;
+  };
+
+  const toggleSelectBazarId = (id: number) => {
+    setSelectedBazarIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   };
 
   const handleDeleteBazarItem = async (id: number) => {
@@ -1300,6 +1326,9 @@ export default function App() {
   const handleNavClick = (view: ViewState) => {
     setActiveView(view);
     setIsMenuOpen(false);
+    if (view !== 'expenses') {
+      setSelectedBazarIds([]);
+    }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
@@ -1311,7 +1340,7 @@ export default function App() {
 
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(uiVersion, false)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস'))} • ${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))}</p>
         <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${n(totalExp.toLocaleString())}</b> (${n(expenses.length)} ${tr('records', 'টি রেকর্ড')})</p>
@@ -2134,7 +2163,7 @@ export default function App() {
   const handleExportMonthPDF = () => {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(uiVersion, false)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস'))}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))} • ${tr('Generated', 'তৈরি')} ${escapeHtml(n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })))}</p>
       </div>
@@ -2328,7 +2357,7 @@ export default function App() {
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
     <div class="header">
-      <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
+      <img src="${window.location.origin}${getBrandLogoSrc(uiVersion, false)}" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
       <h1 class="hostel-name">${escapeHtml(hostelName)}</h1>
       <p class="meta">${tr('Official Account Statement', 'অফিশিয়াল হিসাব বিবরণী')}</p>
     </div>
@@ -2426,7 +2455,7 @@ export default function App() {
     return (
       <div className="min-h-dvh w-full bg-[#f3f3f1] flex items-center justify-center p-4 relative">
         <div className="w-full max-w-[280px] sm:max-w-[300px] text-center relative mx-auto my-auto">
-          <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform mb-2" />
+          <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform mb-2" />
           <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mb-6">@NURHASAN4421</p>
           
           <button
@@ -3582,7 +3611,7 @@ export default function App() {
       {isInitialSyncing ? (
         <div className={`min-h-dvh flex items-center justify-center font-sf-medium text-xs ${isUi2 ? 'bg-white text-[#58684b]' : 'bg-[#f3f3f1] text-[#8e8e8e]'}`}>
           <div className="flex flex-col items-center gap-3">
-            <img src={getBrandLogoSrc(isUi2)} alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
+            <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
             <span>{tr('Loading workspace...', 'হোস্টেল লোড হচ্ছে...')}</span>
           </div>
         </div>
@@ -4273,35 +4302,109 @@ export default function App() {
                     </button>
                   </form>
 
-                  {/* Clean Single-Card Today's Grocery List with Row Dividers */}
-                  <div className="rounded-[16px] bg-white border border-[#d6d6d6] divide-y divide-[#e5e6e1] max-h-[340px] overflow-y-auto">
+                  {/* Multi-select toolbar when long-press marking is active */}
+                  {selectedBazarIds.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#132a0a] text-white px-3 py-2 text-xs">
+                      <span className="font-sf-bold truncate">
+                        {tr(
+                          `${selectedBazarIds.length} marked — tap ৳ on any marked item`,
+                          `${n(selectedBazarIds.length)}টি চিহ্নিত — যেকোনো ৳ আইকনে ট্যাপ করুন`
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBazarIds([])}
+                        className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[10px] font-sf-bold cursor-pointer"
+                      >
+                        <X size={11} />
+                        <span>{tr('Clear', 'বাতিল')}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Clean Single-Card Today's Grocery List with Row Dividers + Tap-and-Hold Multi-Select */}
+                  <div className="rounded-[16px] bg-white border border-[#d6d6d6] divide-y divide-[#e5e6e1] max-h-[340px] overflow-y-auto select-none">
                     {visibleBazarItems.length > 0 ? (
                       visibleBazarItems.map((item) => {
                         const addedBy = bazarAddedByMap[String(item.id)];
                         const canQuickLog = effectiveIsManager || Boolean(currentHostel?.allow_member_expense_form);
+                        const isSelectionMode = selectedBazarIds.length > 0;
+                        const isSelected = selectedBazarIds.includes(item.id);
                         return (
                           <div
                             key={item.id}
-                            className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-opacity ${
-                              item.is_completed ? 'opacity-65' : ''
+                            onPointerDown={(e) => {
+                              // Ignore long-press start when pressing right-side action buttons directly
+                              if ((e.target as HTMLElement)?.closest('[data-bazar-action="true"]')) return;
+                              bazarLongPressedRef.current = false;
+                              bazarPointerStartRef.current = { x: e.clientX, y: e.clientY };
+                              if (bazarLongPressTimerRef.current) clearTimeout(bazarLongPressTimerRef.current);
+                              bazarLongPressTimerRef.current = setTimeout(() => {
+                                bazarLongPressedRef.current = true;
+                                try { navigator.vibrate?.(18); } catch {}
+                                setSelectedBazarIds((prev) =>
+                                  prev.includes(item.id) ? prev : [...prev, item.id]
+                                );
+                              }, 420);
+                            }}
+                            onPointerMove={(e) => {
+                              if (!bazarPointerStartRef.current) return;
+                              const dx = Math.abs(e.clientX - bazarPointerStartRef.current.x);
+                              const dy = Math.abs(e.clientY - bazarPointerStartRef.current.y);
+                              if (dx > 8 || dy > 8) clearBazarLongPress();
+                            }}
+                            onPointerUp={clearBazarLongPress}
+                            onPointerCancel={clearBazarLongPress}
+                            onPointerLeave={clearBazarLongPress}
+                            onContextMenu={(e) => {
+                              if (isSelectionMode || bazarLongPressedRef.current) e.preventDefault();
+                            }}
+                            className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-all ${
+                              isSelected
+                                ? 'bg-emerald-50/70'
+                                : item.is_completed && !isSelectionMode
+                                ? 'opacity-65'
+                                : ''
                             }`}
                           >
                             <button
                               type="button"
-                              onClick={() => handleToggleBazarItem(item.id, item.is_completed)}
+                              onClick={() => {
+                                if (bazarLongPressedRef.current) {
+                                  bazarLongPressedRef.current = false;
+                                  return;
+                                }
+                                if (isSelectionMode) {
+                                  toggleSelectBazarId(item.id);
+                                } else {
+                                  handleToggleBazarItem(item.id, item.is_completed);
+                                }
+                              }}
                               className="flex items-start gap-2.5 flex-1 min-w-0 text-left cursor-pointer bg-transparent border-0 p-0"
                             >
-                              <div
-                                className={`mt-0.5 shrink-0 ${
-                                  item.is_completed ? 'text-emerald-600' : 'text-[#8e8e8e]'
-                                }`}
-                              >
-                                {item.is_completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
-                              </div>
+                              {isSelectionMode ? (
+                                <div
+                                  className={`mt-0.5 h-[18px] w-[18px] rounded-[6px] border-2 flex items-center justify-center shrink-0 transition-all ${
+                                    isSelected
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'border-[#8e8e8e] bg-transparent'
+                                  }`}
+                                >
+                                  {isSelected && <Check size={12} strokeWidth={3} />}
+                                </div>
+                              ) : (
+                                <div
+                                  className={`mt-0.5 shrink-0 ${
+                                    item.is_completed ? 'text-emerald-600' : 'text-[#8e8e8e]'
+                                  }`}
+                                >
+                                  {item.is_completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+                                </div>
+                              )}
                               <div className="min-w-0 flex-1">
                                 <span
                                   className={`block font-sf-medium text-xs break-words ${
-                                    item.is_completed ? 'line-through text-[#8e8e8e]' : 'text-[#141414]'
+                                    item.is_completed && !isSelectionMode ? 'line-through text-[#8e8e8e]' : 'text-[#141414]'
                                   }`}
                                 >
                                   {item.item_name}
@@ -4313,7 +4416,7 @@ export default function App() {
                                 )}
                               </div>
                             </button>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0" data-bazar-action="true">
                               {item.completed_by && (
                                 <span className="font-sf-bold text-[9px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[6px] whitespace-nowrap">
                                   ✓ {item.completed_by}
@@ -4323,14 +4426,22 @@ export default function App() {
                                 <button
                                   type="button"
                                   onClick={() => handleLogBazarItemToExpense(item)}
-                                  className="h-7 w-7 rounded-[8px] bg-[#f3f3f1] hover:bg-emerald-50 text-[#141414] hover:text-emerald-700 border border-[#d6d6d6] font-sf-black text-xs flex items-center justify-center transition-colors cursor-pointer"
-                                  title={tr('Log expense for this item', 'এই বাজারের খরচ যোগ করুন')}
+                                  className={`h-7 w-7 rounded-[8px] font-sf-black text-xs flex items-center justify-center transition-colors cursor-pointer border ${
+                                    isSelected
+                                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                                      : 'bg-[#f3f3f1] hover:bg-emerald-50 text-[#141414] hover:text-emerald-700 border-[#d6d6d6]'
+                                  }`}
+                                  title={
+                                    isSelected
+                                      ? tr('Log all marked items as expense', 'সব চিহ্নিত বাজার খরচ হিসেবে যোগ করুন')
+                                      : tr('Log expense for this item', 'এই বাজারের খরচ যোগ করুন')
+                                  }
                                   aria-label={tr('Log expense', 'খরচ যোগ করুন')}
                                 >
                                   ৳
                                 </button>
                               )}
-                              {effectiveIsManager && (
+                              {effectiveIsManager && !isSelectionMode && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteBazarItem(item.id)}

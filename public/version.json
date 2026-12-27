@@ -1,18 +1,18 @@
 {
-  "version": "2.4.1",
+  "version": "2.5.0",
   "releasedAt": "2026-12-27",
-  "titleEn": "Dark Mode, Bazar Quick-Log & Alerts, Fixed Chef & Swipe Sign-In",
-  "titleBn": "ডার্ক মোড, বাজার কুইক-লগ ও নোটিফিকেশন, ফিক্সড শেফ",
+  "titleEn": "5 Platform Themes (UI 1-5 + Liquid Glass), Dark Logos & Bulk Bazar Log",
+  "titleBn": "৫টি থিম (UI 1-5 ও লিকুইড গ্লাস), ডার্ক মোড লোগো ও মাল্টি-সিলেক্ট বাজার",
   "notesEn": [
-    "Added 1-click Dark & Light Mode icon right on the Navbar across both UI themes.",
-    "Swiping forward past the last onboarding slide now opens a clean dedicated Logo + Google Sign-In screen (swipe back returns smoothly).",
-    "Upgraded Today's Bazar list into a single divided card showing who added each item, persistent checker badge, instant ৳ quick-log shortcut, and color-coded real-time member alerts.",
-    "Members can now choose their own name or 'Member | Meal' as Paid By for Grocery entries; Activity Log in Settings now collapses smoothly and Chef fixed cost stays pinned & protected."
+    "Added 3 brand-new complete color themes controllable by Super Admin (UI 3 Electric Blue, UI 4 Gold & Oxford Navy, UI 5 Liquid Glass Cobalt) covering Light mode, Dark mode, onboarding, and PDF reports.",
+    "Created dedicated transparent Dark Mode logos across all 5 themes with zero white background box.",
+    "Added smooth spring-animated sliding pill transitions to the bottom navigation bar.",
+    "Added tap-and-hold multi-select on Today's Grocery list (switching round checkmarks into square-rounded checkboxes) so tapping ৳ logs all marked items together."
   ],
   "notesBn": [
-    "ন্যাভবারে ১-ক্লিক ডার্ক ও লাইট মোড সুইচ যোগ করা হয়েছে।",
-    "অনবোর্ডিংয়ের শেষ স্লাইডের পর ডানে সোয়াইপ করলে শুধু লোগো ও Google সাইন-ইন স্ক্রিন আসবে এবং পিছনে সোয়াইপ করে ফেরা যাবে।",
-    "আজকের বাজার তালিকা একক কার্ড ও বিভাজকসহ সাজানো হয়েছে—যে লিখেছে ও যে কিনেছে তার নাম স্থায়ীভাবে দেখাবে, ৳ আইকনে ক্লিক করলেই সরাসরি খরচ ফর্ম পূরণ হবে এবং আলাদা রঙের লাইভ নোটিফিকেশন যাবে।",
-    "সদস্যরা এখন বাজার খরচে নিজের নাম অথবা 'নাম | মিল' নির্বাচন করতে পারবেন; অ্যাক্টিভিটি লগ ক্লিকেই খোলা/বন্ধ হবে এবং ফিক্সড খরচে 'Chef' শীর্ষে স্থায়ী ও সুরক্ষিত থাকবে।"
+    "সুপার অ্যাডমিনের জন্য UI 1 থেকে UI 5 পর্যন্ত ৩টি নতুন থিম (ইলেকট্রিক ব্লু, গোল্ড নেভি ও লিকুইড গ্লাস কোবাল্ট) লাইট, ডার্ক ও পিডিএফসহ যুক্ত হয়েছে।",
+    "ডার্ক মোডের জন্য সাদা ব্যাকগ্রাউন্ড ছাড়া ৫টি থিমের স্বচ্ছ ডার্ক লোগো তৈরি করা হয়েছে।",
+    "নিচের নেভিগেশন বারের বাটন পরিবর্তনে মসৃণ স্প্রিং অ্যানিমেশন যুক্ত হয়েছে।",
+    "আজকের বাজারে যেকোনো আইটেমে চেপে ধরে (Tap & Hold) একাধিক আইটেম মার্ক করে ৳ আইকনে চাপলে সবগুলো একসাথে খরচ বিবরণে যোগ হবে।"
   ]
 }

@@ -31,9 +31,80 @@ export function generatePrintableDoc({
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026');
   let isBn = false;
+  let uiTheme = 'ui2';
   try {
     isBn = typeof window !== 'undefined' && localStorage.getItem('ami_lang') === 'bn';
+    uiTheme = (typeof window !== 'undefined' && localStorage.getItem('ami_ui_version')) || 'ui2';
   } catch {}
+
+  const pdfThemeMap: Record<string, {
+    pageBg: string;
+    accent: string;
+    accentHover: string;
+    accentText: string;
+    thBg: string;
+    thText: string;
+    border: string;
+    sheetTopStripe: string;
+    sheetShadow: string;
+  }> = {
+    ui1: {
+      pageBg: '#f8fafc',
+      accent: '#ff0000',
+      accentHover: '#dc2626',
+      accentText: '#ffffff',
+      thBg: '#f8fafc',
+      thText: '#64748b',
+      border: '#e2e8f0',
+      sheetTopStripe: '4px solid #ff0000',
+      sheetShadow: '0 4px 20px rgba(0,0,0,0.04)',
+    },
+    ui2: {
+      pageBg: '#f5f7f1',
+      accent: '#132a0a',
+      accentHover: '#1f4411',
+      accentText: '#b4f000',
+      thBg: '#f4f7ec',
+      thText: '#234d11',
+      border: '#dce2ce',
+      sheetTopStripe: '4px solid #b4f000',
+      sheetShadow: '0 6px 24px rgba(19,42,10,0.06)',
+    },
+    ui3: {
+      pageBg: '#F7F8FC',
+      accent: '#3B46F2',
+      accentHover: '#2635D9',
+      accentText: '#ffffff',
+      thBg: '#eef1fd',
+      thText: '#1B2452',
+      border: '#dce1f8',
+      sheetTopStripe: '4px solid #3B46F2',
+      sheetShadow: '0 6px 24px rgba(38,53,217,0.08)',
+    },
+    ui4: {
+      pageBg: '#f4f4f4',
+      accent: '#14213D',
+      accentHover: '#000000',
+      accentText: '#FCA311',
+      thBg: '#fff8eb',
+      thText: '#14213D',
+      border: '#E5E5E5',
+      sheetTopStripe: '4px solid #FCA311',
+      sheetShadow: '0 6px 24px rgba(20,33,61,0.08)',
+    },
+    ui5: {
+      pageBg: 'linear-gradient(155deg, #eff6ff 0%, #dbeafe 55%, #cbe9fd 100%)',
+      accent: '#1951fc',
+      accentHover: '#0b2cb1',
+      accentText: '#ffffff',
+      thBg: '#ebf4ff',
+      thText: '#03195b',
+      border: '#bfdbfe',
+      sheetTopStripe: '4px solid #1951fc',
+      sheetShadow: '0 10px 30px rgba(11,44,177,0.12)',
+    },
+  };
+  const pt = pdfThemeMap[uiTheme] || pdfThemeMap.ui2;
 
   return `<!DOCTYPE html>
 <html>
@@ -48,7 +119,7 @@ export function generatePrintableDoc({
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       margin: 0;
       padding: 0;
-      background: #f8fafc;
+      background: ${pt.pageBg};
       color: #0f172a;
       -webkit-font-smoothing: antialiased;
     }
@@ -56,7 +127,7 @@ export function generatePrintableDoc({
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; padding: 0 !important; }
-      .sheet-container { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; padding: 0 !important; }
+      .sheet-container { box-shadow: none !important; border: none !important; border-top: ${pt.sheetTopStripe} !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; padding: 0 !important; }
     }
     .tb-bar {
       position: sticky;
@@ -124,7 +195,7 @@ export function generatePrintableDoc({
       outline: none;
     }
     .tb-name-box input:focus {
-      border-color: #ff0000;
+      border-color: ${pt.accent};
       background: #ffffff;
     }
     .tb-btns {
@@ -134,11 +205,11 @@ export function generatePrintableDoc({
       flex-shrink: 0;
     }
     .tb-save {
-      background: #ff0000;
-      color: #ffffff;
+      background: ${pt.accent};
+      color: ${pt.accentText};
       border: none;
     }
-    .tb-save:hover { background: #e60000; }
+    .tb-save:hover { background: ${pt.accentHover}; }
     .tb-print {
       background: #0f172a;
       color: #ffffff;
@@ -151,16 +222,17 @@ export function generatePrintableDoc({
       background: #ffffff;
       padding: 24px 28px;
       border-radius: 16px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+      border: 1px solid ${pt.border};
+      border-top: ${pt.sheetTopStripe};
+      box-shadow: ${pt.sheetShadow};
     }
     @media (max-width: 640px) {
-      .sheet-container { padding: 16px 14px; margin: 12px auto; border-radius: 0; border: none; }
+      .sheet-container { padding: 16px 14px; margin: 12px auto; border-radius: 0; border: none; border-top: ${pt.sheetTopStripe}; }
       .tb-bar { padding: 6px 10px; }
     }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 24px; font-size: 13px; }
-    th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
-    th { background-color: #f8fafc; font-weight: 700; text-transform: uppercase; font-size: 11px; color: #64748b; }
+    th, td { border: 1px solid ${pt.border}; padding: 10px 12px; text-align: left; }
+    th { background-color: ${pt.thBg}; font-weight: 700; text-transform: uppercase; font-size: 11px; color: ${pt.thText}; }
     .text-right { text-align: right; }
     .font-mono { font-family: monospace; font-size: 14px; font-weight: 700; }
     .credit { color: #16a34a; font-weight: 700; }
@@ -168,7 +240,7 @@ export function generatePrintableDoc({
     .bengali-font { font-family: 'Noto Sans Bengali', sans-serif; }
     h1, h2, h3 { color: #0f172a; }
     h1 { font-size: 22px; font-weight: 800; margin: 0 0 6px 0; }
-    h2 { font-size: 16px; font-weight: 700; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 24px; margin-bottom: 12px; }
+    h2 { font-size: 16px; font-weight: 700; border-bottom: 2px solid ${pt.border}; padding-bottom: 8px; margin-top: 24px; margin-bottom: 12px; }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>

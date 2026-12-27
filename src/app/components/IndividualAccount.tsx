@@ -37,7 +37,7 @@ export function IndividualAccount({
   onManualAdjustment,
 }: AccountProps) {
   const { tr, n, lang } = useLanguage();
-  const { isUi2 } = useUiTheme();
+  const { uiVersion } = useUiTheme();
   const [adjustAmount, setAdjustAmount] = useState('');
   const [showAdjustment, setShowAdjustment] = useState(false);
   const [isLocalExpanded, setIsLocalExpanded] = useState(false);
@@ -85,7 +85,7 @@ export function IndividualAccount({
     const contentHtml = `
       <div style="max-width: 440px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 16px; border: 1px solid #e2e8f0;">
         <div style="text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 20px;">
-          <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
+          <img src="${window.location.origin}${getBrandLogoSrc(uiVersion, false)}" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
           <h1 style="font-size: 20px; font-weight: 800; margin: 0 0 4px 0;">${escapeHtml(hostelName)}</h1>
           <p style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 0;">${tr('Account Statement', 'হিসাব বিবরণী')}</p>
           <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 0 0;">${escapeHtml(date)} • ${escapeHtml(time)}</p>
