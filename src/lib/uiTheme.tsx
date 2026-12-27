@@ -58,6 +58,10 @@ export function useUiTheme() {
   return useContext(UiThemeContext);
 }
 
+export function getBrandLogoSrc(isUi2: boolean): string {
+  return isUi2 ? '/logo-ui2.png' : '/logo.png';
+}
+
 /**
  * Compact dual switcher for toggling between UI 1 (Classic) and UI 2 (Neo Lime)
  * in Settings, Onboarding, and Sign-In header.

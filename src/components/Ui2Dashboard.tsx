@@ -290,7 +290,7 @@ export function Ui2Dashboard({
 
               {/* Giant Clean Whole Balance */}
               <div className="my-1">
-                <p className={`font-sf-black text-[34px] sm:text-[40px] tracking-tight leading-none ${isHeroDue ? 'text-[#9a3412]' : 'text-[#132a0a]'}`}>
+                <p className={`font-sf-black text-[34px] sm:text-[40px] tracking-tight leading-none ${isHeroDue ? 'text-[#dc2626] ui-neg-text' : 'text-[#132a0a]'}`}>
                   {hideAmount
                     ? '৳ •••••'
                     : heroPrimaryAmount > 0
@@ -544,7 +544,7 @@ export function Ui2Dashboard({
                       <p className="text-[10px] text-white/60 uppercase">
                         {isManager ? tr('Active Members', 'সক্রিয় সদস্য') : tr('Your Statement', 'আপনার হিসাব')}
                       </p>
-                      <p className="font-sf-black text-lg text-white mt-0.5">
+                      <p className={`font-sf-black text-lg mt-0.5 ${!isManager && myBalance < 0 ? 'text-[#fca5a5]' : 'text-white'}`}>
                         {isManager
                           ? `${n(roommates.length)} ${tr('Flatmates', 'জন ফ্ল্যাটমেট')}`
                           : myBalance > 0
@@ -615,7 +615,7 @@ export function Ui2Dashboard({
                               </p>
                             </div>
                           </div>
-                          <span className="font-sf-black text-xs text-[#132a0a] shrink-0">
+                          <span className="font-sf-black text-xs text-[#dc2626] ui-neg-text shrink-0">
                             -৳{n(amt.toLocaleString())}
                           </span>
                         </div>

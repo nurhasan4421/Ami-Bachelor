@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { useLanguage } from '../lib/i18n';
+import { useUiTheme, getBrandLogoSrc } from '../lib/uiTheme';
 import {
   calculateMonthAccounts,
   computeMultiMonthCalculation,
@@ -79,6 +80,7 @@ export function MultiMonthCalculation({
   registeredName = '',
 }: MultiMonthCalculationProps) {
   const { tr, n } = useLanguage();
+  const { isUi2 } = useUiTheme();
 
   // Shared dataset cache keyed by monthId
   const [datasetsByMonth, setDatasetsByMonth] = useState<Record<string, MonthDataset>>({});
@@ -230,8 +232,8 @@ export function MultiMonthCalculation({
     if (st === 'debited') {
       return {
         label: tr('Debited', 'বাকি'),
-        textCls: 'text-red-600',
-        pillCls: 'bg-red-100 text-red-600 border-red-200',
+        textCls: 'text-red-600 ui-neg-text',
+        pillCls: 'bg-red-100 text-red-600 border-red-200 ui-neg-pill',
       };
     }
     return {
@@ -383,7 +385,7 @@ export function MultiMonthCalculation({
 
     const contentHtml = `
       <div style="text-align:center;margin-bottom:24px;">
-        <img src="${window.location.origin}/logo.png" style="height:48px;object-fit:contain;margin-bottom:8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height:48px;object-fit:contain;margin-bottom:8px;" />
         <h1>${escapeHtml(titleLabel)}</h1>
         <p style="color:#64748b;font-size:12px;margin:4px 0 0 0;">${escapeHtml(hostelName)}${memberHeaderNote} • ${monthsText}</p>
       </div>
@@ -1042,7 +1044,7 @@ export function MultiMonthCalculation({
                   <p className="text-[10px] font-sf-bold uppercase text-[#626262]">
                     {tr('Total Debited', 'মোট বাকি (দিবেন)')}
                   </p>
-                  <p className="font-sf-bold text-base text-red-600">
+                  <p className="font-sf-bold text-base text-red-600 ui-neg-text">
                     -৳{n(roundWhole(managerResult.totalDebited))}
                   </p>
                 </div>

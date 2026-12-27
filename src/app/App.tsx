@@ -28,7 +28,7 @@ import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { MultiMonthCalculation } from '@/components/MultiMonthCalculation';
 import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
-import { UiVersionDualSwitch, useUiTheme } from '@/lib/uiTheme';
+import { UiVersionDualSwitch, useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
 import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
@@ -105,7 +105,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
   const whole = roundWhole(balance);
   if (whole === 0) return <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Paid', 'পরিশোধিত')}</span>;
   if (whole > 0) return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('CR', 'জমা')} ৳{n(whole)}</span>;
-  return <span className="bg-red-50 text-red-600 px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{n(Math.abs(whole))}</span>;
+  return <span className="bg-red-50 text-red-600 ui-neg-pill px-2 py-1 rounded-md text-[9px] font-black uppercase">{tr('Due', 'বাকি')} ৳{n(Math.abs(whole))}</span>;
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
@@ -1189,7 +1189,7 @@ export default function App() {
 
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস'))} • ${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))}</p>
         <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${n(totalExp.toLocaleString())}</b> (${n(expenses.length)} ${tr('records', 'টি রেকর্ড')})</p>
@@ -2012,7 +2012,7 @@ export default function App() {
   const handleExportMonthPDF = () => {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}/logo.png" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস'))}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))} • ${tr('Generated', 'তৈরি')} ${escapeHtml(n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })))}</p>
       </div>
@@ -2172,7 +2172,7 @@ export default function App() {
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
     <div class="header">
-      <img src="${window.location.origin}/logo.png" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
+      <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
       <h1 class="hostel-name">${escapeHtml(hostelName)}</h1>
       <p class="meta">${tr('Official Account Statement', 'অফিশিয়াল হিসাব বিবরণী')}</p>
     </div>
@@ -3395,9 +3395,9 @@ export default function App() {
 
       {/* If still initially resolving active month, avoid flashing onboarding */}
       {isInitialSyncing ? (
-        <div className="min-h-dvh bg-[#f3f3f1] flex items-center justify-center font-sf-medium text-xs text-[#8e8e8e]">
+        <div className={`min-h-dvh flex items-center justify-center font-sf-medium text-xs ${isUi2 ? 'bg-white text-[#58684b]' : 'bg-[#f3f3f1] text-[#8e8e8e]'}`}>
           <div className="flex flex-col items-center gap-3">
-            <img src="/logo.png" alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
+            <img src={getBrandLogoSrc(isUi2)} alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
             <span>{tr('Loading workspace...', 'হোস্টেল লোড হচ্ছে...')}</span>
           </div>
         </div>

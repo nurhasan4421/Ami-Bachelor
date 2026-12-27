@@ -54,7 +54,7 @@ export function FoodFundTracker({
             </p>
             <p
               className={`font-sf-bold text-lg ${
-                totalRemainingDue < 0 ? 'text-red-600' : 'text-emerald-600'
+                totalRemainingDue < 0 ? 'text-red-600 ui-neg-text' : 'text-emerald-600'
               }`}
             >
               {Math.round(totalRemainingDue) < 0 ? '-' : '+'}৳{n(Math.round(Math.abs(totalRemainingDue)))}
@@ -106,7 +106,7 @@ export function FoodFundTracker({
                   <span
                     className={`font-sf-bold px-2.5 py-1 rounded-[6px] text-[10px] uppercase tracking-wide inline-flex items-center gap-1 ${
                       stat.balance < 0
-                        ? 'bg-red-50 text-red-600'
+                        ? 'bg-red-50 text-red-600 ui-neg-pill'
                         : 'bg-emerald-50 text-emerald-700'
                     }`}
                   >

@@ -191,6 +191,17 @@ html[data-ui-theme="ui2"] header .ring-\[\#f3f3f1\] {
   --tw-ring-color: #ffffff !important;
 }
 
+/* Semantic Negative / Debited / Due indicators MUST remain crisp red so +/- is immediately clear */
+html[data-ui-theme="ui2"] .ui-neg-text {
+  color: #dc2626 !important;
+}
+
+html[data-ui-theme="ui2"] .ui-neg-pill {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  border-color: #fca5a5 !important;
+}
+
 @media (min-width: 1024px) {
   html[data-ui-theme="ui2"] .ui-page-shell {
     padding-bottom: 112px !important;

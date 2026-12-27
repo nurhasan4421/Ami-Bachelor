@@ -3,6 +3,7 @@ import { User, ChevronDown, ChevronUp, Download, Receipt, Settings2, History, Ar
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { roundWhole } from '@/lib/monthCalculations';
 import { useLanguage } from '@/lib/i18n';
+import { useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
 
 interface Transaction {
   id: string;
@@ -36,6 +37,7 @@ export function IndividualAccount({
   onManualAdjustment,
 }: AccountProps) {
   const { tr, n, lang } = useLanguage();
+  const { isUi2 } = useUiTheme();
   const [adjustAmount, setAdjustAmount] = useState('');
   const [showAdjustment, setShowAdjustment] = useState(false);
   const [isLocalExpanded, setIsLocalExpanded] = useState(false);
@@ -83,7 +85,7 @@ export function IndividualAccount({
     const contentHtml = `
       <div style="max-width: 440px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 16px; border: 1px solid #e2e8f0;">
         <div style="text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 20px;">
-          <img src="${window.location.origin}/logo.png" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
+          <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="width: 48px; height: auto; display: block; margin: 0 auto 10px auto;" />
           <h1 style="font-size: 20px; font-weight: 800; margin: 0 0 4px 0;">${escapeHtml(hostelName)}</h1>
           <p style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 0;">${tr('Account Statement', 'হিসাব বিবরণী')}</p>
           <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 0 0;">${escapeHtml(date)} • ${escapeHtml(time)}</p>
@@ -152,7 +154,7 @@ export function IndividualAccount({
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <h3 className="font-sf-bold text-sm text-[#141414] capitalize truncate">{name}</h3>
             {totalDue > 0 ? (
-              <span className="font-sf-bold text-[11px] text-red-600 bg-red-100/80 px-2 py-0.5 rounded-md whitespace-nowrap inline-flex items-center gap-1">
+              <span className="font-sf-bold text-[11px] text-red-600 bg-red-100/80 ui-neg-pill px-2 py-0.5 rounded-md whitespace-nowrap inline-flex items-center gap-1">
                 <ArrowDownRight size={12} strokeWidth={2.5} />
                 ৳{n(totalDue.toFixed(0))}
               </span>
@@ -251,7 +253,7 @@ export function IndividualAccount({
                 <span className="text-[#626262] font-sf-semibold">{tr('Manual Adjustment', 'হাতে সমন্বয়')}</span>
                 <span
                   className={`font-sf-bold ${
-                    roundedManualAdjustment > 0 ? 'text-red-600' : 'text-emerald-600'
+                    roundedManualAdjustment > 0 ? 'text-red-600 ui-neg-text' : 'text-emerald-600'
                   }`}
                 >
                   {roundedManualAdjustment > 0 ? '+' : ''}৳{n(roundedManualAdjustment)}
@@ -281,7 +283,7 @@ export function IndividualAccount({
               <span
                 className={`font-sf-bold text-[11px] uppercase tracking-wider ${
                   totalDue > 0
-                    ? 'text-red-600'
+                    ? 'text-red-600 ui-neg-text'
                     : totalDue < 0
                     ? 'text-emerald-700'
                     : 'text-[#626262]'
@@ -292,7 +294,7 @@ export function IndividualAccount({
               <span
                 className={`font-sf-bold text-xl ${
                   totalDue > 0
-                    ? 'text-red-600'
+                    ? 'text-red-600 ui-neg-text'
                     : totalDue < 0
                     ? 'text-emerald-700'
                     : 'text-[#141414]'
