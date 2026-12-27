@@ -1,16 +1,14 @@
 {
-  "version": "2.2.2",
+  "version": "2.2.3",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Recolored Logo, Swipe Onboarding & Clear Negative Balances",
-  "titleBn": "নতুন UI 2 লোগো, সোয়াইপ অনবোর্ডিং ও লাল রঙের নেগেটিভ ব্যালেন্স",
+  "titleEn": "UI 2 Centered Large Onboarding Logo & Balanced Spacing",
+  "titleBn": "UI 2 অনবোর্ডিংয়ে বড় মাঝারি লোগো ও সুন্দর বিন্যাস",
   "notesEn": [
-    "Added matching Deep Forest & Volt Lime Ami Bachelor brand logo across UI 2 screens and PDFs.",
-    "Semantic red restored strictly for negative/debited values and dues so +/- balance polarity is instantly clear.",
-    "Redesigned UI 2 entry Welcome + stacked compact Language selector, borderless swipeable 4-screen onboarding with dynamic left/right Next/Back + Google Sign-In swap, Nur/Anas/Didar Member Accounts card, and paired Recent Expense + Today's Bazar cards."
+    "Centered and enlarged the UI 2 Ami Bachelor brand logo above onboarding slides.",
+    "Balanced vertical spacing downward toward @NURHASAN4421 across mobile, tablet, and desktop."
   ],
   "notesBn": [
-    "UI 2-এর সব স্ক্রিন ও পিডিএফে নতুন লাইম ও ফরেস্ট কালারের লোগো যুক্ত করা হয়েছে।",
-    "নেগেটিভ ও বাকি (Debited/Due) অঙ্কগুলো সহজে চেনার জন্য লাল রঙ ফিরিয়ে আনা হয়েছে।",
-    "Welcome ও ভাষা নির্বাচন বাটন, সোয়াইপ অনবোর্ডিং, নূর-আনাস-দিদার ডেমো কার্ড, মেম্বার অ্যাকাউন্টস এবং সাম্প্রতিক খরচ ও আজকের বাজারের জোড়া কার্ড আপডেট করা হয়েছে।"
+    "UI 2 অনবোর্ডিং স্ক্রিনের মাঝখানে আরও বড় লোগো যুক্ত করা হয়েছে।",
+    "মোবাইল, ট্যাব ও পিসিতে নিচের @NURHASAN4421-এর সাথে দূরত্ব কমিয়ে সম্পূর্ণ কনটেন্ট নিচে নামিয়ে কেন্দ্রস্থ করা হয়েছে।"
   ]
 }

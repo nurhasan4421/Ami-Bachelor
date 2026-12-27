@@ -357,17 +357,14 @@ export function Ui2OnboardingShowcase({
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-[270px] sm:max-w-[290px] mx-auto text-center space-y-5"
+          className="w-full max-w-[270px] sm:max-w-[290px] mx-auto text-center space-y-4 mt-auto mb-6"
         >
           <div className="space-y-1.5">
             <img
               src="/logo-ui2.png"
               alt="Ami Bachelor"
-              className="w-32 sm:w-36 h-auto mx-auto object-contain"
+              className="w-40 sm:w-44 h-auto mx-auto object-contain"
             />
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-[#6d7c5e]">
-              @NURHASAN4421
-            </p>
           </div>
 
           <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
@@ -396,8 +393,8 @@ export function Ui2OnboardingShowcase({
           </div>
         </motion.div>
 
-        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+8px)] text-center text-[10px] font-sf-medium text-[#7b896f]">
-          @NURHASAN4421 • Ami Bachelor
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-3 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f]">
+          @NURHASAN4421
         </footer>
       </div>
     );
@@ -495,12 +492,10 @@ export function Ui2OnboardingShowcase({
   );
 
   return (
-    <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
-      {/* Clean Top Bar: UI 2 Logo on left, Skip on right (No Language switcher, No UI switcher) */}
-      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-1 flex items-center justify-between gap-2 shrink-0">
-        <img src="/logo-ui2.png" alt="Ami Bachelor" className="h-7 w-auto object-contain" />
-
-        {!isLast || mode === 'tour' ? (
+    <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col overflow-x-clip">
+      {/* Clean Top Bar: Skip on right only (Big centered logo now lives in middle above content) */}
+      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-1 flex items-center justify-end gap-2 shrink-0 min-h-[42px]">
+        {(!isLast || mode === 'tour') && (
           <button
             type="button"
             onClick={handleSkip}
@@ -508,14 +503,21 @@ export function Ui2OnboardingShowcase({
           >
             {tr('Skip', 'স্কিপ')}
           </button>
-        ) : (
-          <div />
         )}
       </header>
 
-      {/* Main Responsive Stage: Swipeable Vector on clean white canvas (no box/radius background) */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-2 flex items-center justify-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
+      {/* Main Centered Block pushed softly down toward bottom @NURHASAN4421 footer */}
+      <main className="w-full max-w-5xl mx-auto px-5 sm:px-8 mt-auto mb-4 sm:mb-6 pt-4 flex flex-col items-center">
+        {/* Big Middle-Positioned Ami Bachelor Brand Logo */}
+        <div className="w-full flex justify-center mb-3 sm:mb-5">
+          <img
+            src="/logo-ui2.png"
+            alt="Ami Bachelor"
+            className="h-14 sm:h-16 md:h-[72px] w-auto object-contain mx-auto"
+          />
+        </div>
+
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-10 items-center">
           {/* Swipeable Animated Vector Stage (zero outer rounded container/background!) */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center">
             <motion.div
@@ -565,9 +567,9 @@ export function Ui2OnboardingShowcase({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.22 }}
-                className="space-y-2 mb-6"
+                className="space-y-2 mb-4"
               >
-                <h1 className="font-sf-black text-[24px] sm:text-[30px] lg:text-[34px] text-[#132a0a] tracking-tight leading-[1.06] uppercase">
+                <h1 className="font-sf-black text-[23px] sm:text-[28px] lg:text-[32px] text-[#132a0a] tracking-tight leading-[1.06] uppercase">
                   {tr(current.headlineEn, current.headlineBn)}
                 </h1>
                 <p className="font-sf-medium text-xs sm:text-sm text-[#58684b] leading-relaxed">
@@ -613,8 +615,8 @@ export function Ui2OnboardingShowcase({
         </div>
       </main>
 
-      <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pt-1 text-center text-[10px] font-sf-medium text-[#7b896f] shrink-0">
-        @NURHASAN4421 • {tr('Ami Bachelor', 'আমি ব্যাচেলর')}
+      <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-1 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f] shrink-0">
+        @NURHASAN4421
       </footer>
     </div>
   );
