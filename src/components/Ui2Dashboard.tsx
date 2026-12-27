@@ -13,6 +13,7 @@ import {
   Trash2,
   TrendingUp,
   X,
+  ShoppingBag,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { roundWhole } from '@/lib/monthCalculations';
@@ -418,17 +419,15 @@ export function Ui2Dashboard({
           </div>
         </section>
 
-        {/* Quick Action Pills (Exact Targets: Add Meal -> meal tab, Add Log -> expense tab, Fixed Cost -> fixed-costs) */}
-        <section className="grid grid-cols-3 gap-2.5">
+        {/* Quick Action Pills: Today's Grocery -> + Expense/Depo -> Meal */}
+        <section className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={() =>
-              isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
-            }
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            onClick={() => onNavigate('expenses')}
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
           >
-            <Utensils size={14} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Add Meal', 'মিল যোগ') : tr('Meal Sheet', 'মিল শিট')}</span>
+            <ShoppingBag size={14} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{tr("Today's Grocery", 'আজকের বাজার')}</span>
           </button>
 
           <button
@@ -436,19 +435,21 @@ export function Ui2Dashboard({
             onClick={() =>
               allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
             }
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
           >
-            <Plus size={15} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{isManager ? tr('Add Log', 'খরচ/জমা') : allowMemberExpenseForm ? tr('Submit Log', 'হিসাব পাঠান') : tr('Accounts', 'হিসাব')}</span>
+            <Plus size={14} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => onNavigate('fixed-costs')}
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            onClick={() =>
+              isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
+            }
+            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
           >
-            <LayoutGrid size={14} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{tr('Fixed Cost', 'ফিক্সড বিল')}</span>
+            <Utensils size={14} className="text-[#b4f000] shrink-0" />
+            <span className="truncate">{tr('Meal', 'মিল')}</span>
           </button>
         </section>
 
