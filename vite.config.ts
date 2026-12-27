@@ -33,8 +33,22 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'logo.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'privacy.html', '.well-known/assetlinks.json'],
       workbox: {
-        globIgnores: ['**/version.json'],
-        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/privacy(\.html)?$/, /^\/version\.json$/]
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest}'],
+        globIgnores: ['**/version.json', '**/index.html'],
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'html-pages',
+              networkTimeoutSeconds: 3,
+            },
+          },
+        ],
       },
       manifest: {
         name: 'Ami Bachelor',

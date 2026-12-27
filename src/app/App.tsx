@@ -277,8 +277,15 @@ export default function App() {
   });
   const lastVersionCheckRef = useRef<number>(0);
 
+  const sessionRef = useRef<any>(null);
+  const activeMonthIdRef = useRef<string | null>(null);
+  const isInsideHostel = Boolean(session && activeMonthId && activeView !== 'super-admin');
+
+  sessionRef.current = session;
+  activeMonthIdRef.current = activeMonthId;
+
   const hasAvailableUpdate = Boolean(
-    latestRelease && isNewerVersion(latestRelease.version, CURRENT_APP_VERSION)
+    isInsideHostel && latestRelease && isNewerVersion(latestRelease.version, CURRENT_APP_VERSION)
   );
 
   const checkForAppUpdate = useCallback(async (force = false) => {
@@ -287,7 +294,31 @@ export default function App() {
     lastVersionCheckRef.current = now;
     const rel = await fetchLatestRelease();
     if (!rel) return;
+
     if (isNewerVersion(rel.version, CURRENT_APP_VERSION)) {
+      const currentlyInHostel = Boolean(sessionRef.current && activeMonthIdRef.current);
+      if (!currentlyInHostel) {
+        // Outside hostel (Onboarding, Language, Setup): update automatically & silently so visitors always see latest design
+        try {
+          const alreadyReloadedFor = sessionStorage.getItem('ami_auto_reloaded_ver');
+          if (alreadyReloadedFor !== rel.version) {
+            sessionStorage.setItem('ami_auto_reloaded_ver', rel.version);
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map((r) => r.update().catch(() => {})));
+            }
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+            window.location.reload();
+            return;
+          }
+        } catch {}
+        return;
+      }
+
+      // Inside hostel: show manual update popup + navbar update icon
       setLatestRelease(rel);
       try {
         const dismissed = localStorage.getItem(DISMISSED_UPDATE_KEY);
@@ -1662,28 +1693,6 @@ export default function App() {
       showToast(tr("Failed to regenerate code", "কোড পরিবর্তন ব্যর্থ হয়েছে"), "error");
     } finally {
       setRegeneratingTelegram(false);
-    }
-  };
-
-  const handleToggleHostelBot = async () => {
-    const hostelId = currentMonthObj?.hostels?.id;
-    if (!hostelId || !effectiveIsManager || globalBotDeactivated || globalBotHidden) return;
-    const nextEnabled = !Boolean(currentMonthObj?.hostels?.bot_enabled);
-    try {
-      const { error } = await supabase
-        .from('hostels')
-        .update({ bot_enabled: nextEnabled })
-        .eq('id', hostelId);
-      if (error) throw error;
-      showToast(
-        nextEnabled
-          ? tr('Telegram Bot enabled for this hostel.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট চালু হয়েছে।')
-          : tr('Telegram Bot turned off for this hostel.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট বন্ধ করা হয়েছে।'),
-        nextEnabled ? 'success' : 'info'
-      );
-      await fetchMonthsAndHostels();
-    } catch (e: any) {
-      showToast(e?.message || tr('Failed to toggle Telegram bot', 'টেলিগ্রাম বট পরিবর্তন ব্যর্থ হয়েছে'), 'error');
     }
   };
 
@@ -3402,14 +3411,16 @@ export default function App() {
         onDismiss={() => setShowInstallPwa(false)} 
       />
 
-      {/* In-App Software Update & Completion Modal */}
-      <SoftwareUpdateModal
-        isOpen={isUpdateModalOpen}
-        release={latestRelease}
-        completedVersion={justUpdatedVersion}
-        onLater={handleLaterUpdate}
-        onDismissCompleted={() => setJustUpdatedVersion(null)}
-      />
+      {/* In-App Software Update & Completion Modal (Strictly inside Hostel workspaces) */}
+      {isInsideHostel && (
+        <SoftwareUpdateModal
+          isOpen={isUpdateModalOpen}
+          release={latestRelease}
+          completedVersion={justUpdatedVersion}
+          onLater={handleLaterUpdate}
+          onDismissCompleted={() => setJustUpdatedVersion(null)}
+        />
+      )}
 
       {showFlatmatesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
@@ -4681,27 +4692,7 @@ export default function App() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        {/* Hostel Admin per-hostel ON/OFF toggle when not paused globally */}
-                        {effectiveIsManager && !globalBotDeactivated && (
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={Boolean(currentMonthObj?.hostels?.bot_enabled)}
-                            onClick={handleToggleHostelBot}
-                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                              currentMonthObj?.hostels?.bot_enabled ? 'bg-emerald-600' : 'bg-[#bdbdbd]'
-                            }`}
-                            title={tr('Turn Telegram Bot ON or OFF for this hostel', 'এই হোস্টেলের জন্য টেলিগ্রাম বট চালু বা বন্ধ করুন')}
-                          >
-                            <span
-                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
-                                currentMonthObj?.hostels?.bot_enabled ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
-                        )}
-
-                        {/* (i) Info button for 3-step overlay */}
+                        {/* (i) Info button for 3-step overlay (Telegram access controlled strictly by Super Admin) */}
                         <button
                           type="button"
                           onClick={() => setShowTelegramInfoOverlay(!showTelegramInfoOverlay)}
@@ -4713,7 +4704,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Global Super Admin Pause OR Per-Hostel OFF state */}
+                    {/* Global Super Admin Pause OR Per-Hostel Locked state */}
                     {globalBotDeactivated || !currentMonthObj?.hostels?.bot_enabled ? (
                       <div className="relative rounded-[16px] overflow-hidden p-4 bg-white/50 border border-dashed border-[#c4c4c4]">
                         <div className="opacity-40 filter blur-[1px] pointer-events-none select-none flex items-center justify-between">
@@ -4726,11 +4717,13 @@ export default function App() {
 
                         <div className="mt-3 pt-2.5 border-t border-slate-200 text-center">
                           <p className="text-xs font-sf-bold text-slate-700">
-                            {globalBotDeactivated
-                              ? tr('ManagerBro is currently deactivated across all hostels by Super Admin.', 'সুপার অ্যাডমিন কর্তৃক সকল হোস্টেলের জন্য ManagerBro সাময়িকভাবে বন্ধ আছে।')
-                              : effectiveIsManager
-                              ? tr('Telegram Bot is turned off for this hostel. Use the switch above to turn it on.', 'এই হোস্টেলের জন্য টেলিগ্রাম বট বন্ধ আছে। চালু করতে উপরের সুইচ ব্যবহার করুন।')
-                              : tr('Telegram Bot is currently turned off by the Hostel Manager.', 'হোস্টেল ম্যানেজার কর্তৃক টেলিগ্রাম বট বন্ধ রাখা হয়েছে।')}
+                            {globalBotDeactivated ? (
+                              tr('ManagerBro is currently deactivated across all hostels by Super Admin.', 'সুপার অ্যাডমিন কর্তৃক সকল হোস্টেলের জন্য ManagerBro সাময়িকভাবে বন্ধ আছে।')
+                            ) : lang === 'bn' ? (
+                              <>ManagerBro চালু করতে <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a>-এ যোগাযোগ করুন</>
+                            ) : (
+                              <>Contact <a href="https://t.me/nurhasan4421" target="_blank" rel="noreferrer" className="text-[#229ED9] underline">@nurhasan4421</a> to unlock ManagerBro</>
+                            )}
                           </p>
                         </div>
                       </div>

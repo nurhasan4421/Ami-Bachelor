@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
-import { ArrowRight, ArrowLeft, Check, ShieldCheck, ShoppingBag, ReceiptText } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, ArrowLeft, Check, ShieldCheck, ShoppingBag, ReceiptText, SkipForward } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 
 interface Ui2OnboardingShowcaseProps {
@@ -30,7 +30,7 @@ function AnimatedVectorScene({
   if (slideIndex === 0) {
     // Slide 1: Live Meal Balance Card + Mess Wallet Cards + Orbiting ৳ Coins
     return (
-      <div className="relative h-[230px] sm:h-[250px] w-full flex items-center justify-center select-none pointer-events-none">
+      <div className="relative h-[225px] sm:h-[245px] w-full flex items-center justify-center select-none pointer-events-none">
         <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/25 blur-2xl" />
 
         {/* Back Card */}
@@ -109,13 +109,13 @@ function AnimatedVectorScene({
   if (slideIndex === 1) {
     // Slide 2: Live Meals & Automatic Per-Meal Rate (Nur, Anas, Didar)
     return (
-      <div className="relative h-[230px] sm:h-[250px] w-full flex items-center justify-center select-none pointer-events-none">
+      <div className="relative h-[225px] sm:h-[245px] w-full flex items-center justify-center select-none pointer-events-none">
         <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/20 blur-2xl" />
 
         <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={{ scale: 0.94, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 170, damping: 16 }}
+          transition={{ duration: 0.25 }}
           className="relative w-[240px] sm:w-[260px] rounded-[26px] ui2-dot-forest text-white p-4 shadow-2xl border border-[#2a4d19]"
         >
           <div className="flex items-center justify-between mb-3">
@@ -154,7 +154,7 @@ function AnimatedVectorScene({
                 <motion.div
                   initial={{ height: 0 }}
                   animate={{ height: `${bar.pct}%` }}
-                  transition={{ duration: 0.7, delay: idx * 0.1, type: 'spring' }}
+                  transition={{ duration: 0.55, delay: idx * 0.08, type: 'spring' }}
                   className={`w-full rounded-t-[6px] ${bar.highlight ? 'bg-[#b4f000]' : 'bg-white/25'}`}
                 />
                 <span className="text-[9px] font-bold text-white/85">{bar.name}</span>
@@ -178,7 +178,7 @@ function AnimatedVectorScene({
   if (slideIndex === 2) {
     // Slide 3: Individual Month Accounts (Members Debit / Credit) + Live Meal Balance Card
     return (
-      <div className="relative h-[230px] sm:h-[250px] w-full flex items-center justify-center select-none pointer-events-none">
+      <div className="relative h-[225px] sm:h-[245px] w-full flex items-center justify-center select-none pointer-events-none">
         <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/25 blur-2xl" />
 
         {/* Back Floating Live Meal Balance Card */}
@@ -198,7 +198,7 @@ function AnimatedVectorScene({
         <motion.div
           initial={{ y: 12, opacity: 0 }}
           animate={{ y: 6, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 165, damping: 16 }}
+          transition={{ duration: 0.25 }}
           className="relative z-10 w-[238px] sm:w-[258px] rounded-[24px] ui2-dot-light bg-white border border-[#dfe5d1] p-4 shadow-xl"
         >
           <div className="flex items-center justify-between mb-2.5">
@@ -237,14 +237,14 @@ function AnimatedVectorScene({
 
   // Slide 4: Two Cards Together on 1 Page -> Recent Expense Card + Today's Bazar Card
   return (
-    <div className="relative h-[230px] sm:h-[250px] w-full flex flex-col items-center justify-center gap-2.5 select-none pointer-events-none px-2">
+    <div className="relative h-[225px] sm:h-[245px] w-full flex flex-col items-center justify-center gap-2.5 select-none pointer-events-none px-2">
       <div className="absolute w-44 h-44 rounded-full bg-[#b4f000]/25 blur-2xl" />
 
       {/* Card 1: Recent Expense Card */}
       <motion.div
         initial={{ x: -16, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 170, damping: 16 }}
+        transition={{ duration: 0.25 }}
         className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] ui2-dot-light bg-white border border-[#dfe5d1] p-3.5 shadow-lg"
       >
         <div className="flex items-center justify-between mb-2">
@@ -276,7 +276,7 @@ function AnimatedVectorScene({
         initial={{ x: 16, opacity: 0 }}
         animate={{ x: 0, y: [0, -3, 0], opacity: 1 }}
         transition={{
-          x: { type: 'spring', stiffness: 170, damping: 16, delay: 0.08 },
+          x: { duration: 0.25, delay: 0.05 },
           y: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
         }}
         className="relative z-10 w-[244px] sm:w-[264px] rounded-[20px] ui2-dot-forest text-white p-3.5 shadow-xl border border-[#2a4d19]"
@@ -315,6 +315,8 @@ export function Ui2OnboardingShowcase({
   const { tr, n, lang, setLang } = useLanguage();
   // Step -1 = initial Logo + Welcome + compact vertical Language selector; 0..3 = 4 swipeable slides
   const [step, setStep] = useState<number>(mode === 'auth' ? -1 : 0);
+  const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const slides = [
     {
@@ -361,16 +363,17 @@ export function Ui2OnboardingShowcase({
 
   const handleChooseLang = (chosen: 'en' | 'bn') => {
     setLang(chosen);
+    setSwipeDir(1);
     setStep(0);
   };
 
-  // ================= INTRO SCREEN: LOGO + WELCOME + COLUMN COMPACT LANGUAGE PILLS =================
+  // ================= INTRO SCREEN: LOGO + WELCOME + COLUMN LANGUAGE PILLS (lifted closer toward middle, @NURHASAN4421 subtle at bottom) =================
   if (step === -1) {
     return (
       <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between px-5 pt-5 overflow-x-clip">
-        <div className="flex-1 flex flex-col items-center justify-end pb-[8dvh] sm:pb-[12dvh]">
+        <div className="flex-1 flex flex-col items-center justify-end pb-[19dvh] sm:pb-[23dvh]">
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="w-full max-w-[280px] sm:max-w-[300px] mx-auto text-center space-y-4"
           >
@@ -381,10 +384,10 @@ export function Ui2OnboardingShowcase({
             />
 
             <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
-              {tr('Welcome', 'Welcome')}
+              Welcome
             </h1>
 
-            {/* Column language buttons (40% taller: 58px height): English -> and বাংলা -> */}
+            {/* Column language buttons (58px height): English -> and বাংলা -> */}
             <div className="flex flex-col gap-3 pt-1">
               <button
                 type="button"
@@ -407,39 +410,58 @@ export function Ui2OnboardingShowcase({
           </motion.div>
         </div>
 
-        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-2 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f] shrink-0">
+        <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-2 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f]/55 opacity-55 shrink-0">
           @NURHASAN4421
         </footer>
       </div>
     );
   }
 
-  // ================= 4-SCREEN SWIPEABLE ANIMATED ONBOARDING =================
+  // ================= 4-SCREEN SWIPEABLE ANIMATED ONBOARDING (FIXED CHROME, ONLY VISUAL & TEXT SWIPE) =================
   const current = slides[step];
   const isLast = step === slides.length - 1;
 
   const handleNext = () => {
-    if (!isLast) setStep((s) => s + 1);
+    if (!isLast) {
+      setSwipeDir(1);
+      setStep((s) => s + 1);
+    }
   };
 
   const handleBack = () => {
-    if (step > 0) setStep((s) => s - 1);
+    setSwipeDir(-1);
+    if (step > 0) {
+      setStep((s) => s - 1);
+    } else if (mode === 'auth') {
+      setStep(-1);
+    }
   };
 
   const handleSkip = () => {
     if (mode === 'tour') {
       onFinishTour?.();
     } else {
+      setSwipeDir(1);
       setStep(slides.length - 1);
     }
   };
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (info.offset.x < -45 || info.velocity.x < -300) {
-      if (!isLast) setStep((s) => s + 1);
-    } else if (info.offset.x > 45 || info.velocity.x > 300) {
-      if (step > 0) setStep((s) => s - 1);
-      else if (mode === 'auth') setStep(-1);
+  // Pure swipe detection anywhere on main content (animation OR text) — never bounces the whole page
+  const handleSwipeStart = (clientX: number, clientY: number) => {
+    pointerStartRef.current = { x: clientX, y: clientY };
+  };
+
+  const handleSwipeEnd = (clientX: number, clientY: number) => {
+    if (!pointerStartRef.current) return;
+    const dx = clientX - pointerStartRef.current.x;
+    const dy = clientY - pointerStartRef.current.y;
+    pointerStartRef.current = null;
+
+    if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < -38) {
+      if (!isLast) handleNext();
+    } else if (dx > 38) {
+      handleBack();
     }
   };
 
@@ -454,25 +476,31 @@ export function Ui2OnboardingShowcase({
 
   return (
     <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
-      {/* Kolo-Inspired Editorial Layout: Top Illustration -> Left Logo, Headline & Dots -> Full-Width CTA Pill + Centered Skip */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center">
-        <motion.div
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.14}
-          onDragEnd={handleDragEnd}
-          className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial cursor-grab active:cursor-grabbing touch-pan-y select-none"
-        >
-          {/* Top Open Vector Visual Stage (Upper viewport on Mobile, Left Column on Desktop) */}
-          <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4">
+      {/* Main Content: Stationary layout grid; ONLY vector scene & headline/subtitle text transition on swipe */}
+      <main
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (t) handleSwipeStart(t.clientX, t.clientY);
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          if (t) handleSwipeEnd(t.clientX, t.clientY);
+        }}
+        onMouseDown={(e) => handleSwipeStart(e.clientX, e.clientY)}
+        onMouseUp={(e) => handleSwipeEnd(e.clientX, e.clientY)}
+        className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center touch-pan-y select-none"
+      >
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial">
+          {/* Top Open Vector Visual Stage */}
+          <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4 overflow-hidden">
             <div className="w-full max-w-[340px] sm:max-w-[380px]">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={swipeDir}>
                 <motion.div
                   key={`${lang}-${step}`}
-                  initial={{ opacity: 0, x: 32 }}
+                  initial={{ opacity: 0, x: swipeDir * 28 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -32 }}
-                  transition={{ duration: 0.24 }}
+                  exit={{ opacity: 0, x: swipeDir * -28 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
                 >
                   <AnimatedVectorScene slideIndex={step} tr={tr} n={n} />
                 </motion.div>
@@ -480,51 +508,52 @@ export function Ui2OnboardingShowcase({
             </div>
           </div>
 
-          {/* Lower Editorial Column: Left-Aligned Larger Logo (grown +X,+Y keeping left/bottom anchored) -> Headline -> Desc -> Dots -> Actions */}
+          {/* Lower Editorial Column: Stationary Logo + Swiping Copy + Fixed Pagination Dots + Fixed Bottom Action Row */}
           <div className="lg:col-span-6 flex flex-col items-start text-left max-w-[420px] mx-auto lg:mx-0 w-full pb-1">
-            {/* Left-Aligned Brand Logo (grown upward +Y and rightward +X) */}
+            {/* Fixed Left-Aligned Brand Logo (grown +X,+Y keeping bottom-left anchored) */}
             <div className="mb-3.5 flex items-end justify-start">
               <img
                 src="/logo-ui2.png"
                 alt="Ami Bachelor"
-                className="h-12 sm:h-[54px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none"
+                className="h-[50px] sm:h-[56px] w-auto object-contain object-left-bottom origin-bottom-left pointer-events-none"
               />
             </div>
 
-            {/* Left-Aligned Bold Two-Tone Headline & Subtitle (also swipeable across text!) */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`copy-${lang}-${step}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.22 }}
-                className="space-y-2.5 mb-4 w-full"
-              >
-                <h1 className="font-sf-black text-[27px] sm:text-[34px] lg:text-[36px] text-[#132a0a] tracking-tight leading-[1.08]">
-                  {tr(current.leadEn, current.leadBn)}
-                  <span className="text-[#4f8a00]">
-                    {tr(current.accentEn, current.accentBn)}
-                  </span>
-                  {tr(current.tailEn, current.tailBn)}
-                </h1>
-                <p className="font-sf-medium text-[13px] sm:text-sm text-[#58684b] leading-relaxed max-w-[36ch]">
-                  {tr(current.descEn, current.descBn)}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+            {/* Smoothly Swiping Headline & Subtitle Text (fixed min-height prevents vertical bounce) */}
+            <div className="w-full min-h-[124px] sm:min-h-[136px] mb-3 overflow-hidden">
+              <AnimatePresence mode="wait" custom={swipeDir}>
+                <motion.div
+                  key={`copy-${lang}-${step}`}
+                  initial={{ opacity: 0, x: swipeDir * 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: swipeDir * -24 }}
+                  transition={{ duration: 0.19, ease: 'easeOut' }}
+                  className="space-y-2 w-full"
+                >
+                  <h1 className="font-sf-black text-[26px] sm:text-[32px] lg:text-[34px] text-[#132a0a] tracking-tight leading-[1.08]">
+                    {tr(current.leadEn, current.leadBn)}
+                    <span className="text-[#4f8a00]">
+                      {tr(current.accentEn, current.accentBn)}
+                    </span>
+                    {tr(current.tailEn, current.tailBn)}
+                  </h1>
+                  <p className="font-sf-medium text-[13px] sm:text-sm text-[#58684b] leading-relaxed max-w-[36ch]">
+                    {tr(current.descEn, current.descBn)}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-            {/* Left-Aligned Compact Pagination Dots */}
-            <div
-              className="flex items-center justify-start gap-1.5 mb-6"
-              data-ui2-dots="true"
-              onPointerDownCapture={(e) => e.stopPropagation()}
-            >
+            {/* Stationary Left-Aligned Pagination Dots */}
+            <div className="flex items-center justify-start gap-1.5 mb-5" data-ui2-dots="true">
               {slides.map((_, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setStep(idx)}
+                  onClick={() => {
+                    setSwipeDir(idx >= step ? 1 : -1);
+                    setStep(idx);
+                  }}
                   aria-label={`Slide ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === step
@@ -535,89 +564,88 @@ export function Ui2OnboardingShowcase({
               ))}
             </div>
 
-            {/* Full-Width Bottom Thumb-Zone Pill CTA + Centered Skip / Back Directly Below */}
-            <div className="w-full space-y-2.5" onPointerDownCapture={(e) => e.stopPropagation()}>
-              {!isLast ? (
-                <motion.button
-                  key="ui2-kolo-next-pill"
-                  layout="position"
-                  type="button"
-                  onClick={handleNext}
-                  className="w-full h-[52px] px-6 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer"
-                >
-                  <span>{tr('Next', 'পরবর্তী')}</span>
-                </motion.button>
-              ) : mode === 'tour' ? (
-                <motion.button
-                  key="ui2-kolo-tour-pill"
-                  layout="position"
-                  type="button"
-                  onClick={onFinishTour}
-                  className="w-full h-[52px] px-6 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer"
-                >
-                  <ShieldCheck size={16} />
-                  <span>{tr('Enter Workspace', 'অ্যাপে প্রবেশ করুন')}</span>
-                </motion.button>
-              ) : (
-                <motion.button
-                  key="ui2-kolo-google-pill"
-                  layout="position"
-                  type="button"
-                  disabled={signingInDesktop}
-                  onClick={onGoogleSignIn}
-                  className="w-full h-[52px] px-6 rounded-full bg-[#132a0a] hover:bg-[#1c3d10] disabled:opacity-60 text-white font-sf-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-[#132a0a]/20 transition-all active:scale-98 cursor-pointer"
-                >
-                  {googleSvg}
-                  <span>
-                    {signingInDesktop
-                      ? tr('Signing in...', 'সাইন ইন হচ্ছে...')
-                      : tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}
-                  </span>
-                </motion.button>
-              )}
-
-              {/* Centered Secondary Action right underneath Pill (Kolo "Skip" placement) */}
-              <div className="flex items-center justify-center gap-5 pt-1">
+            {/* Stationary Bottom Action Bar: Left = Skip Icon (no background) / Back Icon; Right = Compact ~40% Next or Google Sign-In Pill */}
+            <div className="w-full space-y-2">
+              <div className="w-full flex items-center justify-between gap-3">
                 {!isLast ? (
                   <button
                     type="button"
                     onClick={handleSkip}
-                    className="py-1.5 px-3 text-xs font-sf-bold text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer"
+                    aria-label={tr('Skip', 'স্কিপ')}
+                    title={tr('Skip', 'স্কিপ')}
+                    className="p-2 -ml-2 bg-transparent border-0 text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer shrink-0"
                   >
-                    {tr('Skip', 'স্কিপ')}
+                    <SkipForward size={20} strokeWidth={2.2} />
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={handleBack}
-                    className="py-1.5 px-3 text-xs font-sf-bold text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer flex items-center gap-1"
+                    aria-label={tr('Back', 'পিছনে')}
+                    title={tr('Back', 'পিছনে')}
+                    className="p-2 -ml-2 bg-transparent border-0 text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer shrink-0"
                   >
-                    <ArrowLeft size={13} />
-                    <span>{tr('Back', 'পিছনে')}</span>
+                    <ArrowLeft size={20} strokeWidth={2.2} />
+                  </button>
+                )}
+
+                {!isLast ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="ml-auto w-[40%] min-w-[126px] max-w-[164px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
+                  >
+                    <span>{tr('Next', 'পরবর্তী')}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                ) : mode === 'tour' ? (
+                  <button
+                    type="button"
+                    onClick={onFinishTour}
+                    className="ml-auto w-[42%] min-w-[136px] max-w-[172px] h-[46px] px-4 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer shrink-0"
+                  >
+                    <ShieldCheck size={14} />
+                    <span className="truncate">{tr('Enter App', 'প্রবেশ করুন')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={signingInDesktop}
+                    onClick={onGoogleSignIn}
+                    className="ml-auto w-[44%] min-w-[144px] max-w-[180px] h-[46px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1c3d10] disabled:opacity-60 text-white font-sf-bold text-[11px] flex items-center justify-center gap-2 shadow-md shadow-[#132a0a]/20 transition-all active:scale-98 cursor-pointer shrink-0"
+                  >
+                    {googleSvg}
+                    <span className="truncate whitespace-nowrap">
+                      {signingInDesktop
+                        ? tr('Signing in...', 'সাইন ইন...')
+                        : tr('Google Sign In', 'Google সাইন ইন')}
+                    </span>
                   </button>
                 )}
               </div>
 
-              {/* Stay Signed In Mini Checkbox */}
-              {isLast && mode === 'auth' && onChangeStaySignedIn && (
-                <label className="flex items-center justify-center gap-2 pt-0.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={staySignedIn}
-                    onChange={(e) => onChangeStaySignedIn(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded-[4px] accent-[#132a0a] cursor-pointer"
-                  />
-                  <span className="text-[11px] font-sf-medium text-[#58684b]">
-                    {tr('Stay signed in', 'সাইন ইন অবস্থায় থাকুন')}
-                  </span>
-                </label>
-              )}
+              {/* Reserved subtle height so Slide 3 -> Slide 4 never shifts buttons */}
+              <div className="min-h-[22px] flex items-center justify-end">
+                {isLast && mode === 'auth' && onChangeStaySignedIn && (
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={staySignedIn}
+                      onChange={(e) => onChangeStaySignedIn(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded-[4px] accent-[#132a0a] cursor-pointer"
+                    />
+                    <span className="text-[11px] font-sf-medium text-[#58684b]">
+                      {tr('Stay signed in', 'সাইন ইন অবস্থায় থাকুন')}
+                    </span>
+                  </label>
+                )}
+              </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </main>
 
-      <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-1 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f] shrink-0">
+      <footer className="pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-1 text-center text-[10px] font-sf-bold uppercase tracking-[0.26em] text-[#7b896f]/55 opacity-55 shrink-0">
         @NURHASAN4421
       </footer>
     </div>

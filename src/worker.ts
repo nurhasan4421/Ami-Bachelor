@@ -380,13 +380,22 @@ export default {
       });
     }
 
-    // Static Assets fallback
+    // Static Assets fallback (HTML shell & Service Worker uncached so Onboarding/Language stay always-fresh)
     if (env.ASSETS) {
       const res = await env.ASSETS.fetch(request);
       const headers = new Headers(res.headers);
       headers.set('X-Content-Type-Options', 'nosniff');
       headers.set('X-Frame-Options', 'SAMEORIGIN');
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      if (
+        url.pathname === '/' ||
+        url.pathname === '/index.html' ||
+        url.pathname === '/sw.js' ||
+        url.pathname === '/registerSW.js'
+      ) {
+        headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        headers.set('Pragma', 'no-cache');
+      }
       return new Response(res.body, {
         status: res.status,
         statusText: res.statusText,
@@ -602,8 +611,8 @@ async function handleCallbackQuery(cb: any) {
       if (months && months[0]?.hostel_id) {
         const hostelRes = await supabaseFetch(`hostels?id=eq.${months[0].hostel_id}`);
         const hostels: any[] = await hostelRes.json();
-        if (hostels && hostels[0]?.bot_enabled === false) {
-          await editTelegramMessage(chatId, messageId, '⚠️ <b>Bot Disabled:</b> Telegram bot is disabled for this hostel by Super Admin.\nContact <b>@nurhasan4421</b> to unlock.');
+        if (!hostels || hostels.length === 0 || hostels[0]?.bot_enabled !== true || hostels[0]?.status !== 'active' || hostels[0]?.deleted_at) {
+          await editTelegramMessage(chatId, messageId, '⚠️ <b>Bot Disabled:</b> Telegram bot is disabled or locked for this hostel by Super Admin.\nContact <b>@nurhasan4421</b> to unlock.');
           return;
         }
       }
@@ -792,8 +801,8 @@ async function handleMessage(msg: any) {
 
     const hostel = hostels[0];
 
-    // Check if bot is disabled by Super Admin for this hostel
-    if (hostel.bot_enabled === false) {
+    // Strictly require Super Admin approval (bot_enabled === true) and active hostel status
+    if (hostel.bot_enabled !== true || hostel.status !== 'active') {
       await sendTelegramMessage(
         chatId,
         `⚠️ <b>Bot Locked for this Hostel:</b>\n\nTelegram Bot is not unlocked for <b>${escapeTgHtml(hostel.name)}</b>.\n\nPlease contact <b>@nurhasan4421</b> to unlock bot access.`
@@ -856,10 +865,10 @@ async function handleMessage(msg: any) {
     return;
   }
 
-  if (hostels[0]?.bot_enabled === false) {
+  if (hostels[0]?.bot_enabled !== true || hostels[0]?.status !== 'active') {
     await sendTelegramMessage(
       chatId,
-      `⚠️ <b>Telegram Bot is Disabled:</b>\nThis hostel's bot feature has been turned off by Super Admin.\n\nPlease contact <b>@nurhasan4421</b> to unlock.`
+      `⚠️ <b>Telegram Bot is Disabled:</b>\nThis hostel's bot feature is locked by Super Admin.\n\nPlease contact <b>@nurhasan4421</b> to unlock.`
     );
     return;
   }
