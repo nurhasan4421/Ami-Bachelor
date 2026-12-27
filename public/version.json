@@ -1,16 +1,16 @@
 {
-  "version": "2.2.5",
+  "version": "2.3.0",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Onboarding Centering & Rounded Form Fields",
-  "titleBn": "UI 2 অনবোর্ডিং সেন্টারিং ও ইনপুট ফিল্ড ফিক্স",
+  "titleEn": "UI 3: Tally° Industrial Minimalist Experience",
+  "titleBn": "UI 3: ট্যালি ইন্ডাস্ট্রিয়াল মিনিমালিস্ট ডিজাইন",
   "notesEn": [
-    "Placed Welcome & Language block in the lower-middle of the screen with 40% taller language buttons.",
-    "Centered onboarding slides cleanly in the middle between Skip (top) and @NURHASAN4421 (bottom).",
-    "Enhanced Category, Paid By, Amount & Description fields inside UI 2 Deposit/Expense cards with crisp white contrast and UI 1 rounded corners."
+    "Introduced full UI 3 theme inspired by Tally° Industrial Minimalist design: warm alabaster #F2F2EE canvas, dot-matrix bento cards, obsidian #0E0E0E heroes, and signal vermilion #EA4C2B accents.",
+    "Added custom UI 3 brand mark, Inter & JetBrains Mono typography, floating obsidian bottom dock, and animated 4-screen dot-matrix & radial dial onboarding.",
+    "Select UI 1, UI 2, or UI 3 anytime inside Settings → Interface Design."
   ],
   "notesBn": [
-    "Welcome ও ভাষা নির্বাচন অংশটি স্ক্রিনের নিচের-মাঝে স্থাপন করা হয়েছে এবং বাটনের উচ্চতা ৪০% বাড়ানো হয়েছে।",
-    "উপরের Skip ও নিচের @NURHASAN4421-এর মাঝখানে অনবোর্ডিং কনটেন্ট সুন্দরভাবে বসানো হয়েছে।",
-    "UI 2-এর জমা ও খরচ কার্ডের ফিল্ডগুলোতে পরিষ্কার সাদা ব্যাকগ্রাউন্ড ও UI 1-এর মতো রাউন্ডেড রেডিয়াস যুক্ত হয়েছে।"
+    "নতুন UI 3 ডিজাইন যুক্ত হয়েছে: অ্যালবাস্টার #F2F2EE ক্যানভাস, ডট-ম্যাট্রিক্স কার্ড, অবসিডিয়ান #0E0E0E হিরো কার্ড ও ভার্মিলিয়ন #EA4C2B অ্যাক্সেন্ট।",
+    "UI 3-এর জন্য নতুন লোগো, ইন্টার ও জেটব্রেইনস মনো ফন্ট, ফ্লোটিং বটম ডক এবং ৪-ধাপের অ্যানিমেটেড অনবোর্ডিং যোগ করা হয়েছে।",
+    "সেটিংস → অ্যাপ ডিজাইন (UI) থেকে যেকোনো সময় UI 1, UI 2 বা UI 3 নির্বাচন করতে পারবেন।"
   ]
 }

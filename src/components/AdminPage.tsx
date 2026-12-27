@@ -23,6 +23,7 @@ import { useLanguage } from '@/lib/i18n';
 import { useUiTheme } from '@/lib/uiTheme';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { Ui2Dashboard } from '@/components/Ui2Dashboard';
+import { Ui3Dashboard } from '@/components/Ui3Dashboard';
 import {
   type PendingTransaction,
   type HostelNoticeItem,
@@ -73,7 +74,55 @@ interface AdminPageProps {
 }
 
 export default function AdminPage(props: AdminPageProps) {
-  const { isUi2 } = useUiTheme();
+  const { isUi2, isUi3 } = useUiTheme();
+  if (isUi3) {
+    return (
+      <Ui3Dashboard
+        mode="admin"
+        onNavigate={props.onNavigate}
+        activeView={props.activeView}
+        onToggleRole={props.onToggleRole}
+        registeredName={props.registeredName}
+        registeredUsername={props.registeredUsername}
+        hostelName={props.hostelName}
+        monthName={props.monthName}
+        roommates={props.roommates}
+        calculations={props.calculations}
+        mealSchedule={props.mealSchedule}
+        onUpdateMealMenu={props.onUpdateMealMenu}
+        availability={props.availability}
+        onToggleAvailability={props.onToggleAvailability}
+        expensesList={props.expensesList}
+        foodDeposits={props.foodDeposits}
+        dailyMeals={props.dailyMeals}
+        fixedCosts={props.fixedCosts}
+        broadcastNotice={props.broadcastNotice}
+        onSendNotice={props.onSendNotice}
+        onAddDailyMeal={props.onAddDailyMeal}
+        onAddExpense={props.onAddExpense}
+        onDeleteExpense={props.onDeleteExpense}
+        onDeleteDeposit={props.onDeleteDeposit}
+        onAddDeposit={props.onAddDeposit}
+        currentUserId={props.currentUserId}
+        showToast={props.showToast}
+        onOpenInstallPwa={props.onOpenInstallPwa}
+        onLogout={props.onLogout}
+        isSuperAdmin={props.isSuperAdmin}
+        onOpenSuperAdmin={props.onOpenSuperAdmin}
+        pendingJoinRequests={props.pendingJoinRequests}
+        onApproveJoinRequest={props.onApproveJoinRequest}
+        onRejectJoinRequest={props.onRejectJoinRequest}
+        pendingTransactions={props.pendingTransactions}
+        onReviewPendingTransaction={props.onReviewPendingTransaction}
+        hostelNotices={props.hostelNotices}
+        onAddGuestMeal={props.onAddGuestMeal}
+        onAutoFillTodayMeals={props.onAutoFillTodayMeals}
+        defaultDailyWeight={props.defaultDailyWeight}
+        hasAvailableUpdate={props.hasAvailableUpdate}
+        onOpenUpdateModal={props.onOpenUpdateModal}
+      />
+    );
+  }
   if (isUi2) {
     return (
       <Ui2Dashboard

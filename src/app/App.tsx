@@ -31,6 +31,8 @@ import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
 import { UiVersionDualSwitch, useUiTheme, getBrandLogoSrc } from '@/lib/uiTheme';
 import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
+import { Ui3BottomNav } from '@/components/Ui3BottomNav';
+import { Ui3OnboardingShowcase } from '@/components/Ui3OnboardingShowcase';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
@@ -109,7 +111,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
-  const { isUi2 } = useUiTheme();
+  const { uiVersion, isUi2, isUi3 } = useUiTheme();
   const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -1189,7 +1191,7 @@ export default function App() {
 
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(uiVersion)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Master Transaction Register', 'সম্মিলিত লেনদেন তালিকা')}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Workspace', 'হোস্টেল ওয়ার্কস্পেস'))} • ${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))}</p>
         <p style="color: #94a3b8; font-size: 11px; margin: 2px 0 0 0;">${tr('Total Logged:', 'মোট লিপিবদ্ধ:')} <b>৳${n(totalExp.toLocaleString())}</b> (${n(expenses.length)} ${tr('records', 'টি রেকর্ড')})</p>
@@ -2012,7 +2014,7 @@ export default function App() {
   const handleExportMonthPDF = () => {
     const contentHtml = `
       <div style="text-align: center; margin-bottom: 30px;">
-        <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
+        <img src="${window.location.origin}${getBrandLogoSrc(uiVersion)}" style="height: 52px; object-fit: contain; margin-bottom: 8px;" />
         <h1 style="margin: 0; font-size: 22px;">${tr('Workspace Summary Report:', 'মাসিক সারসংক্ষেপ রিপোর্ট:')} ${escapeHtml(currentMonthObj?.hostels?.name || tr('Hostel Mess', 'হোস্টেল মেস'))}</h1>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">${escapeHtml(currentMonthObj?.name || tr('Current Month', 'চলতি মাস'))} • ${tr('Generated', 'তৈরি')} ${escapeHtml(n(new Date().toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })))}</p>
       </div>
@@ -2172,7 +2174,7 @@ export default function App() {
 
   return `<div class="receipt" style="${index !== displayedAccounts.length - 1 ? 'page-break-after: always;' : ''}">
     <div class="header">
-      <img src="${window.location.origin}${getBrandLogoSrc(isUi2)}" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
+      <img src="${window.location.origin}${getBrandLogoSrc(uiVersion)}" style="width: 64px; height: auto; object-fit: contain; display: block; margin: 0 auto 12px auto;" />
       <h1 class="hostel-name">${escapeHtml(hostelName)}</h1>
       <p class="meta">${tr('Official Account Statement', 'অফিশিয়াল হিসাব বিবরণী')}</p>
     </div>
@@ -2249,6 +2251,23 @@ export default function App() {
         },
       });
     };
+
+    if (isUi3) {
+      return (
+        <Ui3OnboardingShowcase
+          mode="auth"
+          onGoogleSignIn={handleGoogleSignIn}
+          signingInDesktop={signingInDesktop}
+          staySignedIn={staySignedIn}
+          onChangeStaySignedIn={(checked) => {
+            setStaySignedIn(checked);
+            try {
+              localStorage.setItem('ami_stay_signed_in', checked ? 'true' : 'false');
+            } catch {}
+          }}
+        />
+      );
+    }
 
     if (isUi2) {
       return (
@@ -3317,11 +3336,18 @@ export default function App() {
       )}
 
       {showUi2TourOverlay && (
-        <div className="fixed inset-0 z-[120] overflow-y-auto bg-white">
-          <Ui2OnboardingShowcase
-            mode="tour"
-            onFinishTour={() => setShowUi2TourOverlay(false)}
-          />
+        <div className={`fixed inset-0 z-[120] overflow-y-auto ${isUi3 ? 'bg-[#F2F2EE]' : 'bg-white'}`}>
+          {isUi3 ? (
+            <Ui3OnboardingShowcase
+              mode="tour"
+              onFinishTour={() => setShowUi2TourOverlay(false)}
+            />
+          ) : (
+            <Ui2OnboardingShowcase
+              mode="tour"
+              onFinishTour={() => setShowUi2TourOverlay(false)}
+            />
+          )}
         </div>
       )}
 
@@ -3395,9 +3421,11 @@ export default function App() {
 
       {/* If still initially resolving active month, avoid flashing onboarding */}
       {isInitialSyncing ? (
-        <div className={`min-h-dvh flex items-center justify-center font-sf-medium text-xs ${isUi2 ? 'bg-white text-[#58684b]' : 'bg-[#f3f3f1] text-[#8e8e8e]'}`}>
+        <div className={`min-h-dvh flex items-center justify-center font-sf-medium text-xs ${
+          isUi3 ? 'bg-[#F2F2EE] text-[#787875]' : isUi2 ? 'bg-white text-[#58684b]' : 'bg-[#f3f3f1] text-[#8e8e8e]'
+        }`}>
           <div className="flex flex-col items-center gap-3">
-            <img src={getBrandLogoSrc(isUi2)} alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
+            <img src={getBrandLogoSrc(uiVersion)} alt="Logo" className="h-9 w-auto object-contain animate-pulse" />
             <span>{tr('Loading workspace...', 'হোস্টেল লোড হচ্ছে...')}</span>
           </div>
         </div>
@@ -3591,7 +3619,9 @@ export default function App() {
           />
         )
       ) : (
-        <div className={`min-h-dvh overflow-x-clip pb-12 ui-page-shell ${isUi2 ? 'bg-white text-[#132a0a]' : 'bg-[#f3f3f1] text-[#141414]'}`}>
+        <div className={`min-h-dvh overflow-x-clip pb-12 ui-page-shell ${
+          isUi3 ? 'bg-[#F2F2EE] text-[#111111]' : isUi2 ? 'bg-white text-[#132a0a]' : 'bg-[#f3f3f1] text-[#141414]'
+        }`}>
           <DashboardHeader
             current={effectiveIsManager ? 'admin' : 'member'}
             activeView={activeView}
@@ -4035,9 +4065,11 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* UI 2 Quick Log directly inside Grocery / Log page */}
-                {isUi2 && (effectiveIsManager || currentHostel?.allow_member_expense_form) && (
-                  <div className="rounded-[24px] overflow-hidden border border-[#e4e7dc] bg-[#f5f6f2]">
+                {/* UI 2 & UI 3 Quick Log directly inside Grocery / Log page */}
+                {(isUi2 || isUi3) && (effectiveIsManager || currentHostel?.allow_member_expense_form) && (
+                  <div className={`rounded-[24px] overflow-hidden border ${
+                    isUi3 ? 'border-black/5 bg-[#FAF9F7]' : 'border-[#e4e7dc] bg-[#f5f6f2]'
+                  }`}>
                     <HostelLogEntryCard
                       roommates={roommates}
                       lockPaidByTo={effectiveIsManager ? undefined : registeredName}
@@ -4754,14 +4786,16 @@ export default function App() {
                     <LanguageDualSwitch />
                   </div>
 
-                  {/* UI Version Selector (UI 1 Classic vs UI 2 Neo Lime) */}
-                  <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] flex items-center justify-between gap-3">
+                  {/* UI Version Selector (UI 1 Classic vs UI 2 Neo Lime vs UI 3 Tally) */}
+                  <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] flex items-center justify-between gap-3 flex-wrap">
                     <div className="min-w-0 text-left">
                       <p className="font-sf-bold text-xs text-[#141414]">
                         {tr('Interface Design', 'অ্যাপ ডিজাইন (UI)')}
                       </p>
                       <p className="font-sf-regular text-[10px] text-[#626262] truncate">
-                        {isUi2
+                        {isUi3
+                          ? tr('UI 3 Active • Tally° Industrial Minimalist', 'UI 3 চালু • ইন্ডাস্ট্রিয়াল মিনিমালিস্ট ডিজাইন')
+                          : isUi2
                           ? tr('UI 2 Active • Neo Lime & Floating Dock', 'UI 2 চালু • নিও লাইম আধুনিক ডিজাইন')
                           : tr('UI 1 Active • Classic Warm Slate', 'UI 1 চালু • ক্লাসিক ডিজাইন')}
                       </p>
@@ -4769,11 +4803,15 @@ export default function App() {
                     <UiVersionDualSwitch />
                   </div>
 
-                  {isUi2 && (
+                  {(isUi2 || isUi3) && (
                     <button
                       type="button"
                       onClick={() => setShowUi2TourOverlay(true)}
-                      className="w-full py-2.5 bg-[#132a0a] hover:bg-[#1c3e10] text-[#b4f000] rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
+                      className={`w-full py-2.5 rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98 ${
+                        isUi3
+                          ? 'bg-[#111111] hover:bg-[#1f1f1d] text-white'
+                          : 'bg-[#132a0a] hover:bg-[#1c3e10] text-[#b4f000]'
+                      }`}
                     >
                       <Sparkles size={14} />
                       <span>{tr('Preview 4-Screen Onboarding Tour', '৪-ধাপের অনবোর্ডিং ট্যুর দেখুন')}</span>
@@ -4932,7 +4970,13 @@ export default function App() {
         </div>
       )}
 
-      {/* UI 2 Persistent Floating Deep-Forest Dock across Dashboard & Subpages */}
+      {/* UI 2 & UI 3 Persistent Floating Dock across Dashboard & Subpages */}
+      {isUi3 && session && !isInitialSyncing && activeMonthId && !isHostelLocked && activeView !== 'super-admin' && !showUi2TourOverlay && (
+        <Ui3BottomNav
+          activeView={activeView}
+          onNavigate={handleNavClick}
+        />
+      )}
       {isUi2 && session && !isInitialSyncing && activeMonthId && !isHostelLocked && activeView !== 'super-admin' && !showUi2TourOverlay && (
         <Ui2BottomNav
           activeView={activeView}
