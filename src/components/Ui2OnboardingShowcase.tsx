@@ -318,26 +318,42 @@ export function Ui2OnboardingShowcase({
 
   const slides = [
     {
-      headlineEn: 'EXPERIENCE SMART HOSTEL WALLET',
-      headlineBn: 'স্মার্ট হোস্টেল হিসাব এক জায়গায়',
+      leadEn: 'Experience your ',
+      accentEn: 'smart hostel ',
+      tailEn: 'wallet.',
+      leadBn: 'স্মার্ট ',
+      accentBn: 'হোস্টেল হিসাব ',
+      tailBn: 'এক জায়গায়।',
       descEn: 'Nur, Anas & Didar track shared deposits, fixed bills, and live meal balances effortlessly.',
       descBn: 'নূর, আনাস ও দিদার মিলে সহজেই হোস্টেলের জমা, ফিক্সড বিল ও লাইভ মিল ব্যালেন্স দেখুন।',
     },
     {
-      headlineEn: 'INSTANT MEALS & PER-MEAL RATE',
-      headlineBn: 'দৈনিক মিল ও সঠিক মিল রেট',
+      leadEn: 'Instant ',
+      accentEn: 'meals & rate ',
+      tailEn: 'calculated live.',
+      leadBn: 'দৈনিক মিল ও ',
+      accentBn: 'সঠিক মিল রেট ',
+      tailBn: 'তাৎক্ষণিক হিসাব।',
       descEn: 'Daily meals, guest counts, and automatic per-meal rate calculated accurately in real time.',
       descBn: 'প্রতিদিনের মিল, অতিথি মিল ও মিল প্রতি খরচ স্বয়ংক্রিয়ভাবে হিসাব হবে নিমিষেই।',
     },
     {
-      headlineEn: 'MEMBER ACCOUNTS & LIVE MEAL BALANCE',
-      headlineBn: 'সদস্যদের হিসাব ও লাইভ ব্যালেন্স',
+      leadEn: 'Member accounts & ',
+      accentEn: 'live meal balance ',
+      tailEn: 'always clear.',
+      leadBn: 'সদস্যদের হিসাব ও ',
+      accentBn: 'লাইভ মিল ব্যালেন্স ',
+      tailBn: 'সম্পূর্ণ স্বচ্ছ।',
       descEn: 'Clear credited and debited balances for every flatmate so everyone sees exact dues anytime.',
       descBn: 'প্রতিটি সদস্যের জমা ও বাকি আলাদাভাবে দেখুন পরিষ্কার রঙ ও পূর্ণসংখ্যায়।',
     },
     {
-      headlineEn: "RECENT EXPENSE & TODAY'S BAZAR",
-      headlineBn: 'সাম্প্রতিক খরচ ও আজকের বাজার',
+      leadEn: 'Recent ',
+      accentEn: "expense & today's bazar ",
+      tailEn: 'synced together.',
+      leadBn: 'সাম্প্রতিক খরচ ও ',
+      accentBn: 'আজকের বাজার ',
+      tailBn: 'সবসময় একসাথে।',
       descEn: "Track grocery items, rotating bazar turns for Nur, Anas & Didar, and live approvals together.",
       descBn: 'নূর, আনাস ও দিদারের বাজারের পালা এবং প্রতিদিনের বাজার খরচ একসাথে পরিচালনা করুন।',
     },
@@ -429,95 +445,20 @@ export function Ui2OnboardingShowcase({
 
   const googleSvg = (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-      <path fill="#132a0a" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="#132a0a" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="#132a0a" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-      <path fill="#132a0a" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
     </svg>
-  );
-
-  const primaryCtaButton =
-    mode === 'tour' ? (
-      <motion.button
-        key="primary-tour"
-        layout="position"
-        type="button"
-        onClick={onFinishTour}
-        className="flex-1 h-[48px] px-4 rounded-full bg-[#b4f000] hover:bg-[#a6de00] text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors active:scale-98 cursor-pointer"
-      >
-        <ShieldCheck size={15} />
-        <span className="truncate">{tr('Enter Workspace', 'অ্যাপে প্রবেশ করুন')}</span>
-      </motion.button>
-    ) : (
-      <motion.button
-        key="primary-google"
-        layout="position"
-        type="button"
-        disabled={signingInDesktop}
-        onClick={onGoogleSignIn}
-        className="flex-1 h-[48px] px-4 rounded-full bg-[#b4f000] hover:bg-[#a6de00] disabled:opacity-60 text-[#132a0a] font-sf-black text-xs flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-98 cursor-pointer"
-      >
-        {googleSvg}
-        <span className="truncate">
-          {signingInDesktop
-            ? tr('Signing in...', 'সাইন ইন হচ্ছে...')
-            : tr('Sign in with Google', 'Google সাইন ইন')}
-        </span>
-      </motion.button>
-    );
-
-  const compactNavButton = (
-    <motion.button
-      key="compact-nav"
-      layout="position"
-      type="button"
-      onClick={isLast ? handleBack : handleNext}
-      aria-label={isLast ? tr('Back', 'পিছনে') : tr('Next', 'পরবর্তী')}
-      className="w-[26%] min-w-[84px] max-w-[110px] shrink-0 h-[48px] px-3 rounded-full bg-[#132a0a] hover:bg-[#1c3d10] text-white font-sf-bold text-xs flex items-center justify-center gap-1 shadow-lg shadow-[#132a0a]/15 transition-colors active:scale-97 cursor-pointer"
-    >
-      {isLast ? (
-        <>
-          <ArrowLeft size={15} className="text-[#b4f000] shrink-0" />
-          <span>{tr('Back', 'পিছনে')}</span>
-        </>
-      ) : (
-        <>
-          <span>{tr('Next', 'পরবর্তী')}</span>
-          <ArrowRight size={15} className="text-[#b4f000] shrink-0" />
-        </>
-      )}
-    </motion.button>
   );
 
   return (
     <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between overflow-x-clip">
-      {/* Clean Top Bar: Skip stays at top-right */}
-      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-1 flex items-center justify-end gap-2 shrink-0 min-h-[42px]">
-        {(!isLast || mode === 'tour') && (
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="px-3.5 py-1.5 rounded-full bg-[#f4f6ee] hover:bg-[#e6ecd8] text-[11px] font-sf-bold text-[#132a0a] transition-colors cursor-pointer"
-          >
-            {tr('Skip', 'স্কিপ')}
-          </button>
-        )}
-      </header>
-
-      {/* Main Content centered cleanly in the middle between Skip (top) and @NURHASAN4421 (bottom) */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-2 flex flex-col items-center justify-center">
-        {/* Big Middle-Positioned Ami Bachelor Brand Logo */}
-        <div className="w-full flex justify-center mb-3 sm:mb-5">
-          <img
-            src="/logo-ui2.png"
-            alt="Ami Bachelor"
-            className="h-14 sm:h-16 md:h-[72px] w-auto object-contain mx-auto"
-          />
-        </div>
-
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-10 items-center">
-          {/* Swipeable Animated Vector Stage (zero outer rounded container/background!) */}
-          <div className="lg:col-span-6 flex flex-col items-center justify-center">
+      {/* Kolo-Inspired Editorial Layout: Top Illustration -> Left Logo, Headline & Dots -> Full-Width CTA Pill + Centered Skip */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial">
+          {/* Top Open Vector Visual Stage (Upper viewport on Mobile, Left Column on Desktop) */}
+          <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4">
             <motion.div
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
@@ -537,9 +478,44 @@ export function Ui2OnboardingShowcase({
                 </motion.div>
               </AnimatePresence>
             </motion.div>
+          </div>
 
-            {/* Minimal Swipe Dots (no "Step 1 of 4" numbers or top back button) */}
-            <div className="flex items-center justify-center gap-1.5 mt-1">
+          {/* Lower Editorial Column: Left-Aligned Logo -> Two-Tone Headline -> Desc -> Left Dots -> Full-Width CTA + Centered Skip */}
+          <div className="lg:col-span-6 flex flex-col items-start text-left max-w-[420px] mx-auto lg:mx-0 w-full pb-1">
+            {/* Left-Aligned Compact Brand Logo */}
+            <div className="mb-3.5 flex items-center justify-start">
+              <img
+                src="/logo-ui2.png"
+                alt="Ami Bachelor"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+            </div>
+
+            {/* Left-Aligned Bold Two-Tone Headline & Subtitle */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`copy-${lang}-${step}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.22 }}
+                className="space-y-2.5 mb-4 w-full"
+              >
+                <h1 className="font-sf-black text-[27px] sm:text-[34px] lg:text-[36px] text-[#132a0a] tracking-tight leading-[1.08]">
+                  {tr(current.leadEn, current.leadBn)}
+                  <span className="text-[#4f8a00]">
+                    {tr(current.accentEn, current.accentBn)}
+                  </span>
+                  {tr(current.tailEn, current.tailBn)}
+                </h1>
+                <p className="font-sf-medium text-[13px] sm:text-sm text-[#58684b] leading-relaxed max-w-[36ch]">
+                  {tr(current.descEn, current.descBn)}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Left-Aligned Compact Pagination Dots */}
+            <div className="flex items-center justify-start gap-1.5 mb-6" data-ui2-dots="true">
               {slides.map((_, idx) => (
                 <button
                   key={idx}
@@ -548,55 +524,79 @@ export function Ui2OnboardingShowcase({
                   aria-label={`Slide ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === step
-                      ? 'w-6 bg-[#132a0a]'
+                      ? 'w-5 bg-[#4f8a00]'
                       : 'w-1.5 bg-[#d6dec7] hover:bg-[#a6b58f]'
                   }`}
                 />
               ))}
             </div>
-          </div>
 
-          {/* Right / Bottom: Bold Copy + Dynamic Swap Buttons */}
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left max-w-[360px] sm:max-w-[400px] mx-auto w-full">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`copy-${lang}-${step}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.22 }}
-                className="space-y-2 mb-4"
-              >
-                <h1 className="font-sf-black text-[23px] sm:text-[28px] lg:text-[32px] text-[#132a0a] tracking-tight leading-[1.06] uppercase">
-                  {tr(current.headlineEn, current.headlineBn)}
-                </h1>
-                <p className="font-sf-medium text-xs sm:text-sm text-[#58684b] leading-relaxed">
-                  {tr(current.descEn, current.descBn)}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+            {/* Full-Width Bottom Thumb-Zone Pill CTA + Centered Skip / Back Directly Below */}
+            <div className="w-full space-y-2.5">
+              {!isLast ? (
+                <motion.button
+                  key="ui2-kolo-next-pill"
+                  layout="position"
+                  type="button"
+                  onClick={handleNext}
+                  className="w-full h-[52px] px-6 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer"
+                >
+                  <span>{tr('Next', 'পরবর্তী')}</span>
+                </motion.button>
+              ) : mode === 'tour' ? (
+                <motion.button
+                  key="ui2-kolo-tour-pill"
+                  layout="position"
+                  type="button"
+                  onClick={onFinishTour}
+                  className="w-full h-[52px] px-6 rounded-full bg-gradient-to-r from-[#c8ff24] via-[#a3e000] to-[#74ad00] hover:brightness-97 text-[#132a0a] font-sf-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#a3e000]/25 transition-all active:scale-98 cursor-pointer"
+                >
+                  <ShieldCheck size={16} />
+                  <span>{tr('Enter Workspace', 'অ্যাপে প্রবেশ করুন')}</span>
+                </motion.button>
+              ) : (
+                <motion.button
+                  key="ui2-kolo-google-pill"
+                  layout="position"
+                  type="button"
+                  disabled={signingInDesktop}
+                  onClick={onGoogleSignIn}
+                  className="w-full h-[52px] px-6 rounded-full bg-[#132a0a] hover:bg-[#1c3d10] disabled:opacity-60 text-white font-sf-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-[#132a0a]/20 transition-all active:scale-98 cursor-pointer"
+                >
+                  {googleSvg}
+                  <span>
+                    {signingInDesktop
+                      ? tr('Signing in...', 'সাইন ইন হচ্ছে...')
+                      : tr('Sign in with Google', 'Google দিয়ে সাইন ইন করুন')}
+                  </span>
+                </motion.button>
+              )}
 
-            {/* Dynamic Side-Swapping Pill Row:
-                Slides 1-3: [ Sign in with Google ]  [ Next -> (25%) ]
-                Last Slide: [ <- Back (25%) ]        [ Sign in with Google ] */}
-            <div className="w-full space-y-3">
-              <div className="w-full flex items-center gap-2.5">
-                {isLast ? (
-                  <>
-                    {compactNavButton}
-                    {primaryCtaButton}
-                  </>
+              {/* Centered Secondary Action right underneath Pill (Kolo "Skip" placement) */}
+              <div className="flex items-center justify-center gap-5 pt-1">
+                {!isLast ? (
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="py-1.5 px-3 text-xs font-sf-bold text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer"
+                  >
+                    {tr('Skip', 'স্কিপ')}
+                  </button>
                 ) : (
-                  <>
-                    {primaryCtaButton}
-                    {compactNavButton}
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="py-1.5 px-3 text-xs font-sf-bold text-[#58684b] hover:text-[#132a0a] transition-colors cursor-pointer flex items-center gap-1"
+                  >
+                    <ArrowLeft size={13} />
+                    <span>{tr('Back', 'পিছনে')}</span>
+                  </button>
                 )}
               </div>
 
               {/* Stay Signed In Mini Checkbox */}
-              {mode === 'auth' && onChangeStaySignedIn && (
-                <label className="flex items-center justify-center lg:justify-start gap-2 cursor-pointer select-none">
+              {isLast && mode === 'auth' && onChangeStaySignedIn && (
+                <label className="flex items-center justify-center gap-2 pt-0.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={staySignedIn}

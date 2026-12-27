@@ -1,16 +1,14 @@
 {
-  "version": "2.3.1",
+  "version": "2.3.2",
   "releasedAt": "2026-12-27",
-  "titleEn": "UI 2 Subtle Dot-Matrix Cards & Cleanup",
-  "titleBn": "UI 2 কার্ডে সফট ডট ডিজাইন যুক্ত হয়েছে",
+  "titleEn": "UI 2 Editorial Onboarding Layout",
+  "titleBn": "UI 2 নতুন অনবোর্ডিং লেআউট",
   "notesEn": [
-    "Removed UI 3 theme cleanly to keep the interface focused on UI 1 Classic and UI 2 Neo Lime.",
-    "Added a subtle low-opacity dot-matrix texture across UI 2 surface cards, hero banners, and onboarding cards.",
-    "Fixed version bump so the in-app Software Update dialog delivers this update immediately."
+    "Updated UI 2 onboarding screens with left-aligned logo, two-tone accent headline, pagination dots, and a full-width Next / Google Sign-In pill with Skip centered below.",
+    "Preserved subtle low-opacity dot-matrix card textures across UI 2 surface, forest, and lime cards."
   ],
   "notesBn": [
-    "UI 3 থিম সম্পূর্ণ সরিয়ে UI 1 এবং UI 2-তে ফোকাস করা হয়েছে।",
-    "UI 2-এর সব কার্ড ও হিরো ব্যানারে হালকা অপাসিটির ডট-ম্যাট্রিক্স ডিজাইন যুক্ত করা হয়েছে।",
-    "ভার্সন আপডেট করা হয়েছে যাতে অ্যাপের ভেতরেই আপডেট পপআপ দেখা যায়।"
+    "UI 2 অনবোর্ডিংয়ে বাম-সারিবদ্ধ লোগো, দুই-রঙা শিরোনাম, ডট ইন্ডিকেটর এবং নিচে ফুল-উইডথ বাটন ও Skip যুক্ত হয়েছে।",
+    "UI 2-এর কার্ডগুলোতে হালকা অপাসিটির ডট-ম্যাট্রিক্স ডিজাইন অক্ষুণ্ণ রাখা হয়েছে।"
   ]
 }
