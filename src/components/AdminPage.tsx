@@ -20,7 +20,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { useUiTheme } from '@/lib/uiTheme';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
+import { Ui2Dashboard } from '@/components/Ui2Dashboard';
 import {
   type PendingTransaction,
   type HostelNoticeItem,
@@ -70,7 +72,58 @@ interface AdminPageProps {
   onOpenUpdateModal?: () => void;
 }
 
-export default function AdminPage({
+export default function AdminPage(props: AdminPageProps) {
+  const { isUi2 } = useUiTheme();
+  if (isUi2) {
+    return (
+      <Ui2Dashboard
+        mode="admin"
+        onNavigate={props.onNavigate}
+        activeView={props.activeView}
+        onToggleRole={props.onToggleRole}
+        registeredName={props.registeredName}
+        registeredUsername={props.registeredUsername}
+        hostelName={props.hostelName}
+        monthName={props.monthName}
+        roommates={props.roommates}
+        calculations={props.calculations}
+        availability={props.availability}
+        onToggleAvailability={props.onToggleAvailability}
+        expensesList={props.expensesList}
+        foodDeposits={props.foodDeposits}
+        dailyMeals={props.dailyMeals}
+        fixedCosts={props.fixedCosts}
+        broadcastNotice={props.broadcastNotice}
+        onSendNotice={props.onSendNotice}
+        onAddDailyMeal={props.onAddDailyMeal}
+        onAddExpense={props.onAddExpense}
+        onDeleteExpense={props.onDeleteExpense}
+        onDeleteDeposit={props.onDeleteDeposit}
+        onAddDeposit={props.onAddDeposit}
+        currentUserId={props.currentUserId}
+        showToast={props.showToast}
+        onOpenInstallPwa={props.onOpenInstallPwa}
+        onLogout={props.onLogout}
+        isSuperAdmin={props.isSuperAdmin}
+        onOpenSuperAdmin={props.onOpenSuperAdmin}
+        pendingJoinRequests={props.pendingJoinRequests}
+        onApproveJoinRequest={props.onApproveJoinRequest}
+        onRejectJoinRequest={props.onRejectJoinRequest}
+        pendingTransactions={props.pendingTransactions}
+        onReviewPendingTransaction={props.onReviewPendingTransaction}
+        hostelNotices={props.hostelNotices}
+        onAddGuestMeal={props.onAddGuestMeal}
+        onAutoFillTodayMeals={props.onAutoFillTodayMeals}
+        defaultDailyWeight={props.defaultDailyWeight}
+        hasAvailableUpdate={props.hasAvailableUpdate}
+        onOpenUpdateModal={props.onOpenUpdateModal}
+      />
+    );
+  }
+  return <ClassicAdminPage {...props} />;
+}
+
+function ClassicAdminPage({
   onNavigate,
   activeView = 'dashboard',
   onToggleRole,

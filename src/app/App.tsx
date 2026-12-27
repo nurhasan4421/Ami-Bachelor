@@ -28,6 +28,9 @@ import { AboutPage } from '@/components/AboutPage';
 import { BazarDutyStrip } from '@/components/BazarDutySection';
 import { MultiMonthCalculation } from '@/components/MultiMonthCalculation';
 import { calculateMonthAccounts, roundWhole } from '@/lib/monthCalculations';
+import { UiVersionDualSwitch, useUiTheme } from '@/lib/uiTheme';
+import { Ui2BottomNav } from '@/components/Ui2BottomNav';
+import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
 import { generatePrintableDoc, openPrintableWindow, escapeHtml } from '@/lib/pdfReportTemplate';
 import { useLanguage, LanguageDualSwitch } from '@/lib/i18n';
@@ -105,6 +108,8 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
+  const { isUi2 } = useUiTheme();
+  const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [months, setMonths] = useState<MonthSheet[]>([]);
@@ -2238,8 +2243,28 @@ export default function App() {
       });
     };
 
+    if (isUi2) {
+      return (
+        <Ui2OnboardingShowcase
+          mode="auth"
+          onGoogleSignIn={handleGoogleSignIn}
+          signingInDesktop={signingInDesktop}
+          staySignedIn={staySignedIn}
+          onChangeStaySignedIn={(checked) => {
+            setStaySignedIn(checked);
+            try {
+              localStorage.setItem('ami_stay_signed_in', checked ? 'true' : 'false');
+            } catch {}
+          }}
+        />
+      );
+    }
+
     return (
-      <div className="min-h-dvh w-full bg-[#f3f3f1] flex items-center justify-center p-4">
+      <div className="min-h-dvh w-full bg-[#f3f3f1] flex items-center justify-center p-4 relative">
+        <div className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] right-4 z-20">
+          <UiVersionDualSwitch compact />
+        </div>
         <div className="w-full max-w-[280px] sm:max-w-[300px] text-center relative mx-auto my-auto">
           <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform mb-2" />
           <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mb-6">@NURHASAN4421</p>
@@ -3287,6 +3312,15 @@ export default function App() {
         </div>
       )}
 
+      {showUi2TourOverlay && (
+        <div className="fixed inset-0 z-[120] overflow-y-auto bg-white">
+          <Ui2OnboardingShowcase
+            mode="tour"
+            onFinishTour={() => setShowUi2TourOverlay(false)}
+          />
+        </div>
+      )}
+
       {/* Toast Notification Banner: Mini Unobtrusive Bottom-Center Pill */}
       <AnimatePresence>
         {toast && (
@@ -3389,6 +3423,7 @@ export default function App() {
           onOpenSuperAdmin={() => setActiveView('super-admin')}
           onLogout={handleLogout}
           onRefreshHostels={fetchMonthsAndHostels}
+          onReplayTour={() => setShowUi2TourOverlay(true)}
           onJoined={async (id: string) => {
             await fetchMonthsAndHostels();
             setActiveMonthId(id);
@@ -3552,7 +3587,7 @@ export default function App() {
           />
         )
       ) : (
-        <div className="min-h-dvh overflow-x-clip bg-[#f3f3f1] text-[#141414] pb-12">
+        <div className={`min-h-dvh overflow-x-clip pb-12 ui-page-shell ${isUi2 ? 'bg-white text-[#132a0a]' : 'bg-[#f3f3f1] text-[#141414]'}`}>
           <DashboardHeader
             current={effectiveIsManager ? 'admin' : 'member'}
             activeView={activeView}
@@ -3578,12 +3613,12 @@ export default function App() {
             onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
           />
 
-          <main className="dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] lg:max-w-[900px]">
+          <main className={`dashboard mx-auto flex w-[calc(100%-32px)] flex-col gap-[16px] pb-[32px] ui-main-container ${isUi2 ? 'max-w-[1060px]' : 'lg:max-w-[900px]'}`}>
             {/* View: Timeline */}
             {activeView === 'timeline' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Hero Month Card */}
-                <section className="relative rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] p-[20px] text-[#e5e6e1] shadow-xl">
+                <section className="relative rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] p-[20px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div className="flex flex-col gap-2.5 pr-14 text-left">
                     <h2 className="font-sf-bold text-2xl text-white">
                       {currentMonthObj?.name || tr('Current Month', 'চলতি মাস')}
@@ -3787,7 +3822,7 @@ export default function App() {
             {activeView === 'fixed-costs' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Hero Summary Card */}
-                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
+                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div>
                     <p className="font-sf-bold text-[15px] leading-snug text-white">
                       {currentMonthObj?.name
@@ -3814,7 +3849,7 @@ export default function App() {
                   </div>
                 </section>
 
-                <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6]">
+                <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] ui-surface-card">
                   <FixedCostsManager
                     isManager={effectiveIsManager}
                     fixedCosts={fixedCosts}
@@ -3883,7 +3918,7 @@ export default function App() {
             {activeView === 'meals' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Hero Meal Summary */}
-                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
+                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-sf-bold text-[15px] leading-snug text-white">
@@ -3967,7 +4002,7 @@ export default function App() {
             {activeView === 'expenses' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Hero Expenses Summary */}
-                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
+                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-sf-bold text-[15px] leading-snug text-white">
@@ -4134,7 +4169,7 @@ export default function App() {
             {activeView === 'accounts' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Top Card */}
-                <section className="flex items-center justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[20px] text-[#e5e6e1] shadow-xl">
+                <section className="flex items-center justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[20px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div>
                     {currentMonthObj?.name && (
                       <p className="font-sf-bold text-[16px] leading-tight text-white uppercase tracking-wide">
@@ -4159,7 +4194,7 @@ export default function App() {
                   )}
                 </section>
 
-                <div className="rounded-[24px] bg-[#e5e6e1] border border-[#d6d6d6] overflow-hidden">
+                <div className="rounded-[24px] bg-[#e5e6e1] border border-[#d6d6d6] overflow-hidden ui-surface-card">
                   {displayedAccounts.map((acc) => (
                     <IndividualAccount
                       key={acc.name}
@@ -4384,7 +4419,7 @@ export default function App() {
             {activeView === 'settings' && (
               <div className="flex flex-col gap-[16px]">
                 {/* Workspace Invite Security Code Card */}
-                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl">
+                <section className="flex h-[180px] flex-col justify-between rounded-[24px] bg-[linear-gradient(113.5deg,#212121_0.77%,#000_100%)] px-[23px] py-[19px] text-[#e5e6e1] shadow-xl ui-hero-forest">
                   <div>
                     <span className="font-sf-regular text-[9px] text-[#8e8e8e] uppercase tracking-wider">
                       {tr('Workspace Invite Security Code', 'হোস্টেল ইনভাইট সিকিউরিটি কোড')}
@@ -4689,11 +4724,37 @@ export default function App() {
                 </div>
 
                 {/* Account & Mode Control Card */}
-                <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3.5">
+                <div className="rounded-[24px] bg-[#e5e6e1] p-[20px] border border-[#d6d6d6] space-y-3.5 ui-surface-card">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-sf-bold text-base text-[#141414] text-left">{tr('Account & Mode Control', 'অ্যাকাউন্ট ও মোড নিয়ন্ত্রণ')}</h3>
                     <LanguageDualSwitch />
                   </div>
+
+                  {/* UI Version Selector (UI 1 Classic vs UI 2 Neo Lime) */}
+                  <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] flex items-center justify-between gap-3">
+                    <div className="min-w-0 text-left">
+                      <p className="font-sf-bold text-xs text-[#141414]">
+                        {tr('Interface Design', 'অ্যাপ ডিজাইন (UI)')}
+                      </p>
+                      <p className="font-sf-regular text-[10px] text-[#626262] truncate">
+                        {isUi2
+                          ? tr('UI 2 Active • Neo Lime & Floating Dock', 'UI 2 চালু • নিও লাইম আধুনিক ডিজাইন')
+                          : tr('UI 1 Active • Classic Warm Slate', 'UI 1 চালু • ক্লাসিক ডিজাইন')}
+                      </p>
+                    </div>
+                    <UiVersionDualSwitch />
+                  </div>
+
+                  {isUi2 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowUi2TourOverlay(true)}
+                      className="w-full py-2.5 bg-[#132a0a] hover:bg-[#1c3e10] text-[#b4f000] rounded-[12px] font-sf-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-98"
+                    >
+                      <Sparkles size={14} />
+                      <span>{tr('Preview 4-Screen Onboarding Tour', '৪-ধাপের অনবোর্ডিং ট্যুর দেখুন')}</span>
+                    </button>
+                  )}
                   <div className="p-3.5 bg-white rounded-[14px] border border-[#d6d6d6] space-y-2.5 text-left">
                     <div>
                       <p className="font-sf-regular text-[9px] text-[#626262] uppercase tracking-wider">
@@ -4845,6 +4906,15 @@ export default function App() {
             )}
           </main>
         </div>
+      )}
+
+      {/* UI 2 Persistent Floating Deep-Forest Dock across Dashboard & Subpages */}
+      {isUi2 && session && !isInitialSyncing && activeMonthId && !isHostelLocked && activeView !== 'super-admin' && !showUi2TourOverlay && (
+        <Ui2BottomNav
+          activeView={activeView}
+          onNavigate={handleNavClick}
+          isManager={effectiveIsManager}
+        />
       )}
     </div>
   );

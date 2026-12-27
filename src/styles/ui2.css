@@ -1,0 +1,63 @@
+/*
+ * Scoped UI 2 ("Neo-Lime Fintech") styles.
+ * UI 1 uses zero rules from this file; everything activates strictly when
+ * <html data-ui-theme="ui2"> is set.
+ */
+
+html[data-ui-theme="ui2"] {
+  background-color: #ffffff;
+  color: #132a0a;
+}
+
+html[data-ui-theme="ui2"] .ui-page-shell {
+  background-color: #ffffff !important;
+  color: #132a0a !important;
+  padding-bottom: 108px !important;
+}
+
+html[data-ui-theme="ui2"] .ui-main-container {
+  padding-top: 8px;
+}
+
+/* Soft fintech surface cards replacing warm grey #e5e6e1 */
+html[data-ui-theme="ui2"] .ui-surface-card {
+  background-color: #f5f6f2 !important;
+  border-color: #e4e7dc !important;
+  border-radius: 24px !important;
+}
+
+/* Deep Forest / Volt Lime Hero Banner Cards on Subpages */
+html[data-ui-theme="ui2"] .ui-hero-forest {
+  background: linear-gradient(135deg, #16330b 0%, #0d1f06 100%) !important;
+  border: 1px solid #244816 !important;
+  color: #f4f7ec !important;
+  border-radius: 26px !important;
+}
+
+html[data-ui-theme="ui2"] .ui-hero-lime {
+  background: linear-gradient(135deg, #c1fa18 0%, #a5e600 100%) !important;
+  border: 1px solid #96d400 !important;
+  color: #132a0a !important;
+  border-radius: 26px !important;
+}
+
+html[data-ui-theme="ui2"] .ui-hero-lime .ui-hero-muted {
+  color: #2f4d18 !important;
+}
+
+/* Floating Bottom Dock safe space */
+@media (min-width: 1024px) {
+  html[data-ui-theme="ui2"] .ui-page-shell {
+    padding-bottom: 112px !important;
+  }
+}
+
+/* Smooth animated shimmer utility for UI 2 vector badges */
+@keyframes ui2Float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.ui2-float {
+  animation: ui2Float 3.4s ease-in-out infinite;
+}

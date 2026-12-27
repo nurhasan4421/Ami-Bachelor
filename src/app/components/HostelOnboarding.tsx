@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../supabaseClient';
 import { Building, KeyRound, ArrowLeft, Loader2, Copy, Check, UserCircle, ShieldCheck, Eye, AlertCircle, Trash2, Clock, LogOut, AtSign, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { useLanguage, LanguageDualSwitch } from '../../lib/i18n';
+import { UiVersionDualSwitch, useUiTheme } from '../../lib/uiTheme';
 
 interface HostelData { 
   id: number | string; 
@@ -25,6 +26,7 @@ interface HostelOnboardingProps {
   onOpenSuperAdmin?: () => void;
   onLogout?: () => void;
   onRefreshHostels?: () => void;
+  onReplayTour?: () => void;
 }
 
 const MAX_HOSTELS = 2;
@@ -41,9 +43,11 @@ export function HostelOnboarding({
   onProfileUpdated,
   onOpenSuperAdmin,
   onLogout,
-  onRefreshHostels
+  onRefreshHostels,
+  onReplayTour
 }: HostelOnboardingProps) {
   const { tr, n } = useLanguage();
+  const { isUi2 } = useUiTheme();
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');
   const [hostelName, setHostelName] = useState('');
   const [managerName, setManagerName] = useState('');
@@ -477,7 +481,11 @@ export function HostelOnboarding({
   };
 
   return (
-    <div className="flex flex-col min-h-dvh h-dvh max-h-dvh overflow-y-auto overscroll-none bg-[#f3f3f1] text-[#141414] font-sans">
+    <div
+      className={`flex flex-col min-h-dvh h-dvh max-h-dvh overflow-y-auto overscroll-none font-sans ${
+        isUi2 ? 'bg-white text-[#132a0a]' : 'bg-[#f3f3f1] text-[#141414]'
+      }`}
+    >
       {/* Top Header Bar at exact same Y-axis position */}
       <div className="pt-[calc(env(safe-area-inset-top,0px)+12px)] px-4 sm:px-5 pb-2 flex justify-between items-center max-w-md w-full mx-auto shrink-0">
         {mode === 'select' ? (
@@ -517,8 +525,19 @@ export function HostelOnboarding({
           <div className="text-center mb-4">
             <img src="/logo.png" alt="Ami Bachelor Logo" className="w-32 h-auto md:w-36 mx-auto object-contain hover:scale-105 transition-transform" />
             <p className="text-[9px] font-black text-slate-400 opacity-60 uppercase tracking-[0.3em] mt-1.5 mb-2">@NURHASAN4421</p>
-            <div className="flex justify-center mt-1">
+            <div className="flex justify-center items-center gap-1.5 flex-wrap mt-1">
+              <UiVersionDualSwitch compact />
               <LanguageDualSwitch />
+              {isUi2 && onReplayTour && (
+                <button
+                  type="button"
+                  onClick={onReplayTour}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#b4f000] text-[#132a0a] text-[10px] font-sf-black cursor-pointer hover:brightness-95 transition-all"
+                >
+                  <Sparkles size={10} />
+                  <span>{tr('Tour', 'ট্যুর')}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -594,16 +613,27 @@ export function HostelOnboarding({
                     </div>
                   )}
                   <div className="space-y-3">
-                    {/* Filled Red Join Hostel Button with same width as phone sign-in */}
                     <button 
                       onClick={() => { setMode('join'); setJoinSuccessMsg(''); setError(''); }} 
                       disabled={!canJoin} 
-                      className="w-full max-w-[280px] mx-auto py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-md shadow-red-600/20 active:scale-98 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className={`w-full max-w-[280px] mx-auto py-3 font-bold text-xs active:scale-98 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50 ${
+                        isUi2
+                          ? 'rounded-full bg-[#132a0a] hover:bg-[#1b3c0e] text-white shadow-md shadow-[#132a0a]/15'
+                          : 'rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20'
+                      }`}
                     >
                       {tr('Join Hostel', 'হোস্টেলে যুক্ত হোন')}
                     </button>
                     <div className="text-center">
-                      <button onClick={() => { setMode('create'); setError(''); }} disabled={!canCreate} className="text-xs font-black text-blue-600 hover:text-blue-800 transition-colors disabled:opacity-50 cursor-pointer">
+                      <button
+                        onClick={() => { setMode('create'); setError(''); }}
+                        disabled={!canCreate}
+                        className={`text-xs font-black transition-colors disabled:opacity-50 cursor-pointer ${
+                          isUi2
+                            ? 'w-full max-w-[280px] mx-auto py-2.5 rounded-full bg-[#b4f000] hover:brightness-95 text-[#132a0a] block'
+                            : 'text-blue-600 hover:text-blue-800'
+                        }`}
+                      >
                         {canCreate ? tr('Create New Hostel', 'নতুন হোস্টেল তৈরি করুন') : tr(`Create limit reached (${MAX_HOSTELS})`, `তৈরির সীমা পূর্ণ (${n(MAX_HOSTELS)})`)}
                       </button>
                     </div>

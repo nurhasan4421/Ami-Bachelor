@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
+import { useUiTheme } from '../lib/uiTheme';
 import { formatPendingTxValue, type PendingTransaction, type HostelNoticeItem } from '../lib/hostelFeatures';
 
 export type DashboardView =
@@ -332,7 +333,16 @@ export function DashboardHeader({
   onOpenUpdateModal,
 }: DashboardHeaderProps) {
   const { tr, n, lang } = useLanguage();
+  const { isUi2 } = useUiTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const greetingLabel = useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 12) return tr('Good Morning', 'শুভ সকাল');
+    if (h < 17) return tr('Good Afternoon', 'শুভ অপরাহ্ণ');
+    return tr('Good Evening', 'শুভ সন্ধ্যা');
+  }, [tr]);
+  const firstDisplayName = (registeredName || 'User').split(/\s+/)[0];
   const [showAdminNoticeModal, setShowAdminNoticeModal] = useState(false);
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(null);
   const [editingReqId, setEditingReqId] = useState<string | null>(null);
@@ -485,16 +495,46 @@ export function DashboardHeader({
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 border-b border-[#d6d6d6] bg-[#f3f3f1] pt-[env(safe-area-inset-top,0px)]">
-        <div className="mx-auto flex h-[64px] w-[calc(100%-32px)] items-center justify-between lg:max-w-[900px]">
-        {/* Brand / Logo */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 border-b pt-[env(safe-area-inset-top,0px)] transition-colors ${
+          isUi2
+            ? 'border-[#e8ece0] bg-white/95 backdrop-blur-md text-[#132a0a]'
+            : 'border-[#d6d6d6] bg-[#f3f3f1]'
+        }`}
+      >
         <div
-          onClick={() => onNavigate('dashboard')}
-          className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
-          title={tr('Home', 'হোম')}
+          className={`mx-auto flex h-[64px] w-[calc(100%-32px)] items-center justify-between ${
+            isUi2 ? 'max-w-[1060px]' : 'lg:max-w-[900px]'
+          }`}
         >
-          <img src="/logo.png" alt="Logo" className="h-[34px] w-auto object-contain" />
-        </div>
+        {/* Brand / Greeting */}
+        {isUi2 ? (
+          <div
+            onClick={() => onNavigate('dashboard')}
+            className="flex cursor-pointer items-center gap-2.5 select-none hover:opacity-85 transition-opacity min-w-0"
+            title={tr('Home', 'হোম')}
+          >
+            <div className="h-[38px] w-[38px] rounded-full bg-[#132a0a] text-[#b4f000] font-sf-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+              {(registeredName || 'A').charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 leading-tight">
+              <p className="font-sf-medium text-[10px] text-[#6d7c5e] truncate">
+                {tr(`Hi, ${firstDisplayName}`, `হ্যালো, ${firstDisplayName}`)}
+              </p>
+              <p className="font-sf-bold text-[13px] text-[#132a0a] truncate">
+                {greetingLabel}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div
+            onClick={() => onNavigate('dashboard')}
+            className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
+            title={tr('Home', 'হোম')}
+          >
+            <img src="/logo.png" alt="Logo" className="h-[34px] w-auto object-contain" />
+          </div>
+        )}
 
         {/* Action Controls & Dropdown Menu */}
         <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
@@ -564,7 +604,13 @@ export function DashboardHeader({
 
           {/* Dropdown Menu Modal / Sheet */}
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-[8px] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto card-rail rounded-[20px] border border-[#d6d6d6] bg-[#f3f3f1] p-[8px] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div
+              className={`absolute right-0 top-full mt-[8px] w-[260px] max-h-[calc(100dvh-80px)] overflow-y-auto card-rail rounded-[20px] border p-[8px] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 ${
+                isUi2
+                  ? 'border-[#e4e7dc] bg-white'
+                  : 'border-[#d6d6d6] bg-[#f3f3f1]'
+              }`}
+            >
               <div className="space-y-[4px]">
                 {[
                   { view: 'timeline' as DashboardView, label: tr('Timeline Months', 'মাসের তালিকা'), icon: <Calendar size={16} /> },
@@ -589,11 +635,15 @@ export function DashboardHeader({
                         }}
                         className={`flex w-full items-center gap-[10px] rounded-[12px] px-[12px] py-[9.5px] text-[13px] transition-all cursor-pointer ${
                           isActive
-                            ? 'bg-red-50/70 text-red-600 font-sf-bold'
+                            ? isUi2
+                              ? 'bg-[#b4f000] text-[#132a0a] font-sf-bold'
+                              : 'bg-red-50/70 text-red-600 font-sf-bold'
+                            : isUi2
+                            ? 'font-sf-medium text-[#132a0a] hover:bg-[#f5f6f2]'
                             : 'font-sf-medium text-[#141414] hover:bg-[#e5e6e1]'
                         }`}
                       >
-                        <span className={isActive ? 'text-red-600' : 'text-[#626262]'}>
+                        <span className={isActive ? (isUi2 ? 'text-[#132a0a]' : 'text-red-600') : 'text-[#626262]'}>
                           {item.icon}
                         </span>
                         <span>{item.label}</span>
