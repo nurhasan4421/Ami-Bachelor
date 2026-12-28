@@ -616,3 +616,233 @@ html[data-ui-theme="ui6"] .border-red-500,
 html[data-ui-theme="ui6"] .focus\:border-red-500:focus {
   border-color: #0F5C4D !important;
 }
+
+/* ============================================================================
+   UI 7 — "TANGERINE MONO" (Warm Monochrome + Strong Burnt Orange Accent)
+   Exact palette:
+     Canvas #F2F3F0 | Cards #FDFDFD | Pills #F7F7F7 | Muted #5C5C5A | Medium #848480
+     Dark Buttons/Active Nav #141414 | Dark Card Gradient #38373E -> #1C1C1E
+     Orange #F6671E | Warm Gradient #FC8748 -> #DF5816 -> #CE521E | Peach #F6BB9D
+     Progress Track #F3DDCE | Selected Row #FFF2F0 | Disabled #CBCBCB
+   Accessibility rule: Avoid white small text on #F6671E (use #141414 on orange/peach/FFF2F0, or #FDFDFD on #141414).
+   ============================================================================ */
+html[data-ui-theme="ui7"] {
+  --t-nav-bg: #FDFDFD;
+  --t-nav-border: #E2E2DE;
+  --t-nav-active-bg: #141414;
+  --t-nav-active-ink: #FDFDFD;
+  --t-nav-idle-ink: #5C5C5A;
+  --t-nav-center-bg: #FFF2F0;
+  --t-nav-center-ink: #CE521E;
+  --t-nav-shadow: rgba(20, 20, 20, 0.14);
+  background-color: #F2F3F0;
+  color: #141414;
+}
+
+html[data-ui-theme="ui7"] body,
+html[data-ui-theme="ui7"] .ui-page-shell,
+html[data-ui-theme="ui7"] .min-h-dvh.bg-white {
+  background-color: #F2F3F0 !important;
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"] header {
+  background-color: rgba(242, 243, 240, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-color: #E2E2DE !important;
+  color: #141414 !important;
+}
+
+/* Monochrome #FDFDFD Cards */
+html[data-ui-theme="ui7"] .ui2-dot-light,
+html[data-ui-theme="ui7"] .ui-surface-card,
+html[data-ui-theme="ui7"] .bg-\[\#e5e6e1\],
+html[data-ui-theme="ui7"] .bg-\[\#f5f6f2\],
+html[data-ui-theme="ui7"] .bg-white {
+  background-color: #FDFDFD !important;
+  background-image: none !important;
+  border-color: #E4E4E0 !important;
+  color: #141414 !important;
+}
+
+/* Status Pills & Hover States */
+html[data-ui-theme="ui7"] .bg-\[\#f5f5f5\],
+html[data-ui-theme="ui7"] .bg-\[\#f3f4f0\],
+html[data-ui-theme="ui7"] .bg-slate-50 {
+  background-color: #F7F7F7 !important;
+  border-color: #E5E5E0 !important;
+}
+
+html[data-ui-theme="ui7"] .hover\:bg-\[\#dedfd9\]:hover,
+html[data-ui-theme="ui7"] .bg-\[\#dedfd9\],
+html[data-ui-theme="ui7"] .hover\:bg-\[\#ebf0dc\]:hover {
+  background-color: #FFF2F0 !important;
+}
+
+/* Selected Row Tint */
+html[data-ui-theme="ui7"] .bg-emerald-50\/70,
+html[data-ui-theme="ui7"] .ui7-selected-row {
+  background-color: #FFF2F0 !important;
+}
+
+/* Dark Card Gradient (#38373E -> #1C1C1E -> #141414) for Hero Banners & Primary Dark Cards */
+html[data-ui-theme="ui7"] .ui-hero-forest,
+html[data-ui-theme="ui7"] .ui2-dot-forest,
+html[data-ui-theme="ui7"] .ui-hero-lime,
+html[data-ui-theme="ui7"] .ui2-dot-lime {
+  background: linear-gradient(145deg, #38373E 0%, #1C1C1E 56%, #141414 100%) !important;
+  background-image: linear-gradient(145deg, #38373E 0%, #1C1C1E 56%, #141414 100%) !important;
+  border-color: #38373E !important;
+  color: #FDFDFD !important;
+  box-shadow: 0 14px 32px -10px rgba(20, 20, 20, 0.35) !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .bg-white\/45 {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .bg-\[\#132a0a\]\/10 {
+  background-color: rgba(243, 221, 206, 0.14) !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime *,
+html[data-ui-theme="ui7"] .ui-hero-lime * {
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .ui-neg-text,
+html[data-ui-theme="ui7"] .ui-hero-lime .ui-neg-text {
+  color: #FC8748 !important;
+}
+
+/* Inside Dark Hero Card: Orange Highlight Badge & Muted Labels */
+html[data-ui-theme="ui7"] .ui2-dot-lime .bg-\[\#132a0a\],
+html[data-ui-theme="ui7"] .ui-hero-lime .bg-\[\#132a0a\] {
+  background: linear-gradient(135deg, #FC8748 0%, #F6671E 100%) !important;
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .bg-\[\#132a0a\] *,
+html[data-ui-theme="ui7"] .ui-hero-lime .bg-\[\#132a0a\] * {
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .text-\[\#234d11\],
+html[data-ui-theme="ui7"] .ui2-dot-lime .text-\[\#234d11\]\/80,
+html[data-ui-theme="ui7"] .ui2-dot-lime .text-\[\#234d11\]\/75 {
+  color: #F6BB9D !important;
+}
+
+html[data-ui-theme="ui7"] .ui2-dot-lime .border-\[\#132a0a\]\/15 {
+  border-color: rgba(243, 221, 206, 0.22) !important;
+}
+
+/* Primary Buttons: #141414 Dark Monochrome with #FDFDFD ink & #F6671E accents (high contrast) */
+html[data-ui-theme="ui7"] .bg-\[\#132a0a\],
+html[data-ui-theme="ui7"] .bg-red-600,
+html[data-ui-theme="ui7"] .bg-red-500,
+html[data-ui-theme="ui7"] .bg-black {
+  background-color: #141414 !important;
+  background-image: none !important;
+  border-color: #141414 !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"] .bg-\[\#132a0a\] svg,
+html[data-ui-theme="ui7"] .bg-red-600 svg,
+html[data-ui-theme="ui7"] .bg-red-500 svg {
+  color: #FC8748 !important;
+}
+
+html[data-ui-theme="ui7"] .hover\:bg-\[\#1d3e11\]:hover,
+html[data-ui-theme="ui7"] .hover\:bg-\[\#1c3d10\]:hover,
+html[data-ui-theme="ui7"] .hover\:bg-red-700:hover,
+html[data-ui-theme="ui7"] .hover\:bg-red-600:hover {
+  background-color: #38373E !important;
+  color: #FDFDFD !important;
+}
+
+/* Highlight Badges / Chips (Never white small labels on #F6671E -> #FFF2F0/#F6BB9D with crisp #141414 ink, or #F6671E fill with #141414 dark text) */
+html[data-ui-theme="ui7"] .bg-\[\#b4f000\] {
+  background: linear-gradient(135deg, #F6BB9D 0%, #F3DDCE 100%) !important;
+  color: #141414 !important;
+  border-color: #F6671E !important;
+}
+
+html[data-ui-theme="ui7"] .ui-grad-btn {
+  background: linear-gradient(135deg, #FC8748 0%, #F6671E 60%, #CE521E 100%) !important;
+  color: #141414 !important;
+  border-color: #CE521E !important;
+}
+
+html[data-ui-theme="ui7"] .text-\[\#b4f000\] {
+  color: #F6671E !important;
+}
+
+html[data-ui-theme="ui7"] .from-\[\#c9ff29\] {
+  --tw-gradient-from: #FC8748 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: #F6671E var(--tw-gradient-to-position) !important;
+}
+
+html[data-ui-theme="ui7"] .bg-\[\#4f8a00\] {
+  background-color: #F6671E !important;
+}
+
+html[data-ui-theme="ui7"] .text-\[\#132a0a\],
+html[data-ui-theme="ui7"] .text-\[\#141414\] {
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"] .text-\[\#234d11\],
+html[data-ui-theme="ui7"] .text-\[\#4f8a00\],
+html[data-ui-theme="ui7"] .text-red-500,
+html[data-ui-theme="ui7"] .text-red-600,
+html[data-ui-theme="ui7"] .text-red-700 {
+  color: #CE521E !important;
+}
+
+html[data-ui-theme="ui7"] .text-\[\#607052\],
+html[data-ui-theme="ui7"] .text-\[\#58684b\],
+html[data-ui-theme="ui7"] .text-\[\#6d7c5e\],
+html[data-ui-theme="ui7"] .text-\[\#626262\] {
+  color: #5C5C5A !important;
+}
+
+html[data-ui-theme="ui7"] .text-\[\#8e8e8e\] {
+  color: #848480 !important;
+}
+
+html[data-ui-theme="ui7"] .bg-red-50,
+html[data-ui-theme="ui7"] .bg-red-100,
+html[data-ui-theme="ui7"] .hover\:bg-red-50:hover {
+  background-color: #FFF2F0 !important;
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"] .border-red-200,
+html[data-ui-theme="ui7"] .border-red-300,
+html[data-ui-theme="ui7"] .border-red-500,
+html[data-ui-theme="ui7"] .focus\:border-red-500:focus {
+  border-color: #F6671E !important;
+}
+
+/* Progress Track (#F3DDCE) & Orange Fill (#F6671E) */
+html[data-ui-theme="ui7"] .ui7-progress-track {
+  background-color: #F3DDCE !important;
+}
+
+html[data-ui-theme="ui7"] .ui7-progress-fill {
+  background: linear-gradient(90deg, #FC8748 0%, #F6671E 60%, #CE521E 100%) !important;
+}
+
+/* Bottom Dock hover contrast on #FDFDFD light surface */
+html[data-ui-theme="ui7"] .ui-dock-btn:hover:not(.is-active) {
+  color: #141414 !important;
+  background-color: #F7F7F7 !important;
+}
+
+html[data-ui-theme="ui7"] .ui-dock-active-pill svg {
+  color: #FC8748 !important;
+}
+

@@ -39,7 +39,8 @@ export function TimelineStatsCard({
   registeredName = '',
 }: TimelineStatsCardProps) {
   const { tr, n } = useLanguage();
-  const { isUi2 } = useUiTheme();
+  const { uiVersion, isUi2 } = useUiTheme();
+  const isUi7 = uiVersion === 'ui7';
   const [metric, setMetric] = useState<'cost' | 'meal'>('cost');
   const [selectedMonthId, setSelectedMonthId] = useState<string | null>(activeMonthId);
   const [statsById, setStatsById] = useState<Record<string, ComputedMonthStat>>({});
@@ -245,7 +246,9 @@ export function TimelineStatsCard({
               onClick={() => setMetric('cost')}
               className={`px-2 py-0.5 rounded-full text-[9px] font-sf-bold transition-all cursor-pointer ${
                 metric === 'cost'
-                  ? isUi2
+                  ? isUi7
+                    ? 'bg-[#141414] text-[#FDFDFD]'
+                    : isUi2
                     ? 'bg-[#b4f000] text-[#132a0a]'
                     : 'bg-[#141414] text-white'
                   : 'text-[#626262]'
@@ -258,7 +261,9 @@ export function TimelineStatsCard({
               onClick={() => setMetric('meal')}
               className={`px-2 py-0.5 rounded-full text-[9px] font-sf-bold transition-all cursor-pointer ${
                 metric === 'meal'
-                  ? isUi2
+                  ? isUi7
+                    ? 'bg-[#141414] text-[#FDFDFD]'
+                    : isUi2
                     ? 'bg-[#b4f000] text-[#132a0a]'
                     : 'bg-[#141414] text-white'
                   : 'text-[#626262]'
@@ -305,7 +310,13 @@ export function TimelineStatsCard({
               <div className="flex-1 flex flex-col items-center justify-end w-full min-h-[10px]">
                 <span
                   className={`w-px flex-1 border-l border-dashed mb-1 transition-colors ${
-                    isSelected ? 'border-[#6d9d00]' : 'border-[#d2d5ce]'
+                    isSelected
+                      ? isUi7
+                        ? 'border-[#F6671E]'
+                        : 'border-[#6d9d00]'
+                      : isUi7
+                      ? 'border-[#CBCBCB]'
+                      : 'border-[#d2d5ce]'
                   }`}
                 />
                 {/* Cylindrical Bar */}
@@ -313,9 +324,15 @@ export function TimelineStatsCard({
                   style={{ height: `${barHeight}px` }}
                   className={`w-[24px] sm:w-[26px] rounded-t-[8px] rounded-b-[4px] transition-all duration-300 relative overflow-hidden ${
                     isSelected
-                      ? isUi2
+                      ? isUi7
+                        ? 'bg-gradient-to-b from-[#FC8748] via-[#F6671E] to-[#CE521E] shadow-md shadow-[#F6671E]/25 ring-1 ring-[#CE521E]'
+                        : isUi2
                         ? 'bg-gradient-to-b from-[#d2ff3a] via-[#b4f000] to-[#9cd600] shadow-md shadow-[#b4f000]/35 ring-1 ring-[#88bf00]'
                         : 'bg-gradient-to-b from-[#ef4444] to-[#dc2626] shadow-md shadow-red-500/25'
+                      : isUi7
+                      ? val > 0
+                        ? 'bg-gradient-to-b from-[#F6BB9D] to-[#848480]'
+                        : 'bg-[#CBCBCB]'
                       : 'bg-gradient-to-b from-[#d6d8d3] to-[#c4c6c0] group-hover:from-[#c4c7c0] group-hover:to-[#b3b6af]'
                   }`}
                 >

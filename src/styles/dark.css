@@ -364,6 +364,93 @@ html[data-ui-theme="ui6"][data-color-mode="dark"] .divide-\[\#E9E4DC\] > :not(:l
   border-color: #262F2B !important;
 }
 
+/* ============================================================================
+   UI 7 DARK MODE — WARM MONOCHROME DARK + ORANGE (#141414 / #1C1C1E / #38373E / #F6671E)
+   ============================================================================ */
+html[data-ui-theme="ui7"][data-color-mode="dark"],
+html[data-ui-theme="ui7"][data-color-mode="dark"] body,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-page-shell,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .min-h-dvh.bg-white {
+  background-color: #141414 !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] header {
+  background-color: rgba(20, 20, 20, 0.94) !important;
+  border-color: #2C2B30 !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui2-dot-light,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-surface-card,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#e5e6e1\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#f5f6f2\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-white {
+  background-color: #1C1C1E !important;
+  border-color: #323138 !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#f5f5f5\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#f3f4f0\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-slate-50 {
+  background-color: #27262B !important;
+  border-color: #38373E !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui2-dot-lime *,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-hero-lime * {
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui2-dot-lime .bg-\[\#132a0a\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-hero-lime .bg-\[\#132a0a\] {
+  background: linear-gradient(135deg, #FC8748 0%, #F6671E 100%) !important;
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui2-dot-lime .bg-\[\#132a0a\] *,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-hero-lime .bg-\[\#132a0a\] * {
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#132a0a\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#141414\] {
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#234d11\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#4f8a00\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-red-500,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-red-600 {
+  color: #FC8748 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#607052\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#58684b\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#626262\] {
+  color: #A5A5A0 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-bottom-dock {
+  background-color: #1C1C1E !important;
+  border-color: #38373E !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-dock-btn.is-active {
+  color: #141414 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui-dock-active-pill {
+  background: linear-gradient(135deg, #FC8748 0%, #F6671E 100%) !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#FFF2F0\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-emerald-50\/70 {
+  background-color: rgba(246, 103, 30, 0.16) !important;
+}
+
 /* Negative Due / Debited stays vivid red in Dark Mode across all UIs */
 html[data-color-mode="dark"] .ui-neg-text {
   color: #f87171 !important;

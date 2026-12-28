@@ -2,13 +2,13 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useLanguage } from './i18n';
 import { supabase } from '../supabaseClient';
 
-export type UiVersion = 'ui1' | 'ui2' | 'ui3' | 'ui4' | 'ui5' | 'ui6';
+export type UiVersion = 'ui1' | 'ui2' | 'ui3' | 'ui4' | 'ui5' | 'ui6' | 'ui7';
 export type ColorMode = 'light' | 'dark';
 
 export const UI_VERSION_STORAGE_KEY = 'ami_ui_version';
 export const COLOR_MODE_STORAGE_KEY = 'ami_color_mode';
 
-const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2', 'ui3', 'ui4', 'ui5', 'ui6'];
+const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2', 'ui3', 'ui4', 'ui5', 'ui6', 'ui7'];
 
 export function isValidUiVersion(v: unknown): v is UiVersion {
   return typeof v === 'string' && (VALID_UI_VERSIONS as readonly string[]).includes(v);
@@ -50,6 +50,7 @@ function getMetaThemeColor(uiVersion: UiVersion, colorMode: ColorMode): string {
     if (uiVersion === 'ui4') return '#000000';
     if (uiVersion === 'ui5') return '#03195b';
     if (uiVersion === 'ui6') return '#0E1110';
+    if (uiVersion === 'ui7') return '#141414';
     return '#0b0e0b';
   }
   switch (uiVersion) {
@@ -65,6 +66,8 @@ function getMetaThemeColor(uiVersion: UiVersion, colorMode: ColorMode): string {
       return '#eaf3ff';
     case 'ui6':
       return '#FAF8F5';
+    case 'ui7':
+      return '#F2F3F0';
   }
 }
 
@@ -210,6 +213,8 @@ export function getBrandLogoSrc(theme: boolean | UiVersion, isDark = false): str
       return isDark ? '/logo-ui5-dark.png' : '/logo-ui5.png';
     case 'ui6':
       return isDark ? '/logo-ui6-dark.png' : '/logo-ui6.png';
+    case 'ui7':
+      return isDark ? '/logo-ui7-dark.png' : '/logo-ui7.png';
   }
 }
 
@@ -268,6 +273,14 @@ const UI_THEME_OPTIONS: Array<{
     subtitleBn: 'জেন লেজার',
     swatch: '#0F5C4D',
     activeClass: 'bg-[#0F5C4D] text-[#FAF8F5] border-[#0F5C4D] shadow-xs',
+  },
+  {
+    id: 'ui7',
+    label: 'UI 7',
+    subtitleEn: 'Tangerine Mono',
+    subtitleBn: 'ট্যাঞ্জারিন মনো',
+    swatch: '#F6671E',
+    activeClass: 'bg-[#141414] text-[#FC8748] border-[#141414] shadow-xs',
   },
 ];
 

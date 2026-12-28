@@ -16,6 +16,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { useUiTheme } from '@/lib/uiTheme';
 import { roundWhole } from '@/lib/monthCalculations';
 import {
   DashboardHeader,
@@ -140,6 +141,8 @@ export function Ui2Dashboard({
   prefillExpense = null,
 }: Ui2DashboardProps) {
   const { tr, n, lang } = useLanguage();
+  const { uiVersion } = useUiTheme();
+  const isUi7 = uiVersion === 'ui7';
   const isManager = mode === 'admin';
   const [hideAmount, setHideAmount] = useState(false);
   const [showManageEntriesModal, setShowManageEntriesModal] = useState(false);
@@ -417,6 +420,44 @@ export function Ui2Dashboard({
               )}
             </span>
           </div>
+
+          {isUi7 && (
+            <div className="mt-3 space-y-1">
+              <div className="flex items-center justify-between text-[10px] font-sf-bold">
+                <span>{tr('Fund Utilization', 'ফান্ড ব্যবহার')}</span>
+                <span>
+                  {n(
+                    Math.min(
+                      100,
+                      Math.round(
+                        ((isManager ? totalMealCost : myMealCost) /
+                          Math.max(1, isManager ? totalMealDeposited : myTotalPaid)) *
+                          100
+                      )
+                    )
+                  )}%
+                </span>
+              </div>
+              <div className="ui7-progress-track h-2 w-full rounded-full overflow-hidden">
+                <div
+                  className="ui7-progress-fill h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(
+                        6,
+                        Math.round(
+                          ((isManager ? totalMealCost : myMealCost) /
+                            Math.max(1, isManager ? totalMealDeposited : myTotalPaid)) *
+                            100
+                        )
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Quick Action Pills: Today's Grocery -> + Expense/Depo -> Meal */}

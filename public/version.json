@@ -1,18 +1,16 @@
 {
-  "version": "2.6.0",
-  "releasedAt": "2026-12-27",
-  "titleEn": "UI 6 'Zen Ledger' Architecture (Research-Backed Layout, Light & Dark)",
-  "titleBn": "নতুন UI 6 'জেন লেজার' ডিজাইন (নতুন লেআউট, লাইট ও ডার্ক)",
+  "version": "2.7.0",
+  "releasedAt": "2026-12-28",
+  "titleEn": "UI 7 'Tangerine Mono' Warm Monochrome & Burnt Orange Theme",
+  "titleBn": "নতুন UI 7 'ট্যাঞ্জারিন মনো' (মনোক্রম ও বার্ন্ট অরেঞ্জ থিম)",
   "notesEn": [
-    "Added brand-new UI 6 ('Zen Ledger') controllable by Super Admin — completely redesigned layout built around Fitts's Law, Hick's Law, and Swiss Editorial clarity.",
-    "Placed 1-tap Daily Meal IN/OUT status above the fold, paired with a Swiss split hero card (live per-meal rate & balance), progressive-disclosure quick log drawer, and animated segmented Overview / Activity / Flatmates workspace.",
-    "Built a new anchored full-width bottom sheet navigation bar with smooth top spring indicator and a dedicated 4-step segmented Zen onboarding showcase.",
-    "Included full Light (#FAF8F5) & Dark Obsidian (#0E1110) modes, transparent UI 6 logos, and Zen Ledger PDF styling."
+    "Added UI 7 ('Tangerine Mono') controllable from Super Admin using the exact warm monochrome + burnt orange palette (#F6671E, #FC8748/#DF5816/#CE521E, #F6BB9D, #F3DDCE, #FFF2F0, #141414/#1C1C1E/#38373E, #FDFDFD/#F2F3F0/#F7F7F7).",
+    "Enforced WCAG contrast across all buttons, status pills, charts, progress tracks, and dark cards (avoiding low-contrast white text on small orange labels).",
+    "Includes full Light & Dark modes, transparent Light/Dark UI 7 logos, Timeline chart bars, and matching PDF reports."
   ],
   "notesBn": [
-    "সুপার অ্যাডমিনের জন্য সম্পূর্ণ নতুন UI 6 ('জেন লেজার') যোগ করা হয়েছে—সহজ ব্যবহারযোগ্যতা ও পরিচ্ছন্ন হিসাব বিন্যাসের নতুন ডিজাইন।",
-    "শুরুতেই ১-ট্যাপ মিল চালু/বন্ধ সুইচ, লাইভ মিল রেটসহ পরিষ্কার ব্যালেন্স কার্ড, কুইক লগ ড্রয়ার এবং অ্যানিমেটেড ট্যাব (সংক্ষেপ / লেনদেন / সদস্যরা) যুক্ত হয়েছে।",
-    "নতুন অ্যানিমেটেড বটম শিট বার এবং প্রোগ্রেস-বারসহ নতুন ৪-ধাপের অনবোর্ডিং স্ক্রিন যোগ করা হয়েছে।",
-    "লাইট ও ডার্ক মোড, স্বচ্ছ UI 6 লোগো এবং ম্যাচিং পিডিএফ ডিজাইন যুক্ত রয়েছে।"
+    "সুপার অ্যাডমিনের জন্য সম্পূর্ণ নতুন UI 7 ('ট্যাঞ্জারিন মনো') যুক্ত হয়েছে—ওয়ার্ম মনোক্রম ও অরেঞ্জ (#F6671E, #141414, #F2F3F0, #FDFDFD, #5C5C5A) কালার সিস্টেমে পুরো অ্যাপ।",
+    "সব বাটন, স্ট্যাটাস পিল, চার্ট, প্রগ্রেস ট্র্যাক ও ডার্ক কার্ডে পরিষ্কার কনট্রাস্ট নিশ্চিত করা হয়েছে।",
+    "লাইট ও ডার্ক মোড, স্বচ্ছ UI 7 লোগো এবং ম্যাচিং পিডিএফ রিপোর্ট যুক্ত রয়েছে।"
   ]
 }

@@ -14,50 +14,50 @@
   --t-nav-shadow: rgba(13, 29, 6, 0.35);
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) {
   background-color: #ffffff;
   color: #132a0a;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-page-shell {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-page-shell {
   background-color: #ffffff !important;
   color: #132a0a !important;
   padding-bottom: 108px !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-main-container {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-main-container {
   padding-top: 8px;
 }
 
 /* Subtle low-opacity dot-matrix card textures inspired by tactile industrial cards */
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui2-dot-light,
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-surface-card,
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .bg-\[\#e5e6e1\] {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui2-dot-light,
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-surface-card,
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .bg-\[\#e5e6e1\] {
   background-color: #f5f6f2 !important;
   border-color: #e4e7dc !important;
   background-image: radial-gradient(rgba(19, 42, 10, 0.026) 1px, transparent 1px) !important;
   background-size: 10px 10px !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-surface-card {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-surface-card {
   border-radius: 24px !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .hover\:bg-\[\#dedfd9\]:hover,
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .bg-\[\#dedfd9\] {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .hover\:bg-\[\#dedfd9\]:hover,
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .bg-\[\#dedfd9\] {
   background-color: #ebf0dc !important;
 }
 
 /* Crisp distinct white rounded inputs/selects inside Deposit & Expense card */
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .bg-\[\#f5f5f5\] {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .bg-\[\#f5f5f5\] {
   background-color: #ffffff !important;
   border: 1px solid #dce2ce !important;
   border-radius: 10px !important;
 }
 
 /* Deep Forest Hero Banner Cards on Subpages + subtle dot texture (UI 2 default, overridden cleanly by themes.css for UI 3/4/5) */
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-hero-forest,
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui2-dot-forest {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-hero-forest,
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui2-dot-forest {
   background-color: #132a0a !important;
   background-image:
     radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
@@ -67,12 +67,12 @@
   color: #f4f7ec !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-hero-forest {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-hero-forest {
   border-radius: 26px !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-hero-lime,
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui2-dot-lime {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-hero-lime,
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui2-dot-lime {
   background-color: #b4f000 !important;
   background-image:
     radial-gradient(rgba(19, 42, 10, 0.055) 1px, transparent 1px),
@@ -82,7 +82,7 @@
   color: #132a0a !important;
 }
 
-:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-hero-lime {
+:is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-hero-lime {
   border-radius: 26px !important;
 }
 
@@ -279,7 +279,7 @@
 }
 
 @media (min-width: 1024px) {
-  :is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"]) .ui-page-shell {
+  :is(html[data-ui-theme="ui2"], html[data-ui-theme="ui3"], html[data-ui-theme="ui4"], html[data-ui-theme="ui5"], html[data-ui-theme="ui6"], html[data-ui-theme="ui7"]) .ui-page-shell {
     padding-bottom: 112px !important;
   }
 }
