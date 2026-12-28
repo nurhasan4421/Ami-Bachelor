@@ -17,10 +17,12 @@ export function isValidUiVersion(v: unknown): v is UiVersion {
 interface UiThemeContextValue {
   uiVersion: UiVersion;
   setUiVersion: (version: UiVersion) => void;
-  /** True for all modern card/dock/onboarding UIs (ui2..ui6) */
+  /** True for all modern card/dock/onboarding UIs (ui2..ui7) */
   isUi2: boolean;
   /** True strictly for Zen Ledger layout architecture (ui6) */
   isUi6: boolean;
+  /** True strictly for Nuvora Monochrome + Orange Bento architecture (ui7) */
+  isUi7: boolean;
   colorMode: ColorMode;
   isDark: boolean;
   setColorMode: (mode: ColorMode) => void;
@@ -35,6 +37,7 @@ const UiThemeContext = createContext<UiThemeContextValue>({
   setUiVersion: () => {},
   isUi2: true,
   isUi6: false,
+  isUi7: false,
   colorMode: 'light',
   isDark: false,
   setColorMode: () => {},
@@ -179,6 +182,7 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
         setUiVersion,
         isUi2: uiVersion !== 'ui1',
         isUi6: uiVersion === 'ui6',
+        isUi7: uiVersion === 'ui7',
         colorMode,
         isDark: colorMode === 'dark',
         setColorMode,

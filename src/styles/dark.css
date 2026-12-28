@@ -451,6 +451,33 @@ html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-emerald-50\/70 {
   background-color: rgba(246, 103, 30, 0.16) !important;
 }
 
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui7-card {
+  background-color: #1C1C1E !important;
+  border-color: #323138 !important;
+  color: #FDFDFD !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui7-pill,
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#F7F7F7\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .bg-\[\#F2F3F0\] {
+  background-color: #27262B !important;
+  border-color: #38373E !important;
+  color: #E5E5E0 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .ui7-selected-tint {
+  background-color: rgba(246, 103, 30, 0.16) !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .border-\[\#E5E5E0\],
+html[data-ui-theme="ui7"][data-color-mode="dark"] .divide-\[\#E5E5E0\] > :not(:last-child) {
+  border-color: #323138 !important;
+}
+
+html[data-ui-theme="ui7"][data-color-mode="dark"] .text-\[\#5C5C5A\] {
+  color: #A5A5A0 !important;
+}
+
 /* Negative Due / Debited stays vivid red in Dark Mode across all UIs */
 html[data-color-mode="dark"] .ui-neg-text {
   color: #f87171 !important;

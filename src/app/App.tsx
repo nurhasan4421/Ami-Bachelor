@@ -33,6 +33,7 @@ import { Ui2BottomNav } from '@/components/Ui2BottomNav';
 import { Ui2OnboardingShowcase } from '@/components/Ui2OnboardingShowcase';
 import { Ui6BottomNav } from '@/components/Ui6BottomNav';
 import { Ui6OnboardingShowcase } from '@/components/Ui6OnboardingShowcase';
+import { Ui7OnboardingShowcase } from '@/components/Ui7OnboardingShowcase';
 import { TimelineStatsCard } from '@/components/TimelineStatsCard';
 import { HostelLogEntryCard } from '@/components/HostelLogEntryCard';
 import { showPhonePushNotification } from '@/lib/pushNotifications';
@@ -112,7 +113,7 @@ const StatusBadge = ({ balance }: { balance: number }) => {
 };
 export default function App() {
   const { tr, lang, n } = useLanguage();
-  const { uiVersion, isUi2, isUi6, isDark, globalBotDeactivated, globalBotHidden } = useUiTheme();
+  const { uiVersion, isUi2, isUi6, isUi7, isDark, globalBotDeactivated, globalBotHidden } = useUiTheme();
   const [showUi2TourOverlay, setShowUi2TourOverlay] = useState(false);
   const [session, setSession] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -2437,6 +2438,23 @@ export default function App() {
       });
     };
 
+    if (isUi7) {
+      return (
+        <Ui7OnboardingShowcase
+          mode="auth"
+          onGoogleSignIn={handleGoogleSignIn}
+          signingInDesktop={signingInDesktop}
+          staySignedIn={staySignedIn}
+          onChangeStaySignedIn={(checked) => {
+            setStaySignedIn(checked);
+            try {
+              localStorage.setItem('ami_stay_signed_in', checked ? 'true' : 'false');
+            } catch {}
+          }}
+        />
+      );
+    }
+
     if (isUi6) {
       return (
         <Ui6OnboardingShowcase
@@ -3543,7 +3561,12 @@ export default function App() {
 
       {showUi2TourOverlay && (
         <div className="fixed inset-0 z-[120] overflow-y-auto bg-white">
-          {isUi6 ? (
+          {isUi7 ? (
+            <Ui7OnboardingShowcase
+              mode="tour"
+              onFinishTour={() => setShowUi2TourOverlay(false)}
+            />
+          ) : isUi6 ? (
             <Ui6OnboardingShowcase
               mode="tour"
               onFinishTour={() => setShowUi2TourOverlay(false)}

@@ -846,3 +846,37 @@ html[data-ui-theme="ui7"] .ui-dock-active-pill svg {
   color: #FC8748 !important;
 }
 
+/* Nuvora UI 7 Custom Bento Helpers (Progress, Cards, Anniversary Gradient) */
+.ui7-card {
+  background-color: #FDFDFD;
+  border: 1px solid #E5E5E0;
+  color: #141414;
+}
+
+.ui7-dark-card {
+  background: linear-gradient(155deg, #38373E 0%, #1C1C1E 58%, #141414 100%);
+  border: 1px solid #38373E;
+  color: #FDFDFD;
+}
+
+.ui7-orange-card {
+  background: linear-gradient(160deg, #FC8748 0%, #DF5816 58%, #CE521E 100%);
+  border: 1px solid #DF5816;
+  color: #141414;
+}
+
+.ui7-pill {
+  background-color: #F7F7F7;
+  color: #5C5C5A;
+}
+
+.ui7-selected-tint {
+  background-color: #FFF2F0;
+}
+
+/* Selected bazar rows in UI 7 expenses page */
+html[data-ui-theme="ui7"] .divide-y > .bg-emerald-50\/70 {
+  background-color: #FFF2F0 !important;
+}
+
+
