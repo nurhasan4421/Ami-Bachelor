@@ -378,32 +378,32 @@ export function Ui7Dashboard({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => onNavigate('expenses')}
-              className="ui7-card h-[36px] px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className="ui7-card h-[38px] px-2.5 sm:px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer min-w-0"
             >
-              <ShoppingBag size={13} className="text-[#F6671E]" />
-              <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
+              <ShoppingBag size={13} className="text-[#F6671E] shrink-0" />
+              <span className="truncate">{tr("Today's Grocery", 'আজকের বাজার')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => (canUseForm ? openLogTab('meal') : onNavigate('meals'))}
-              className="ui7-card h-[36px] px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              className="ui7-card h-[38px] px-2.5 sm:px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer min-w-0"
             >
-              <Utensils size={13} className="text-[#F6671E]" />
-              <span>{tr('Meal', 'মিল')}</span>
+              <Utensils size={13} className="text-[#F6671E] shrink-0" />
+              <span className="truncate">{tr('Meal', 'মিল')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => (canUseForm ? openLogTab('expense') : onNavigate('accounts'))}
-              className="h-[36px] px-4 rounded-full bg-[#141414] hover:bg-[#38373E] text-[#FDFDFD] font-sf-bold text-xs flex items-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer"
+              className="h-[38px] px-2.5 sm:px-4 rounded-full bg-[#141414] hover:bg-[#38373E] text-[#FDFDFD] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer min-w-0"
             >
-              <Plus size={14} className="text-[#FC8748]" />
-              <span>{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
+              <Plus size={14} className="text-[#FC8748] shrink-0" />
+              <span className="truncate">{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
             </button>
           </div>
         </section>

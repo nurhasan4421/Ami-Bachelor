@@ -120,7 +120,8 @@ html[data-ui-theme="ui2"][data-color-mode="dark"] .bg-\[\#b4f000\] {
 }
 
 html[data-ui-theme="ui2"][data-color-mode="dark"] .ui2-dot-lime *,
-html[data-ui-theme="ui2"][data-color-mode="dark"] .ui-hero-lime * {
+html[data-ui-theme="ui2"][data-color-mode="dark"] .ui-hero-lime *,
+html[data-ui-theme="ui2"][data-color-mode="dark"] .bg-\[\#b4f000\] * {
   color: #132a0a !important;
 }
 

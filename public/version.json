@@ -1,16 +1,16 @@
 {
-  "version": "2.8.0",
-  "releasedAt": "2026-12-28",
-  "titleEn": "UI 7 Nuvora-Inspired Bento Architecture & Tangerine Mono",
-  "titleBn": "নতুন UI 7 বেন্টো লেআউট ও 'ট্যাঞ্জারিন মনো' ডিজাইন",
+  "version": "2.8.1",
+  "releasedAt": "2026-12-29",
+  "titleEn": "Android APK & Mobile UI Polish (Crisp Adaptive Icon + Responsive Alignment)",
+  "titleBn": "অ্যান্ড্রয়েড অ্যাপ ও মোবাইল UI আপডেট (নতুন আইকন ও বাটন পজিশন)",
   "notesEn": [
-    "Redesigned UI 7 ('Tangerine Mono') with a bespoke Bento layout: Dark gradient Meal Fund histogram, SVG Status Mix donut, Warm Orange 7-day Bazar pulse card, interactive Ledger & Flatmates table, Daily Menu connector tree, Member Check-in readiness bar, and Fixed & Cost Share progress tracks.",
-    "Added a dedicated UI 7 Nuvora-inspired interactive onboarding experience with bento visual previews and Light/Dark support.",
-    "Maintains strict accessibility contrast across #F6671E, #FC8748/#DF5816/#CE521E, #F6BB9D, #F3DDCE, #FFF2F0, #141414/#1C1C1E/#38373E, and #FDFDFD/#F2F3F0/#F7F7F7."
+    "Upgraded Android TWA launcher icon & adaptive maskable safe-zone artwork (`pwa-512x512.png`, `pwa-maskable-512x512.png`) with crisp matte #141414 + orange/white branding.",
+    "Polished Android phone navbar logo sizing, UI 7 3-button quick-action grid alignment, onboarding spacing, and dark-mode lime button icon contrast.",
+    "Rebuilt & bumped Android APK (`versionCode 281`, `v2.8.1`)."
   ],
   "notesBn": [
-    "নতুন বেন্টো আর্কিটেকচারে UI 7 ('ট্যাঞ্জারিন মনো') রিডিজাইন করা হয়েছে: ডার্ক গ্রেডিয়েন্ট মিল ফান্ড বার চার্ট, স্ট্যাটাস ডোনাট, ৭-দিনের অরেঞ্জ বাজার কার্ড, লেজার টেবিল, মেনু কানেক্টর ট্রি ও ফিক্সড খরচ প্রগ্রেস বার।",
-    "UI 7-এর জন্য আলাদা বেন্টো অনবোর্ডিং ফ্লো এবং সম্পূর্ণ লাইট/ডার্ক মোড যুক্ত হয়েছে।",
-    "সব লেখা ও বাটনে পরিষ্কার কনট্রাস্ট নিশ্চিত করা হয়েছে।"
+    "অ্যান্ড্রয়েড অ্যাপ ও অ্যাডাপ্টিভ লঞ্চার আইকনের জন্য নতুন ক্রিস্প #141414 + অরেঞ্জ ব্র্যান্ড আইকন যুক্ত হয়েছে।",
+    "মোবাইল ফোনে লোগোর সাইজ, নেভবার স্পেসিং, ৩-বাটন অ্যাকশন গ্রিড এবং ডার্ক মোড বাটন কনট্রাস্ট আরও সুন্দর করা হয়েছে।",
+    "নতুন অ্যান্ড্রয়েড APK (`v2.8.1`, বিল্ড ২৮১) প্রকাশিত হয়েছে।"
   ]
 }

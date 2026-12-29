@@ -31,7 +31,7 @@ export default defineConfig({
     // PWA Plugin Configuration
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'logo.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'privacy.html', '.well-known/assetlinks.json'],
+      includeAssets: ['favicon.ico', 'logo.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'privacy.html', '.well-known/assetlinks.json'],
       workbox: {
         cleanupOutdatedCaches: true,
         skipWaiting: true,
@@ -59,24 +59,26 @@ export default defineConfig({
         id: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#f3f3f1',
-        background_color: '#f3f3f1',
+        theme_color: '#F2F3F0',
+        background_color: '#F2F3F0',
         icons: [
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: 'pwa-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           },
           {
             src: 'apple-touch-icon.png',

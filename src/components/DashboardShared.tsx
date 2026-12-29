@@ -527,11 +527,11 @@ export function DashboardHeader({
           className="flex cursor-pointer items-center select-none hover:opacity-85 transition-opacity shrink-0"
           title={tr('Home', 'হোম')}
         >
-          <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className={`h-[34px] w-auto object-contain transition-all ${isDark ? 'dark-logo-emblem' : ''}`} />
+          <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className={`h-[30px] sm:h-[34px] w-auto object-contain transition-all ${isDark ? 'dark-logo-emblem' : ''}`} />
         </div>
 
         {/* Action Controls & Dropdown Menu */}
-        <div ref={menuRef} className="relative flex items-center gap-[14px] sm:gap-[18px] shrink-0">
+        <div ref={menuRef} className="relative flex items-center gap-[11px] sm:gap-[16px] shrink-0">
           {/* 0a. 1-Click Dark / Light Mode Toggle */}
           <button
             type="button"

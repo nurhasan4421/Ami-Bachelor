@@ -184,9 +184,9 @@ export function Ui7OnboardingShowcase({
   if (step === -1) {
     return (
       <div className="min-h-dvh w-full bg-[#F2F3F0] text-[#141414] flex flex-col justify-between px-5 pt-5 overflow-x-clip">
-        <div className="flex-1 flex flex-col items-center justify-end pb-[19dvh] sm:pb-[23dvh]">
+        <div className="flex-1 flex flex-col items-center justify-end pb-[16dvh] sm:pb-[20dvh]">
           <div className="w-full max-w-[300px] mx-auto text-center space-y-4">
-            <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className="w-40 sm:w-44 h-auto mx-auto object-contain" />
+            <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className="w-44 sm:w-48 h-auto mx-auto object-contain" />
             <h1 className="font-sf-black text-2xl tracking-tight">Welcome</h1>
             <div className="flex flex-col gap-3 pt-1">
               <button
@@ -289,8 +289,8 @@ export function Ui7OnboardingShowcase({
       }}
       className="min-h-dvh w-full bg-[#F2F3F0] text-[#141414] flex flex-col justify-between overflow-x-clip select-none"
     >
-      <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-4 flex flex-col justify-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           <div className="lg:col-span-6">
             <AnimatePresence mode="wait">
               <motion.div
@@ -307,7 +307,7 @@ export function Ui7OnboardingShowcase({
 
           <div className="lg:col-span-6 flex flex-col items-start text-left max-w-[420px] w-full">
             <div className="mb-3.5">
-              <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className="h-[52px] w-auto object-contain" />
+              <img src={getBrandLogoSrc(uiVersion, isDark)} alt="Ami Bachelor" className="h-[54px] sm:h-[58px] w-auto object-contain" />
             </div>
 
             <div className="w-full min-h-[124px] mb-3 overflow-hidden">
@@ -395,6 +395,19 @@ export function Ui7OnboardingShowcase({
                   {googleSvg}
                   <span className="truncate">{signingInDesktop ? tr('Signing in...', 'সাইন ইন...') : tr('Google Sign In', 'Google সাইন ইন')}</span>
                 </button>
+              )}
+            </div>
+            <div className="min-h-[22px] w-full flex items-center justify-end mt-1.5">
+              {isLast && mode === 'auth' && onChangeStaySignedIn && (
+                <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-sf-medium text-[#5C5C5A]">
+                  <input
+                    type="checkbox"
+                    checked={staySignedIn}
+                    onChange={(e) => onChangeStaySignedIn(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-[#141414] cursor-pointer"
+                  />
+                  <span>{tr('Stay signed in', 'সাইন ইন অবস্থায় থাকুন')}</span>
+                </label>
               )}
             </div>
           </div>

@@ -373,7 +373,7 @@ export function Ui2OnboardingShowcase({
   if (step === -1) {
     return (
       <div className="min-h-dvh w-full bg-white text-[#132a0a] flex flex-col justify-between px-5 pt-5 overflow-x-clip">
-        <div className="flex-1 flex flex-col items-center justify-end pb-[19dvh] sm:pb-[23dvh]">
+        <div className="flex-1 flex flex-col items-center justify-end pb-[16dvh] sm:pb-[20dvh]">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -382,7 +382,7 @@ export function Ui2OnboardingShowcase({
             <img
               src={getBrandLogoSrc(uiVersion, isDark)}
               alt="Ami Bachelor"
-              className="w-40 sm:w-44 h-auto mx-auto object-contain dark-logo-emblem"
+              className="w-44 sm:w-48 h-auto mx-auto object-contain dark-logo-emblem"
             />
 
             <h1 className="font-sf-black text-2xl text-[#132a0a] tracking-tight">
@@ -588,9 +588,9 @@ export function Ui2OnboardingShowcase({
         }}
         onMouseDown={(e) => handleSwipeStart(e.clientX, e.clientY)}
         onMouseUp={(e) => handleSwipeEnd(e.clientX, e.clientY)}
-        className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-between lg:justify-center touch-pan-y select-none"
+        className="flex-1 w-full max-w-5xl mx-auto px-6 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-3 flex flex-col justify-center touch-pan-y select-none"
       >
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center flex-1 lg:flex-initial">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12 items-center">
           {/* Top Open Vector Visual Stage */}
           <div className="lg:col-span-6 flex items-center justify-center py-2 sm:py-4 overflow-hidden">
             <div className="w-full max-w-[340px] sm:max-w-[380px]">
