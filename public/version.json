@@ -1,14 +1,12 @@
 {
-  "version": "2.8.3",
+  "version": "2.8.4",
   "releasedAt": "2026-12-30",
-  "titleEn": "Scrollable Equal-Width Home Shortcut Strip + Meal Entry Label",
-  "titleBn": "হোম শর্টকাট বাটন সমান মাপ ও 'মিল যোগ' আপডেট",
+  "titleEn": "Instant Auto-Calculating Multi-Month Calculation (MMC)",
+  "titleBn": "তাৎক্ষণিক স্বয়ংক্রিয় মাল্টি-মাস হিসাব (MMC)",
   "notesEn": [
-    "Placed all 3 home shortcut buttons on a smooth horizontal scrollable row sized equally to the widest button label with full text visible.",
-    "Renamed the 3rd shortcut button to 'Meal Entry' in English and 'মিল যোগ' in Bangla."
+    "Checking or unchecking any month or member in Manager or Member MMC now recalculates the combined summary automatically—no manual Calculate button needed."
   ],
   "notesBn": [
-    "হোম পেজের ৩টি শর্টকাট বাটন এখন একটি হরাইজন্টাল স্ক্রলেবল সারিতে সবচেয়ে বড় বাটনের সমান মাপে পূর্ণ লেখাসহ দেখাবে।",
-    "৩য় বাটনের নাম ইংরেজিতে 'Meal Entry' এবং বাংলায় 'মিল যোগ' করা হয়েছে।"
+    "ম্যানেজার বা সদস্যের MMC-তে যেকোনো মাস বা সদস্য বাছাই বা বাদ দেওয়ার সাথে সাথেই চূড়ান্ত হিসাব স্বয়ংক্রিয়ভাবে আপডেট হবে—আলাদা করে হিসাব বাটনে চাপ দিতে হবে না।"
   ]
 }

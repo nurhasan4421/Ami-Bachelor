@@ -92,7 +92,6 @@ export function MultiMonthCalculation({
   const [managerInitialized, setManagerInitialized] = useState(false);
   const [expandedMonthDropdowns, setExpandedMonthDropdowns] = useState<Record<string, boolean>>({});
   const [selectedMembersByMonth, setSelectedMembersByMonth] = useState<Record<string, string[]>>({});
-  const [managerResult, setManagerResult] = useState<MmcAggregateResult | null>(null);
 
   // Member MMC state
   const [memberLoadedAll, setMemberLoadedAll] = useState(false);
@@ -160,16 +159,9 @@ export function MultiMonthCalculation({
         setMemberLoadedAll(true);
       } else if (!managerInitialized) {
         const allIds = months.map((m) => m.id);
-        setSelectedMonthIds(allIds);
-        const datasets = months.map((m) => merged[m.id]).filter((d): d is MonthDataset => Boolean(d));
-        if (datasets.length > 0) {
-          setManagerResult(
-            computeMultiMonthCalculation({
-              datasets,
-              selectedMonthIds: allIds,
-              excludeInterMonthCarryover: true,
-            })
-          );
+        const hasLoaded = months.some((m) => Boolean(merged[m.id]));
+        if (hasLoaded) {
+          setSelectedMonthIds(allIds);
           setManagerInitialized(true);
         }
       }
@@ -315,7 +307,6 @@ export function MultiMonthCalculation({
   const handleClearManagerMonths = () => {
     setSelectedMonthIds([]);
     setSelectedMembersByMonth({});
-    setManagerResult(null);
   };
 
   const totalSelectedMemberEntries = useMemo(() => {
@@ -327,22 +318,21 @@ export function MultiMonthCalculation({
     }, 0);
   }, [selectedMonthIds, selectedMembersByMonth, monthCalcMap]);
 
-  const handleCalculateManagerMmc = async () => {
-    if (selectedMonthIds.length === 0) return;
-    const targetMeta = months.filter((m) => selectedMonthIds.includes(m.id));
-    const latestMap = await loadMonthsIntoCache(targetMeta);
+  // Live auto-calculated Manager MMC summary (updates instantaneously as months/members are checked or unchecked)
+  const managerResult = useMemo<MmcAggregateResult | null>(() => {
+    if (!isManager || selectedMonthIds.length === 0) return null;
     const datasets = months
-      .map((m) => latestMap[m.id])
+      .map((m) => datasetsByMonth[m.id])
       .filter((d): d is MonthDataset => Boolean(d));
-
+    if (datasets.length === 0) return null;
     const res = computeMultiMonthCalculation({
       datasets,
       selectedMonthIds,
       selectedMembersByMonth,
       excludeInterMonthCarryover: true,
     });
-    setManagerResult(res);
-  };
+    return res.includedMonths.length > 0 && res.members.length > 0 ? res : null;
+  }, [isManager, months, datasetsByMonth, selectedMonthIds, selectedMembersByMonth]);
 
   const handleExportMmcPdf = (res: MmcAggregateResult, titleLabel: string) => {
     const monthsText = res.includedMonths.map((m) => escapeHtml(m.name)).join(', ');
@@ -652,13 +642,13 @@ export function MultiMonthCalculation({
                           <button
                             key={entry.month.id}
                             type="button"
-                            onClick={() =>
-                              setMemberSelectedIds((prev) =>
-                                prev.includes(entry.month.id)
-                                  ? prev.filter((id) => id !== entry.month.id)
-                                  : [...prev, entry.month.id]
-                              )
-                            }
+                            onClick={() => {
+                              const nextIds = memberSelectedIds.includes(entry.month.id)
+                                ? memberSelectedIds.filter((id) => id !== entry.month.id)
+                                : [...memberSelectedIds, entry.month.id];
+                              setMemberSelectedIds(nextIds);
+                              setMemberAppliedIds(nextIds);
+                            }}
                             className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] border text-left transition-colors cursor-pointer ${
                               checked
                                 ? 'bg-red-50/50 border-red-200'
@@ -692,20 +682,12 @@ export function MultiMonthCalculation({
                       })}
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={memberSelectedIds.length === 0}
-                      onClick={() => setMemberAppliedIds([...memberSelectedIds])}
-                      className="w-full py-2.5 rounded-[12px] bg-[#141414] hover:bg-black disabled:opacity-40 text-white font-sf-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Calculator size={14} />
-                      <span>
-                        {tr(
-                          `Calculate (${memberSelectedIds.length} Months)`,
-                          `হিসাব করুন (${n(memberSelectedIds.length)} মাস)`
-                        )}
-                      </span>
-                    </button>
+                    <p className="text-[10px] font-sf-medium text-[#626262] text-center pt-0.5">
+                      {tr(
+                        `Auto-calculated (${n(memberSelectedIds.length)} months selected)`,
+                        `স্বয়ংক্রিয় হিসাব (${n(memberSelectedIds.length)}টি মাস নির্বাচিত)`
+                      )}
+                    </p>
                   </div>
                 )}
 
@@ -987,24 +969,23 @@ export function MultiMonthCalculation({
             })}
           </div>
 
-          {/* Primary Calculate CTA */}
-          <button
-            type="button"
-            disabled={selectedMonthIds.length === 0 || totalSelectedMemberEntries === 0 || anyLoading}
-            onClick={handleCalculateManagerMmc}
-            className="w-full py-3 rounded-[14px] bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white font-sf-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-red-600/20 cursor-pointer transition-all active:scale-[0.99]"
-          >
-            {anyLoading ? <Loader2 size={15} className="animate-spin" /> : <Calculator size={15} />}
-            <span>
-              {tr(
-                `Calculate MMC (${selectedMonthIds.length} Months • ${totalSelectedMemberEntries} Entries)`,
-                `হিসাব করুন (${n(selectedMonthIds.length)} মাস • ${n(totalSelectedMemberEntries)} এন্ট্রি)`
-              )}
+          {/* Live Auto-Calculation Status Strip */}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] bg-white/80 border border-[#d6d6d6] text-[11px] font-sf-medium text-[#626262]">
+            <span className="flex items-center gap-1.5">
+              {anyLoading ? <Loader2 size={13} className="animate-spin text-red-600" /> : <Calculator size={13} className="text-red-600" />}
+              <span>
+                {anyLoading
+                  ? tr('Updating live MMC calculation…', 'লাইভ MMC হিসাব আপডেট হচ্ছে…')
+                  : tr(
+                      `Auto-calculated • ${n(selectedMonthIds.length)} Months • ${n(totalSelectedMemberEntries)} Entries`,
+                      `স্বয়ংক্রিয় হিসাব • ${n(selectedMonthIds.length)} মাস • ${n(totalSelectedMemberEntries)} এন্ট্রি`
+                    )}
+              </span>
             </span>
-          </button>
+          </div>
 
-          {/* Final Calculated Result Card */}
-          {managerResult && (
+          {/* Final Auto-Calculated Result Card */}
+          {managerResult ? (
             <div className="rounded-[20px] bg-white border border-[#d6d6d6] overflow-hidden shadow-xs">
               <div className="p-3.5 bg-[#141414] text-white flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -1109,6 +1090,10 @@ export function MultiMonthCalculation({
                   })
                 )}
               </div>
+            </div>
+          ) : (
+            <div className="rounded-[16px] bg-white border border-dashed border-[#d6d6d6] p-4 text-center text-xs text-[#626262]">
+              {tr('Check at least one month and member above to view the combined balance.', 'হিসাব দেখতে উপরের যেকোনো মাস ও সদস্য বাছাই করুন।')}
             </div>
           )}
         </div>
