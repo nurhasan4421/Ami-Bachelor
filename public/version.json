@@ -1,16 +1,12 @@
 {
-  "version": "2.8.1",
-  "releasedAt": "2026-12-29",
-  "titleEn": "Android APK & Mobile UI Polish (Crisp Adaptive Icon + Responsive Alignment)",
-  "titleBn": "অ্যান্ড্রয়েড অ্যাপ ও মোবাইল UI আপডেট (নতুন আইকন ও বাটন পজিশন)",
+  "version": "2.8.2",
+  "releasedAt": "2026-12-30",
+  "titleEn": "Hug-Content Home Shortcut Buttons (English & Bangla)",
+  "titleBn": "হোম শর্টকাট বাটন ফিক্স (পূর্ণ লেখা প্রদর্শন)",
   "notesEn": [
-    "Upgraded Android TWA launcher icon & adaptive maskable safe-zone artwork (`pwa-512x512.png`, `pwa-maskable-512x512.png`) with crisp matte #141414 + orange/white branding.",
-    "Polished Android phone navbar logo sizing, UI 7 3-button quick-action grid alignment, onboarding spacing, and dark-mode lime button icon contrast.",
-    "Rebuilt & bumped Android APK (`versionCode 281`, `v2.8.1`)."
+    "Updated the 3 home shortcut pills (Today's Grocery, Expense/Depo, Meal) across UI 2–7 to hug their full text width without clipping in English or Bangla."
   ],
   "notesBn": [
-    "অ্যান্ড্রয়েড অ্যাপ ও অ্যাডাপ্টিভ লঞ্চার আইকনের জন্য নতুন ক্রিস্প #141414 + অরেঞ্জ ব্র্যান্ড আইকন যুক্ত হয়েছে।",
-    "মোবাইল ফোনে লোগোর সাইজ, নেভবার স্পেসিং, ৩-বাটন অ্যাকশন গ্রিড এবং ডার্ক মোড বাটন কনট্রাস্ট আরও সুন্দর করা হয়েছে।",
-    "নতুন অ্যান্ড্রয়েড APK (`v2.8.1`, বিল্ড ২৮১) প্রকাশিত হয়েছে।"
+    "হোম পেজের ৩টি শর্টকাট বাটন (আজকের বাজার, খরচ/জমা, মিল) এখন বাংলা ও ইংরেজি উভয় ভাষায় সম্পূর্ণ লেখা অনুযায়ী সমানভাবে দেখাবে।"
   ]
 }

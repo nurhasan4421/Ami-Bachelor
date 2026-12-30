@@ -460,15 +460,15 @@ export function Ui2Dashboard({
           )}
         </section>
 
-        {/* Quick Action Pills: Today's Grocery -> + Expense/Depo -> Meal */}
-        <section className="grid grid-cols-3 gap-2">
+        {/* Quick Action Pills: Today's Grocery -> + Expense/Depo -> Meal (hug-content width) */}
+        <section className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onNavigate('expenses')}
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
           >
             <ShoppingBag size={14} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{tr("Today's Grocery", 'আজকের বাজার')}</span>
+            <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
           </button>
 
           <button
@@ -476,10 +476,10 @@ export function Ui2Dashboard({
             onClick={() =>
               allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
             }
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus size={14} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{isManager || allowMemberExpenseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
+            <span>{isManager || allowMemberExpenseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
           </button>
 
           <button
@@ -487,10 +487,10 @@ export function Ui2Dashboard({
             onClick={() =>
               isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
             }
-            className="h-[44px] rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer px-2"
+            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Utensils size={14} className="text-[#b4f000] shrink-0" />
-            <span className="truncate">{tr('Meal', 'মিল')}</span>
+            <span>{tr('Meal', 'মিল')}</span>
           </button>
         </section>
 
