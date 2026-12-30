@@ -452,34 +452,39 @@ export function Ui6Dashboard({
           </div>
         </motion.section>
 
-        {/* PRIORITY 3: THUMB-ZONE 3 QUICK ACTION DECK (Today's Grocery -> + Expense/Depo -> Meal, hug-content) */}
-        <section className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('expenses')}
-            className="w-fit h-[44px] rounded-2xl bg-[#E05A47] hover:brightness-95 text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap shrink-0"
+        {/* PRIORITY 3: THUMB-ZONE 3 QUICK ACTION DECK (inline scrollable, equal max-content width) */}
+        <section className="w-full overflow-x-auto no-scrollbar pb-0.5">
+          <div
+            className="grid grid-flow-col gap-2"
+            style={{ gridAutoColumns: 'minmax(auto, 1fr)', width: 'max-content', minWidth: '100%' }}
           >
-            <ShoppingBag size={14} className="shrink-0" />
-            <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('expenses')}
+              className="w-full h-[44px] rounded-2xl bg-[#E05A47] hover:brightness-95 text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap"
+            >
+              <ShoppingBag size={14} className="shrink-0" />
+              <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => (canUseForm ? openLogTab('expense') : onNavigate('accounts'))}
-            className="w-fit h-[44px] rounded-2xl bg-[#0F5C4D] hover:bg-[#0A4338] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap shrink-0"
-          >
-            <Plus size={15} className="shrink-0" />
-            <span>{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => (canUseForm ? openLogTab('expense') : onNavigate('accounts'))}
+              className="w-full h-[44px] rounded-2xl bg-[#0F5C4D] hover:bg-[#0A4338] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap"
+            >
+              <Plus size={15} className="shrink-0" />
+              <span>{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => (canUseForm ? openLogTab('meal') : onNavigate('meals'))}
-            className="zen-card w-fit h-[44px] rounded-2xl bg-white border border-[#E9E4DC] hover:bg-[#F3EFE8] text-[#161A18] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap shrink-0"
-          >
-            <Utensils size={14} className="text-[#0F5C4D] shrink-0" />
-            <span>{tr('Meal', 'মিল')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => (canUseForm ? openLogTab('meal') : onNavigate('meals'))}
+              className="zen-card w-full h-[44px] rounded-2xl bg-white border border-[#E9E4DC] hover:bg-[#F3EFE8] text-[#161A18] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-97 cursor-pointer px-3.5 whitespace-nowrap"
+            >
+              <Utensils size={14} className="text-[#0F5C4D] shrink-0" />
+              <span>{tr('Meal Entry', 'মিল যোগ')}</span>
+            </button>
+          </div>
         </section>
 
         {/* Progressive Disclosure Inline Quick-Log Drawer */}

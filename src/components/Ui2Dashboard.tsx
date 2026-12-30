@@ -460,38 +460,43 @@ export function Ui2Dashboard({
           )}
         </section>
 
-        {/* Quick Action Pills: Today's Grocery -> + Expense/Depo -> Meal (hug-content width) */}
-        <section className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('expenses')}
-            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
+        {/* Quick Action Pills: Today's Grocery -> Expense/Depo -> Meal Entry (inline scrollable, equal max-content width) */}
+        <section className="w-full overflow-x-auto no-scrollbar pb-0.5">
+          <div
+            className="grid grid-flow-col gap-2"
+            style={{ gridAutoColumns: 'minmax(auto, 1fr)', width: 'max-content', minWidth: '100%' }}
           >
-            <ShoppingBag size={14} className="text-[#b4f000] shrink-0" />
-            <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('expenses')}
+              className="w-full h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap"
+            >
+              <ShoppingBag size={14} className="text-[#b4f000] shrink-0" />
+              <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
-            }
-            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Plus size={14} className="text-[#b4f000] shrink-0" />
-            <span>{isManager || allowMemberExpenseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                allowMemberExpenseForm || isManager ? jumpToLogEntry('expense') : onNavigate('accounts')
+              }
+              className="w-full h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap"
+            >
+              <Plus size={14} className="text-[#b4f000] shrink-0" />
+              <span>{isManager || allowMemberExpenseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
-            }
-            className="w-fit h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Utensils size={14} className="text-[#b4f000] shrink-0" />
-            <span>{tr('Meal', 'মিল')}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                isManager || allowMemberExpenseForm ? jumpToLogEntry('meal') : onNavigate('meals')
+              }
+              className="w-full h-[42px] px-3.5 rounded-full bg-[#132a0a] hover:bg-[#1d3e11] text-white font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-97 cursor-pointer whitespace-nowrap"
+            >
+              <Utensils size={14} className="text-[#b4f000] shrink-0" />
+              <span>{tr('Meal Entry', 'মিল যোগ')}</span>
+            </button>
+          </div>
         </section>
 
         {/* Responsive 2-Column Content Grid (Mobile: single stack; Desktop: balanced 2-col layout) */}

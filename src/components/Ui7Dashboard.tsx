@@ -378,33 +378,38 @@ export function Ui7Dashboard({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => onNavigate('expenses')}
-              className="ui7-card w-fit h-[38px] px-3 sm:px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+          <div className="w-full sm:w-auto overflow-x-auto no-scrollbar pb-0.5">
+            <div
+              className="grid grid-flow-col gap-2 w-max min-w-full sm:min-w-0"
+              style={{ gridAutoColumns: 'minmax(auto, 1fr)' }}
             >
-              <ShoppingBag size={13} className="text-[#F6671E] shrink-0" />
-              <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('expenses')}
+                className="ui7-card w-full h-[38px] px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingBag size={13} className="text-[#F6671E] shrink-0" />
+                <span>{tr("Today's Grocery", 'আজকের বাজার')}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => (canUseForm ? openLogTab('meal') : onNavigate('meals'))}
-              className="ui7-card w-fit h-[38px] px-3 sm:px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Utensils size={13} className="text-[#F6671E] shrink-0" />
-              <span>{tr('Meal', 'মিল')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => (canUseForm ? openLogTab('meal') : onNavigate('meals'))}
+                className="ui7-card w-full h-[38px] px-3.5 rounded-full bg-[#FDFDFD] hover:bg-[#FFF2F0] text-[#141414] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Utensils size={13} className="text-[#F6671E] shrink-0" />
+                <span>{tr('Meal Entry', 'মিল যোগ')}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => (canUseForm ? openLogTab('expense') : onNavigate('accounts'))}
-              className="w-fit h-[38px] px-3 sm:px-4 rounded-full bg-[#141414] hover:bg-[#38373E] text-[#FDFDFD] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus size={14} className="text-[#FC8748] shrink-0" />
-              <span>{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => (canUseForm ? openLogTab('expense') : onNavigate('accounts'))}
+                className="w-full h-[38px] px-3.5 rounded-full bg-[#141414] hover:bg-[#38373E] text-[#FDFDFD] font-sf-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-97 cursor-pointer whitespace-nowrap"
+              >
+                <Plus size={14} className="text-[#FC8748] shrink-0" />
+                <span>{canUseForm ? tr('Expense/Depo', 'খরচ/জমা') : tr('Accounts', 'হিসাব')}</span>
+              </button>
+            </div>
           </div>
         </section>
 
