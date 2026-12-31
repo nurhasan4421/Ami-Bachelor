@@ -1,12 +1,12 @@
 {
-  "version": "2.8.4",
-  "releasedAt": "2026-12-30",
-  "titleEn": "Instant Auto-Calculating Multi-Month Calculation (MMC)",
-  "titleBn": "তাৎক্ষণিক স্বয়ংক্রিয় মাল্টি-মাস হিসাব (MMC)",
+  "version": "2.9.0",
+  "releasedAt": "2026-12-31",
+  "titleEn": "Streamlined Dual-Theme Experience (UI 1 Classic & UI 2 Neo Lime)",
+  "titleBn": "পরিচ্ছন্ন ২-থিম সিস্টেম (UI 1 ও UI 2)",
   "notesEn": [
-    "Checking or unchecking any month or member in Manager or Member MMC now recalculates the combined summary automatically—no manual Calculate button needed."
+    "Streamlined the app exclusively to UI 1 (Classic Red) and UI 2 (Neo Lime) across both Light and Dark modes for maximum stability, smaller bundle size, and consistent UX."
   ],
   "notesBn": [
-    "ম্যানেজার বা সদস্যের MMC-তে যেকোনো মাস বা সদস্য বাছাই বা বাদ দেওয়ার সাথে সাথেই চূড়ান্ত হিসাব স্বয়ংক্রিয়ভাবে আপডেট হবে—আলাদা করে হিসাব বাটনে চাপ দিতে হবে না।"
+    "অ্যাপের গতি, স্থায়িত্ব ও ডিজাইনের সামঞ্জস্য বাড়াতে শুধুমাত্র UI 1 (ক্লাসিক লাল) ও UI 2 (নিও লাইম) রাখা হয়েছে—লাইট এবং ডার্ক দুই মোডেই।"
   ]
 }

@@ -2,13 +2,13 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useLanguage } from './i18n';
 import { supabase } from '../supabaseClient';
 
-export type UiVersion = 'ui1' | 'ui2' | 'ui3' | 'ui4' | 'ui5' | 'ui6' | 'ui7';
+export type UiVersion = 'ui1' | 'ui2';
 export type ColorMode = 'light' | 'dark';
 
 export const UI_VERSION_STORAGE_KEY = 'ami_ui_version';
 export const COLOR_MODE_STORAGE_KEY = 'ami_color_mode';
 
-const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2', 'ui3', 'ui4', 'ui5', 'ui6', 'ui7'];
+const VALID_UI_VERSIONS: readonly UiVersion[] = ['ui1', 'ui2'];
 
 export function isValidUiVersion(v: unknown): v is UiVersion {
   return typeof v === 'string' && (VALID_UI_VERSIONS as readonly string[]).includes(v);
@@ -17,12 +17,8 @@ export function isValidUiVersion(v: unknown): v is UiVersion {
 interface UiThemeContextValue {
   uiVersion: UiVersion;
   setUiVersion: (version: UiVersion) => void;
-  /** True for all modern card/dock/onboarding UIs (ui2..ui7) */
+  /** True when Neo Lime modern UI (ui2) is active */
   isUi2: boolean;
-  /** True strictly for Zen Ledger layout architecture (ui6) */
-  isUi6: boolean;
-  /** True strictly for Nuvora Monochrome + Orange Bento architecture (ui7) */
-  isUi7: boolean;
   colorMode: ColorMode;
   isDark: boolean;
   setColorMode: (mode: ColorMode) => void;
@@ -36,8 +32,6 @@ const UiThemeContext = createContext<UiThemeContextValue>({
   uiVersion: 'ui2',
   setUiVersion: () => {},
   isUi2: true,
-  isUi6: false,
-  isUi7: false,
   colorMode: 'light',
   isDark: false,
   setColorMode: () => {},
@@ -49,29 +43,9 @@ const UiThemeContext = createContext<UiThemeContextValue>({
 
 function getMetaThemeColor(uiVersion: UiVersion, colorMode: ColorMode): string {
   if (colorMode === 'dark') {
-    if (uiVersion === 'ui3') return '#111111';
-    if (uiVersion === 'ui4') return '#000000';
-    if (uiVersion === 'ui5') return '#03195b';
-    if (uiVersion === 'ui6') return '#0E1110';
-    if (uiVersion === 'ui7') return '#141414';
     return '#0b0e0b';
   }
-  switch (uiVersion) {
-    case 'ui1':
-      return '#f3f3f1';
-    case 'ui2':
-      return '#ffffff';
-    case 'ui3':
-      return '#F7F8FC';
-    case 'ui4':
-      return '#FFFFFF';
-    case 'ui5':
-      return '#eaf3ff';
-    case 'ui6':
-      return '#FAF8F5';
-    case 'ui7':
-      return '#F2F3F0';
-  }
+  return uiVersion === 'ui1' ? '#f3f3f1' : '#ffffff';
 }
 
 export function UiThemeProvider({ children }: { children: React.ReactNode }) {
@@ -110,8 +84,8 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
       if (typeof cfg.global_bot_hidden === 'boolean') {
         setGlobalBotHidden(cfg.global_bot_hidden);
       }
-      if (isValidUiVersion(cfg.default_ui_version)) {
-        setUiVersionState(cfg.default_ui_version);
+      if (typeof cfg.default_ui_version === 'string' && cfg.default_ui_version.startsWith('ui')) {
+        setUiVersionState(isValidUiVersion(cfg.default_ui_version) ? cfg.default_ui_version : 'ui2');
       }
     } catch {}
   }, []);
@@ -180,9 +154,7 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
       value={{
         uiVersion,
         setUiVersion,
-        isUi2: uiVersion !== 'ui1',
-        isUi6: uiVersion === 'ui6',
-        isUi7: uiVersion === 'ui7',
+        isUi2: uiVersion === 'ui2',
         colorMode,
         isDark: colorMode === 'dark',
         setColorMode,
@@ -204,22 +176,10 @@ export function useUiTheme() {
 export function getBrandLogoSrc(theme: boolean | UiVersion, isDark = false): string {
   const version: UiVersion =
     typeof theme === 'boolean' ? (theme ? 'ui2' : 'ui1') : theme;
-  switch (version) {
-    case 'ui1':
-      return isDark ? '/logo-ui1-dark.png' : '/logo.png';
-    case 'ui2':
-      return isDark ? '/logo-ui2-dark.png' : '/logo-ui2.png';
-    case 'ui3':
-      return isDark ? '/logo-ui3-dark.png' : '/logo-ui3.png';
-    case 'ui4':
-      return isDark ? '/logo-ui4-dark.png' : '/logo-ui4.png';
-    case 'ui5':
-      return isDark ? '/logo-ui5-dark.png' : '/logo-ui5.png';
-    case 'ui6':
-      return isDark ? '/logo-ui6-dark.png' : '/logo-ui6.png';
-    case 'ui7':
-      return isDark ? '/logo-ui7-dark.png' : '/logo-ui7.png';
+  if (version === 'ui1') {
+    return isDark ? '/logo-ui1-dark.png' : '/logo.png';
   }
+  return isDark ? '/logo-ui2-dark.png' : '/logo-ui2.png';
 }
 
 const UI_THEME_OPTIONS: Array<{
@@ -245,46 +205,6 @@ const UI_THEME_OPTIONS: Array<{
     subtitleBn: 'নিও লাইম',
     swatch: '#b4f000',
     activeClass: 'bg-[#132a0a] text-[#b4f000] border-[#132a0a] shadow-xs',
-  },
-  {
-    id: 'ui3',
-    label: 'UI 3',
-    subtitleEn: 'Electric Blue',
-    subtitleBn: 'ইলেকট্রিক নীল',
-    swatch: '#3B46F2',
-    activeClass: 'bg-[#3B46F2] text-white border-[#2635D9] shadow-xs',
-  },
-  {
-    id: 'ui4',
-    label: 'UI 4',
-    subtitleEn: 'Gold Navy',
-    subtitleBn: 'সোনালি নেভি',
-    swatch: '#FCA311',
-    activeClass: 'bg-[#14213D] text-[#FCA311] border-[#14213D] shadow-xs',
-  },
-  {
-    id: 'ui5',
-    label: 'UI 5',
-    subtitleEn: 'Liquid Glass',
-    subtitleBn: 'লিকুইড গ্লাস',
-    swatch: '#3781fc',
-    activeClass: 'bg-gradient-to-r from-[#1951fc] to-[#0b2cb1] text-[#cbe9fd] border-[#3781fc] shadow-xs',
-  },
-  {
-    id: 'ui6',
-    label: 'UI 6',
-    subtitleEn: 'Zen Ledger',
-    subtitleBn: 'জেন লেজার',
-    swatch: '#0F5C4D',
-    activeClass: 'bg-[#0F5C4D] text-[#FAF8F5] border-[#0F5C4D] shadow-xs',
-  },
-  {
-    id: 'ui7',
-    label: 'UI 7',
-    subtitleEn: 'Tangerine Mono',
-    subtitleBn: 'ট্যাঞ্জারিন মনো',
-    swatch: '#F6671E',
-    activeClass: 'bg-[#141414] text-[#FC8748] border-[#141414] shadow-xs',
   },
 ];
 
